@@ -1,0 +1,272 @@
+<meta charset="utf-8">
+<title>Orbit Academy · Vehicle Reference</title>
+<style>
+:root{
+  --bg:#04070e; --panel:rgba(10,16,28,.82); --edge:rgba(95,208,255,.14);
+  --ink:#d9e4f5; --dim:#8095b3; --faint:#5c6f8c;
+  --amber:#ffb457; --cyan:#5fd0ff; --gold:#ffd76a; --good:#57e08d;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --pad:clamp(16px,3vw,30px);
+}
+/* Committed single dark theme — matches the game's console, per README design system. */
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--bg); color:var(--ink); font-family:var(--sans);
+  font-size:16px; line-height:1.6; -webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(ellipse 80% 50% at 50% -10%,rgba(95,208,255,.07),transparent 70%);
+}
+.wrap{max-width:1080px; margin:0 auto; padding:var(--pad)}
+
+/* ---- masthead ---- */
+header{padding:clamp(28px,6vw,72px) 0 clamp(24px,4vw,44px); border-bottom:1px solid var(--edge)}
+.eyebrow{
+  font-family:var(--mono); font-size:11px; letter-spacing:.22em; text-transform:uppercase;
+  color:var(--amber); margin:0 0 18px;
+}
+h1{
+  font-family:var(--mono); font-weight:600; font-size:clamp(28px,5.2vw,50px);
+  letter-spacing:-.01em; line-height:1.08; margin:0 0 18px; text-wrap:balance;
+}
+h1 em{font-style:normal; color:var(--cyan)}
+.lede{max-width:64ch; color:var(--dim); margin:0; font-size:clamp(15px,1.6vw,17px)}
+.lede strong{color:var(--ink); font-weight:600}
+
+/* ---- controls ---- */
+.controls{
+  display:flex; flex-wrap:wrap; gap:10px; align-items:center;
+  margin-top:26px; padding-top:22px; border-top:1px dashed rgba(95,208,255,.16);
+}
+.ctl-label{
+  font-family:var(--mono); font-size:10px; letter-spacing:.18em; text-transform:uppercase;
+  color:var(--faint); margin-right:4px;
+}
+button.ctl{
+  font-family:var(--mono); font-size:11px; letter-spacing:.14em; text-transform:uppercase;
+  color:var(--dim); background:var(--panel); border:1px solid var(--edge);
+  padding:9px 15px; border-radius:3px; cursor:pointer; transition:color .15s,border-color .15s,background .15s;
+}
+button.ctl:hover{color:var(--ink); border-color:rgba(95,208,255,.4)}
+button.ctl:focus-visible{outline:2px solid var(--cyan); outline-offset:2px}
+button.ctl[aria-pressed="true"]{color:var(--bg); background:var(--amber); border-color:var(--amber); font-weight:600}
+
+/* ---- dossier cards ---- */
+.fleet{display:flex; flex-direction:column; gap:clamp(18px,2.4vw,26px); padding:clamp(26px,4vw,44px) 0}
+.card{
+  display:grid; grid-template-columns:300px 1fr; gap:0;
+  background:var(--panel); border:1px solid var(--edge); border-radius:4px; overflow:hidden;
+}
+@media(max-width:760px){.card{grid-template-columns:1fr}}
+
+/* drawing bay */
+.bay{
+  position:relative; border-right:1px solid var(--edge);
+  background:
+    linear-gradient(rgba(95,208,255,.045) 1px,transparent 1px) 0 0/100% 26px,
+    linear-gradient(90deg,rgba(95,208,255,.045) 1px,transparent 1px) 0 0/26px 100%,
+    radial-gradient(circle at 50% 45%,rgba(95,208,255,.07),transparent 65%);
+  display:flex; align-items:center; justify-content:center; min-height:250px;
+}
+@media(max-width:760px){.bay{border-right:none; border-bottom:1px solid var(--edge)}}
+.bay canvas{display:block; max-width:100%; height:auto}
+.scalechip{
+  position:absolute; left:12px; bottom:10px;
+  font-family:var(--mono); font-size:9px; letter-spacing:.16em; text-transform:uppercase; color:var(--faint);
+}
+.keychip{
+  position:absolute; right:12px; top:10px;
+  font-family:var(--mono); font-size:9.5px; letter-spacing:.12em; color:var(--cyan); opacity:.75;
+}
+
+/* dossier body */
+.dossier{padding:clamp(18px,2.4vw,26px); min-width:0}
+.slug{display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; margin-bottom:3px}
+.mno{
+  font-family:var(--mono); font-size:11px; letter-spacing:.16em; color:var(--amber);
+  font-variant-numeric:tabular-nums;
+}
+.mname{font-family:var(--mono); font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--faint)}
+h2{
+  font-family:var(--mono); font-size:clamp(19px,2.4vw,24px); font-weight:600;
+  margin:0 0 3px; letter-spacing:-.005em; text-wrap:balance;
+}
+.sub{font-family:var(--mono); font-size:11.5px; letter-spacing:.1em; color:var(--cyan); margin:0 0 16px}
+
+.crew{
+  border-left:2px solid var(--amber); padding:2px 0 2px 13px; margin:0 0 15px;
+  font-size:14.5px; line-height:1.55;
+}
+.crew .ck{
+  display:block; font-family:var(--mono); font-size:9.5px; letter-spacing:.2em;
+  text-transform:uppercase; color:var(--amber); margin-bottom:3px;
+}
+.crew.nobody{border-left-color:var(--faint)}
+.crew.nobody .ck{color:var(--faint)}
+
+.facts{margin:0 0 15px; padding:0; list-style:none; display:flex; flex-direction:column; gap:9px}
+.facts li{position:relative; padding-left:16px; font-size:14.5px; color:var(--ink); line-height:1.55}
+.facts li::before{
+  content:""; position:absolute; left:0; top:.62em; width:5px; height:5px;
+  background:var(--cyan); opacity:.5; transform:rotate(45deg);
+}
+.facts b{color:var(--gold); font-weight:600}
+
+.specs{
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(122px,1fr)); gap:1px;
+  background:var(--edge); border:1px solid var(--edge); border-radius:3px; overflow:hidden; margin-bottom:14px;
+}
+.specs div{background:#080d18; padding:8px 11px}
+.specs dt{
+  font-family:var(--mono); font-size:9px; letter-spacing:.16em; text-transform:uppercase;
+  color:var(--faint); margin-bottom:3px;
+}
+.specs dd{
+  margin:0; font-family:var(--mono); font-size:12.5px; color:var(--ink);
+  font-variant-numeric:tabular-nums; line-height:1.35;
+}
+
+.note{
+  font-size:13px; color:var(--dim); line-height:1.55;
+  border-top:1px dashed rgba(95,208,255,.16); padding-top:12px; margin:0;
+}
+.note .nk{
+  font-family:var(--mono); font-size:9.5px; letter-spacing:.18em; text-transform:uppercase;
+  color:var(--faint); font-weight:400; display:block; margin-bottom:4px;
+}
+.note b{color:var(--dim); font-weight:600}
+
+footer{
+  border-top:1px solid var(--edge); padding:26px 0 44px; color:var(--faint);
+  font-size:13px; line-height:1.6;
+}
+footer .fk{
+  font-family:var(--mono); font-size:9.5px; letter-spacing:.2em; text-transform:uppercase;
+  color:var(--faint); display:block; margin-bottom:8px;
+}
+footer a{color:var(--dim)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important; transition:none!important}}
+</style>
+
+<div class="wrap">
+<header>
+  <p class="eyebrow">Orbit Academy · Flight Manual</p>
+  <h1>Twelve vehicles,<br><em>drawn from the record</em></h1>
+  <p class="lede">Every mission in Orbit Academy now flies the spacecraft that actually flew it — drawn as
+  canvas vectors, no image assets, about 30 pixels tip to tail. Below is each one at <strong>6&times;</strong>,
+  with the flight it came from and who was aboard. In the game's local frame <strong>+x is the nose and the
+  thrust axis</strong>, so every vehicle here points right and burns left.</p>
+  <div class="controls">
+    <span class="ctl-label">View</span>
+    <button class="ctl" id="burnBtn" aria-pressed="false">Engine burn</button>
+    <button class="ctl" id="sizeBtn" aria-pressed="false">Actual game size</button>
+  </div>
+</header>
+
+<main class="fleet" id="fleet"></main>
+
+<footer>
+  <span class="fk">Sources &amp; method</span>
+  Facts checked against NASA, JPL, ESA and mission press material in July 2026; crew status current as of
+  then. Drawings are silhouette-accurate rather than detail-accurate — they have to read at 30&nbsp;px against
+  a planet. This page is generated by <code>dev/build-vehicles.py</code> directly from the
+  <code>SHIPS</code> module in <code>orbit-academy.html</code>, so the vehicles shown here are the exact
+  Path2D geometry the game draws.
+</footer>
+</div>
+
+<script>
+/*__SHIPS__*/
+/*__DATA__*/
+
+const DPR = Math.min(window.devicePixelRatio || 1, 2);
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let burning = false, actualSize = false;
+const bays = [];
+
+function card(v){
+  const sp = SHIPS[v.key];
+  const el = document.createElement('article');
+  el.className = 'card';
+  const specs = v.specs.map(s => `<div><dt>${s[0]}</dt><dd>${s[1]}</dd></div>`).join('');
+  const facts = v.facts.map(f => `<li>${f}</li>`).join('');
+  const nobody = v.crew === null;
+  el.innerHTML = `
+    <div class="bay">
+      <canvas></canvas>
+      <span class="scalechip">6&times; · ${sp.len} px actual</span>
+      <span class="keychip">${v.key}</span>
+    </div>
+    <div class="dossier">
+      <div class="slug"><span class="mno">Mission ${String(v.n).padStart(2,'0')}</span>
+        <span class="mname">${v.level}</span></div>
+      <h2>${v.name}</h2>
+      <p class="sub">${v.flight}</p>
+      <p class="crew${nobody ? ' nobody' : ''}"><span class="ck">${nobody ? 'Crew — none' : 'Who flew'}</span>${v.crewText}</p>
+      <dl class="specs">${specs}</dl>
+      <ul class="facts">${facts}</ul>
+      ${v.note ? `<p class="note"><span class="nk">Drawing note</span>${v.note}</p>` : ''}
+    </div>`;
+  const cv = el.querySelector('canvas');
+  bays.push({cv, ctx: cv.getContext('2d'), sp});
+  return el;
+}
+
+function sizeCanvas(b){
+  const scale = actualSize ? 1 : 6;
+  const w = 300, h = 250;
+  b.cv.width = w * DPR; b.cv.height = h * DPR;
+  b.cv.style.width = w + 'px'; b.cv.style.height = h + 'px';
+  b.scale = scale;
+}
+
+function paint(b, t){
+  const {ctx, sp} = b, w = b.cv.width / DPR, h = b.cv.height / DPR;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  ctx.save();
+  ctx.translate(w / 2, h / 2);
+  ctx.scale(b.scale, b.scale);
+  if(burning){
+    // same flame the game draws, anchored at the sprite's engineX
+    const fl = 6 + (reduced ? 3.5 : (Math.sin(t / 90 + sp.engineX) * 0.5 + 0.5) * 7);
+    ctx.fillStyle = 'rgba(255,170,80,0.9)';
+    ctx.beginPath();
+    ctx.moveTo(sp.engineX, -3); ctx.lineTo(sp.engineX - fl, 0); ctx.lineTo(sp.engineX, 3);
+    ctx.closePath(); ctx.fill();
+  }
+  for(const q of sp._paths){
+    if(q.fill){ ctx.fillStyle = q.fill; ctx.fill(q.p); }
+    if(q.stroke){ ctx.strokeStyle = q.stroke; ctx.lineWidth = q.w || 1; ctx.stroke(q.p); }
+  }
+  ctx.restore();
+}
+
+function paintAll(t){ for(const b of bays) paint(b, t || 0); }
+
+const fleet = document.getElementById('fleet');
+for(const v of VEHICLES){
+  SHIPS[v.key]._paths = SHIPS[v.key]._paths || SHIPS[v.key].build().paths;
+  fleet.appendChild(card(v));
+}
+bays.forEach(sizeCanvas);
+paintAll(0);
+
+let raf = null;
+function loop(t){ paintAll(t); raf = requestAnimationFrame(loop); }
+
+document.getElementById('burnBtn').onclick = function(){
+  burning = !burning;
+  this.setAttribute('aria-pressed', String(burning));
+  if(burning && !reduced){ if(!raf) raf = requestAnimationFrame(loop); }
+  else { if(raf) cancelAnimationFrame(raf); raf = null; paintAll(0); }
+};
+document.getElementById('sizeBtn').onclick = function(){
+  actualSize = !actualSize;
+  this.setAttribute('aria-pressed', String(actualSize));
+  document.querySelectorAll('.scalechip').forEach((c, i) => {
+    c.innerHTML = actualSize ? '1:1 · as drawn in game' : ('6&times; · ' + bays[i].sp.len + ' px actual');
+  });
+  bays.forEach(sizeCanvas);
+  paintAll(0);
+};
+</script>

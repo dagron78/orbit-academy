@@ -1,0 +1,601 @@
+<meta charset="utf-8">
+<title>Orbit Academy · Vehicle Reference</title>
+<style>
+:root{
+  --bg:#04070e; --panel:rgba(10,16,28,.82); --edge:rgba(95,208,255,.14);
+  --ink:#d9e4f5; --dim:#8095b3; --faint:#5c6f8c;
+  --amber:#ffb457; --cyan:#5fd0ff; --gold:#ffd76a; --good:#57e08d;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --pad:clamp(16px,3vw,30px);
+}
+/* Committed single dark theme — matches the game's console, per README design system. */
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--bg); color:var(--ink); font-family:var(--sans);
+  font-size:16px; line-height:1.6; -webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(ellipse 80% 50% at 50% -10%,rgba(95,208,255,.07),transparent 70%);
+}
+.wrap{max-width:1080px; margin:0 auto; padding:var(--pad)}
+
+/* ---- masthead ---- */
+header{padding:clamp(28px,6vw,72px) 0 clamp(24px,4vw,44px); border-bottom:1px solid var(--edge)}
+.eyebrow{
+  font-family:var(--mono); font-size:11px; letter-spacing:.22em; text-transform:uppercase;
+  color:var(--amber); margin:0 0 18px;
+}
+h1{
+  font-family:var(--mono); font-weight:600; font-size:clamp(28px,5.2vw,50px);
+  letter-spacing:-.01em; line-height:1.08; margin:0 0 18px; text-wrap:balance;
+}
+h1 em{font-style:normal; color:var(--cyan)}
+.lede{max-width:64ch; color:var(--dim); margin:0; font-size:clamp(15px,1.6vw,17px)}
+.lede strong{color:var(--ink); font-weight:600}
+
+/* ---- controls ---- */
+.controls{
+  display:flex; flex-wrap:wrap; gap:10px; align-items:center;
+  margin-top:26px; padding-top:22px; border-top:1px dashed rgba(95,208,255,.16);
+}
+.ctl-label{
+  font-family:var(--mono); font-size:10px; letter-spacing:.18em; text-transform:uppercase;
+  color:var(--faint); margin-right:4px;
+}
+button.ctl{
+  font-family:var(--mono); font-size:11px; letter-spacing:.14em; text-transform:uppercase;
+  color:var(--dim); background:var(--panel); border:1px solid var(--edge);
+  padding:9px 15px; border-radius:3px; cursor:pointer; transition:color .15s,border-color .15s,background .15s;
+}
+button.ctl:hover{color:var(--ink); border-color:rgba(95,208,255,.4)}
+button.ctl:focus-visible{outline:2px solid var(--cyan); outline-offset:2px}
+button.ctl[aria-pressed="true"]{color:var(--bg); background:var(--amber); border-color:var(--amber); font-weight:600}
+
+/* ---- dossier cards ---- */
+.fleet{display:flex; flex-direction:column; gap:clamp(18px,2.4vw,26px); padding:clamp(26px,4vw,44px) 0}
+.card{
+  display:grid; grid-template-columns:300px 1fr; gap:0;
+  background:var(--panel); border:1px solid var(--edge); border-radius:4px; overflow:hidden;
+}
+@media(max-width:760px){.card{grid-template-columns:1fr}}
+
+/* drawing bay */
+.bay{
+  position:relative; border-right:1px solid var(--edge);
+  background:
+    linear-gradient(rgba(95,208,255,.045) 1px,transparent 1px) 0 0/100% 26px,
+    linear-gradient(90deg,rgba(95,208,255,.045) 1px,transparent 1px) 0 0/26px 100%,
+    radial-gradient(circle at 50% 45%,rgba(95,208,255,.07),transparent 65%);
+  display:flex; align-items:center; justify-content:center; min-height:250px;
+}
+@media(max-width:760px){.bay{border-right:none; border-bottom:1px solid var(--edge)}}
+.bay canvas{display:block; max-width:100%; height:auto}
+.scalechip{
+  position:absolute; left:12px; bottom:10px;
+  font-family:var(--mono); font-size:9px; letter-spacing:.16em; text-transform:uppercase; color:var(--faint);
+}
+.keychip{
+  position:absolute; right:12px; top:10px;
+  font-family:var(--mono); font-size:9.5px; letter-spacing:.12em; color:var(--cyan); opacity:.75;
+}
+
+/* dossier body */
+.dossier{padding:clamp(18px,2.4vw,26px); min-width:0}
+.slug{display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; margin-bottom:3px}
+.mno{
+  font-family:var(--mono); font-size:11px; letter-spacing:.16em; color:var(--amber);
+  font-variant-numeric:tabular-nums;
+}
+.mname{font-family:var(--mono); font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--faint)}
+h2{
+  font-family:var(--mono); font-size:clamp(19px,2.4vw,24px); font-weight:600;
+  margin:0 0 3px; letter-spacing:-.005em; text-wrap:balance;
+}
+.sub{font-family:var(--mono); font-size:11.5px; letter-spacing:.1em; color:var(--cyan); margin:0 0 16px}
+
+.crew{
+  border-left:2px solid var(--amber); padding:2px 0 2px 13px; margin:0 0 15px;
+  font-size:14.5px; line-height:1.55;
+}
+.crew .ck{
+  display:block; font-family:var(--mono); font-size:9.5px; letter-spacing:.2em;
+  text-transform:uppercase; color:var(--amber); margin-bottom:3px;
+}
+.crew.nobody{border-left-color:var(--faint)}
+.crew.nobody .ck{color:var(--faint)}
+
+.facts{margin:0 0 15px; padding:0; list-style:none; display:flex; flex-direction:column; gap:9px}
+.facts li{position:relative; padding-left:16px; font-size:14.5px; color:var(--ink); line-height:1.55}
+.facts li::before{
+  content:""; position:absolute; left:0; top:.62em; width:5px; height:5px;
+  background:var(--cyan); opacity:.5; transform:rotate(45deg);
+}
+.facts b{color:var(--gold); font-weight:600}
+
+.specs{
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(122px,1fr)); gap:1px;
+  background:var(--edge); border:1px solid var(--edge); border-radius:3px; overflow:hidden; margin-bottom:14px;
+}
+.specs div{background:#080d18; padding:8px 11px}
+.specs dt{
+  font-family:var(--mono); font-size:9px; letter-spacing:.16em; text-transform:uppercase;
+  color:var(--faint); margin-bottom:3px;
+}
+.specs dd{
+  margin:0; font-family:var(--mono); font-size:12.5px; color:var(--ink);
+  font-variant-numeric:tabular-nums; line-height:1.35;
+}
+
+.note{
+  font-size:13px; color:var(--dim); line-height:1.55;
+  border-top:1px dashed rgba(95,208,255,.16); padding-top:12px; margin:0;
+}
+.note .nk{
+  font-family:var(--mono); font-size:9.5px; letter-spacing:.18em; text-transform:uppercase;
+  color:var(--faint); font-weight:400; display:block; margin-bottom:4px;
+}
+.note b{color:var(--dim); font-weight:600}
+
+footer{
+  border-top:1px solid var(--edge); padding:26px 0 44px; color:var(--faint);
+  font-size:13px; line-height:1.6;
+}
+footer .fk{
+  font-family:var(--mono); font-size:9.5px; letter-spacing:.2em; text-transform:uppercase;
+  color:var(--faint); display:block; margin-bottom:8px;
+}
+footer a{color:var(--dim)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important; transition:none!important}}
+</style>
+
+<div class="wrap">
+<header>
+  <p class="eyebrow">Orbit Academy · Flight Manual</p>
+  <h1>Twelve vehicles,<br><em>drawn from the record</em></h1>
+  <p class="lede">Every mission in Orbit Academy now flies the spacecraft that actually flew it — drawn as
+  canvas vectors, no image assets, about 30 pixels tip to tail. Below is each one at <strong>6&times;</strong>,
+  with the flight it came from and who was aboard. In the game's local frame <strong>+x is the nose and the
+  thrust axis</strong>, so every vehicle here points right and burns left.</p>
+  <div class="controls">
+    <span class="ctl-label">View</span>
+    <button class="ctl" id="burnBtn" aria-pressed="false">Engine burn</button>
+    <button class="ctl" id="sizeBtn" aria-pressed="false">Actual game size</button>
+  </div>
+</header>
+
+<main class="fleet" id="fleet"></main>
+
+<footer>
+  <span class="fk">Sources &amp; method</span>
+  Facts checked against NASA, JPL, ESA and mission press material in July 2026; crew status current as of
+  then. Drawings are silhouette-accurate rather than detail-accurate — they have to read at 30&nbsp;px against
+  a planet. This page is generated by <code>dev/build-vehicles.py</code> directly from the
+  <code>SHIPS</code> module in <code>orbit-academy.html</code>, so the vehicles shown here are the exact
+  Path2D geometry the game draws.
+</footer>
+</div>
+
+<script>
+
+/* Procedurally drawn per-mission spacecraft, keyed by LEVELS[].ship.
+   Local frame: +x is the nose / thrust axis, origin near the centre of mass, y
+   symmetric; axial length ~= `len` px. Sprites draw at fixed screen size at any
+   zoom (existing behaviour). `engineX` is where drawShip anchors the flame.
+   build() runs once per sprite, lazily on first draw, and returns Path2D sets —
+   the ship redraws 60x/s, so nothing in here may run per frame. */
+const SH={hull:'#e8f0fc',line:'#8fa8cc',grey:'#b8c6da',dark:'#7b8ca6',
+  gold:'#c9a75e',foil:'#d9c28c',sol:'#3c5f8a',solLine:'rgba(95,208,255,0.45)',
+  amber:'#ffb457',cyan:'#5fd0ff',shadow:'#93a5be'};
+
+// symmetric hull from a nose->tail profile of [x, half-height] pairs
+function shHull(prof){
+  const p=new Path2D();
+  p.moveTo(prof[0][0],-prof[0][1]);
+  for(let i=1;i<prof.length;i++) p.lineTo(prof[i][0],-prof[i][1]);
+  for(let i=prof.length-1;i>=0;i--) p.lineTo(prof[i][0],prof[i][1]);
+  p.closePath(); return p;
+}
+function shBox(x0,x1,hy){ const p=new Path2D(); p.rect(x0,-hy,x1-x0,hy*2); return p; }
+function shDisc(cx,cy,rx,ry){ const p=new Path2D(); p.ellipse(cx,cy,rx,ry,0,0,Math.PI*2); return p; }
+function shLines(segs){ const p=new Path2D();
+  for(const s of segs){ p.moveTo(s[0],s[1]); p.lineTo(s[2],s[3]); } return p; }
+// rocket nozzle: throat (xt,+/-ht) flaring to mouth (xm,+/-hm); xm may be either side
+function shBell(xt,ht,xm,hm){
+  const p=new Path2D(), cx=xt+(xm-xt)*0.55, cy=ht+(hm-ht)*0.82;
+  p.moveTo(xt,-ht); p.quadraticCurveTo(cx,-cy,xm,-hm);
+  p.lineTo(xm,hm); p.quadraticCurveTo(cx,cy,xt,ht); p.closePath(); return p;
+}
+// solar arrays: root {x,y} + direction a, extent len/hw, n cell divisions.
+// Mirrored across the axis unless mirror:false.
+function shPanels(specs){
+  const body=new Path2D(), grid=new Path2D();
+  for(const s of specs) for(const m of (s.mirror===false?[1]:[1,-1])){
+    const a=s.a*m, c=Math.cos(a), si=Math.sin(a), px=-si*s.hw, py=c*s.hw;
+    const bx=s.x, by=s.y*m, ax=bx+c*s.len, ay=by+si*s.len, n=s.n||3;
+    body.moveTo(bx+px,by+py); body.lineTo(ax+px,ay+py);
+    body.lineTo(ax-px,ay-py); body.lineTo(bx-px,by-py); body.closePath();
+    for(let i=1;i<n;i++){ const f=i/n, gx=bx+c*s.len*f, gy=by+si*s.len*f;
+      grid.moveTo(gx+px,gy+py); grid.lineTo(gx-px,gy-py); }
+    grid.moveTo(bx,by); grid.lineTo(ax,ay);
+  }
+  return {body,grid};
+}
+
+const SHIPS={
+
+// --- L1 Freedom 7: Mercury capsule, blunt end aft (retro-fire attitude) ------
+'mercury':{ len:26, engineX:-13, build(){
+  const hull=shHull([[13.4,0],[13,1.8],[7.6,1.8],[7,3.1],[3.4,3.6],[-8,7.4],[-8.6,7.4]]);
+  const shield=shHull([[-8.6,7.4],[-9.6,7.0],[-10,6.2]]);
+  const retro=shHull([[-9.8,4.6],[-12,4.2],[-13,3.0]]);
+  const shingles=shLines([[3.4,1.2,-8,2.5],[3.4,-1.2,-8,-2.5],[3.4,2.4,-8,4.9],
+    [3.4,-2.4,-8,-4.9],[7.6,1.8,7.6,-1.8],[3.4,3.6,3.4,-3.6]]);
+  const straps=shLines([[-8.6,6.4,-10.2,4.2],[-8.6,-6.4,-10.2,-4.2],[-8.6,0,-10,0]]);
+  return {paths:[
+    {p:retro,fill:SH.dark,stroke:SH.line},
+    {p:straps,stroke:SH.grey,w:0.9},
+    {p:shield,fill:SH.shadow,stroke:SH.line},
+    {p:hull,fill:SH.hull,stroke:SH.line},
+    {p:shingles,stroke:SH.line,w:0.5},
+  ]};
+}},
+
+// --- L2 Falcon 1: second stage + Kestrel ------------------------------------
+'falcon1':{ len:30, engineX:-15, build(){
+  const hull=shHull([[15.4,0],[14.2,1.5],[11.5,3.1],[-9,3.1],[-9.2,3.9],[-11,3.9],[-11,1.4]]);
+  const bell=shBell(-11,1.4,-15,3.4);
+  const band=shBox(-1.5,-3.5,3.1);
+  const ring=shLines([[-9.6,3.9,-9.6,-3.9],[-10.4,3.9,-10.4,-3.9]]);
+  const seams=shLines([[11.5,3.1,11.5,-3.1],[4,3.1,4,-3.1],[-6,3.1,-6,-3.1]]);
+  const rcs=shBox(9,10.5,3.9);
+  return {paths:[
+    {p:bell,fill:SH.dark,stroke:SH.line},
+    {p:hull,fill:SH.hull,stroke:SH.line},
+    {p:rcs,fill:SH.grey,stroke:SH.line,w:0.7},
+    {p:band,fill:SH.shadow},
+    {p:seams,stroke:SH.line,w:0.5},
+    {p:ring,stroke:SH.line,w:0.8},
+  ]};
+}},
+
+// --- L3 ISS: Soyuz — orbital sphere / descent bell / service module ---------
+'soyuz':{ len:32, engineX:-16.5, build(){
+  const probe=shBox(13.4,16,0.7);
+  const orbital=shDisc(9.4,0,4.3,4.3);
+  const descent=shHull([[6,2.6],[4,3.5],[1.6,4.4],[0,4.7],[-0.2,4.7]]);
+  const service=shHull([[0,3.5],[-11.8,3.5],[-13.8,2.4]]);
+  const bell=shBell(-13.8,1.4,-16.5,2.4);
+  const w=shPanels([{x:-6.4,y:3.5,a:Math.PI/2,len:7.8,hw:3.1,n:3}]);
+  const ribs=shLines([[-2,3.5,-2,-3.5],[-9,3.5,-9,-3.5]]);
+  const hatch=shLines([[11.6,2.2,11.6,-2.2]]);
+  return {paths:[
+    {p:w.body,fill:SH.sol,stroke:SH.line,w:0.8},
+    {p:w.grid,stroke:SH.solLine,w:0.5},
+    {p:bell,fill:SH.dark,stroke:SH.line},
+    {p:service,fill:SH.hull,stroke:SH.line},
+    {p:ribs,stroke:SH.line,w:0.5},
+    {p:descent,fill:SH.grey,stroke:SH.line},
+    {p:orbital,fill:SH.hull,stroke:SH.line},
+    {p:hatch,stroke:SH.line,w:0.6},
+    {p:probe,fill:SH.grey,stroke:SH.line,w:0.7},
+  ]};
+}},
+
+// --- L4 Chandra: tapered optical bench + swept arrays -----------------------
+'chandra':{ len:34, engineX:-17, build(){
+  const hull=shHull([[17,4.4],[16.4,4.4],[11,4.2],[-4,3.3],[-4.6,4.2],[-13,4.2],[-13,1.6]]);
+  const aperture=shBox(16.2,17,4.4);
+  const bell=shBell(-13,1.6,-17,2.6);
+  const w=shPanels([{x:-3,y:3.4,a:Math.PI/2+0.42,len:10,hw:2.6,n:3}]);
+  const hoops=shLines([[11,4.2,11,-4.2],[3,3.8,3,-3.8],[-4,3.3,-4,-3.3]]);
+  const rad=shBox(-6,-11.5,4.2);
+  return {paths:[
+    {p:w.body,fill:SH.sol,stroke:SH.line,w:0.8},
+    {p:w.grid,stroke:SH.solLine,w:0.5},
+    {p:bell,fill:SH.dark,stroke:SH.line},
+    {p:hull,fill:SH.hull,stroke:SH.line},
+    {p:rad,fill:SH.shadow},
+    {p:hoops,stroke:SH.line,w:0.5},
+    {p:aperture,fill:SH.dark,stroke:SH.line,w:0.8},
+  ]};
+}},
+
+// --- L5 SES-8: boxy GEO comsat, big wings, forward dish ---------------------
+'comsat':{ len:28, engineX:-14, build(){
+  const bus=shBox(-7,7,5);
+  const dish=new Path2D();
+  dish.moveTo(12,-4.8); dish.quadraticCurveTo(6.6,0,12,4.8);
+  dish.quadraticCurveTo(8.8,0,12,-4.8); dish.closePath();
+  const feed=shLines([[8.2,0,12.6,0]]);
+  const feedbox=shBox(12.4,13.6,1);
+  const bell=shBell(-7,1.6,-14,3.6);
+  const w=shPanels([{x:0.5,y:5,a:Math.PI/2,len:11,hw:3.6,n:4}]);
+  const busLines=shLines([[2,5,2,-5],[-3,5,-3,-5],[7,2.4,-7,2.4],[7,-2.4,-7,-2.4]]);
+  const thrusters=shLines([[-7,4,-9,4],[-7,-4,-9,-4]]);
+  return {paths:[
+    {p:w.body,fill:SH.sol,stroke:SH.line,w:0.8},
+    {p:w.grid,stroke:SH.solLine,w:0.5},
+    {p:bell,fill:SH.dark,stroke:SH.line},
+    {p:thrusters,stroke:SH.grey,w:1.2},
+    {p:bus,fill:SH.hull,stroke:SH.line},
+    {p:busLines,stroke:SH.line,w:0.5},
+    {p:feed,stroke:SH.grey,w:0.9},
+    {p:feedbox,fill:SH.grey,stroke:SH.line,w:0.6},
+    {p:dish,fill:SH.grey,stroke:SH.line,w:0.8},
+  ]};
+}},
+
+// --- L6/L7 Demo-2 + Splashdown: Crew Dragon + trunk -------------------------
+'crew-dragon':{ len:28, engineX:-12, build(){
+  const caps=shHull([[16,0],[15.2,1.9],[12.4,3.5],[9,4.8],[6,5.6],[2.6,5.9],[2,5.9]]);
+  const trunk=shBox(2,-12,5.4);
+  const solar=shBox(-2,-11,5.4);
+  const cells=shLines([[-4,5.4,-4,-5.4],[-6.5,5.4,-6.5,-5.4],[-9,5.4,-9,-5.4]]);
+  const fins=new Path2D();
+  for(const m of [1,-1]){
+    fins.moveTo(-4.5,5.4*m); fins.lineTo(-12,5.4*m);
+    fins.lineTo(-12,9.4*m); fins.lineTo(-7,6.4*m); fins.closePath();
+  }
+  const sep=shLines([[2,5.9,2,-5.9],[11,3.9,11,-3.9]]);
+  const win=shLines([[9.6,3.2,7.4,4.4]]);
+  return {paths:[
+    {p:fins,fill:SH.grey,stroke:SH.line,w:0.8},
+    {p:trunk,fill:SH.hull,stroke:SH.line},
+    {p:solar,fill:SH.sol},
+    {p:cells,stroke:SH.solLine,w:0.5},
+    {p:caps,fill:SH.hull,stroke:SH.line},
+    {p:sep,stroke:SH.line,w:0.7},
+    {p:win,stroke:SH.cyan,w:1.2},
+  ]};
+}},
+
+// --- L8 Artemis I: Orion + ESM, 4 arrays in an X ----------------------------
+'orion':{ len:32, engineX:-15, build(){
+  const caps=shHull([[17,0],[16.2,1.7],[13.6,3.2],[10,5],[7,6.3],[6,6.5]]);
+  const esm=shBox(6,-8,5.2);
+  const ring=shBox(6,4.6,5.6);
+  const bell=shBell(-8,1.8,-15,4.4);
+  const w=shPanels([
+    {x:-0.5,y:5.2,a:Math.PI/2-0.62,len:9.6,hw:2.4,n:3},
+    {x:-4.5,y:5.2,a:Math.PI/2+0.62,len:9.6,hw:2.4,n:3}]);
+  const rad=shBox(0,-6.5,5.2);
+  const esmLines=shLines([[2,5.2,2,-5.2],[-6.5,5.2,-6.5,-5.2]]);
+  const win=shLines([[11.4,4,9,5.2]]);
+  return {paths:[
+    {p:w.body,fill:SH.sol,stroke:SH.line,w:0.8},
+    {p:w.grid,stroke:SH.solLine,w:0.5},
+    {p:bell,fill:SH.dark,stroke:SH.line},
+    {p:esm,fill:SH.hull,stroke:SH.line},
+    {p:rad,fill:SH.shadow},
+    {p:esmLines,stroke:SH.line,w:0.5},
+    {p:ring,fill:SH.gold,stroke:SH.line,w:0.8},
+    {p:caps,fill:SH.hull,stroke:SH.line},
+    {p:win,stroke:SH.cyan,w:1.2},
+  ]};
+}},
+
+// --- L9 Apollo 8: CSM — cone, service cylinder, big SPS bell ----------------
+'apollo-csm':{ len:34, engineX:-17, build(){
+  const probe=shBox(15,17.4,0.9);
+  const cm=shHull([[15,1.9],[13.4,2.4],[8.4,4.7],[8,4.8]]);
+  const sm=shBox(8,-8,4.7);
+  const bell=shBell(-8,1.9,-17,5.2);
+  const rad=shBox(2,-5,4.7);
+  const smLines=shLines([[5,4.7,5,-4.7],[-2,4.7,-2,-4.7],[-6,4.7,-6,-4.7]]);
+  const rcs=new Path2D();
+  rcs.rect(-0.8,4.7,2.2,1.5); rcs.rect(-0.8,-6.2,2.2,1.5);
+  const hgaBoom=shLines([[-6.5,4.4,-9.4,8]]);
+  const hga=new Path2D();
+  for(const d of [[-8.6,8.4],[-11.4,8.4],[-8.6,10.8],[-11.4,10.8]])
+    { hga.moveTo(d[0]+1.3,d[1]); hga.ellipse(d[0],d[1],1.3,1.3,0,0,Math.PI*2); }
+  const win=shLines([[12.4,2.9,10.4,3.8]]);
+  return {paths:[
+    {p:bell,fill:SH.dark,stroke:SH.line},
+    {p:hgaBoom,stroke:SH.grey,w:1},
+    {p:hga,fill:SH.grey,stroke:SH.line,w:0.6},
+    {p:sm,fill:SH.hull,stroke:SH.line},
+    {p:rad,fill:SH.gold},
+    {p:smLines,stroke:SH.line,w:0.5},
+    {p:rcs,fill:SH.grey,stroke:SH.line,w:0.6},
+    {p:cm,fill:SH.grey,stroke:SH.line},
+    {p:win,stroke:SH.cyan,w:1.1},
+    {p:probe,fill:SH.grey,stroke:SH.line,w:0.7},
+  ]};
+}},
+
+// --- L10 Apollo 13: CSM + LM docked, LM descent engine aft (the DPS burns) --
+'apollo-stack':{ len:36, engineX:-18.5, build(){
+  const sps=shBell(12,1.6,18,4.2);
+  const sm=shBox(12,2,4);
+  const cm=shHull([[2,4],[-2.4,1.9],[-3.2,1.7]]);
+  const tunnel=shBox(-3.2,-5,1.4);
+  const asc=shHull([[-5,1.6],[-5.8,3.6],[-9.4,3.6],[-9.8,2.8]]);
+  const desc=shHull([[-9.8,4.4],[-11,4.7],[-14.4,4.7],[-15.4,3.6]]);
+  const dps=shBell(-15.4,1.2,-18.5,2.8);
+  const legs=shLines([[-11,4.5,-16.6,8.4],[-11,-4.5,-16.6,-8.4],
+    [-13.4,4.6,-14.6,6.9],[-13.4,-4.6,-14.6,-6.9]]);
+  const pads=new Path2D();
+  for(const m of [1,-1]){ pads.moveTo(-15.4,8.4*m); pads.ellipse(-16.6,8.4*m,1.3,1,0,0,Math.PI*2); }
+  const smLines=shLines([[8,4,8,-4],[4.5,4,4.5,-4]]);
+  const rad=shBox(9.5,4,4);
+  return {paths:[
+    {p:legs,stroke:SH.grey,w:1},
+    {p:pads,fill:SH.grey,stroke:SH.line,w:0.6},
+    {p:dps,fill:SH.dark,stroke:SH.line},
+    {p:desc,fill:SH.gold,stroke:SH.line},
+    {p:asc,fill:SH.hull,stroke:SH.line},
+    {p:tunnel,fill:SH.grey,stroke:SH.line,w:0.7},
+    {p:cm,fill:SH.grey,stroke:SH.line},
+    {p:sm,fill:SH.hull,stroke:SH.line},
+    {p:rad,fill:SH.foil},
+    {p:smLines,stroke:SH.line,w:0.5},
+    {p:sps,fill:SH.dark,stroke:SH.line},
+  ]};
+}},
+
+// --- L11 Slingshot: Voyager — HGA dish, bus, RTG and science booms ----------
+// Axially compact and span-dominated: the 3.7 m dish and the booms carry the
+// silhouette, so `len` here is the axial extent, not the widest dimension.
+'voyager':{ len:26, engineX:-12, build(){
+  const dish=shDisc(7,0,3.4,11);
+  const dishIn=shDisc(7.6,0,1.6,6);
+  const feed=shLines([[8,6.4,13.6,0],[8,-6.4,13.6,0],[8,0,13.6,0]]);
+  const horn=shBox(12.8,14,1.1);
+  const bus=shHull([[3.6,2.5],[2.4,4.6],[-2.4,4.6],[-3.6,2.5]]);
+  const aft=shHull([[-3.6,2.5],[-8,2.2],[-9.4,1.6]]);
+  const nozzle=shBell(-9.4,1,-12,1.9);
+  // RTGs on one boom, science scan platform + magnetometer whip on the other
+  const rtgBoom=shLines([[-1,4.2,-4.4,15.4]]);
+  const rtgs=new Path2D();
+  for(const c of [[-2.6,10],[-3.4,12.6],[-4.2,15.2]]){
+    rtgs.moveTo(c[0]+2,c[1]); rtgs.ellipse(c[0],c[1],2,1.4,-1.25,0,Math.PI*2); }
+  const sciBoom=shLines([[-0.6,-4.2,-3,-12.4]]);
+  const platform=new Path2D();
+  platform.rect(-4.6,-15.4,3.4,3.2);
+  const mag=shLines([[-3,-12.4,-4.6,-18.4]]);
+  const busLines=shLines([[3.6,0,-3.6,0],[0,4.6,0,-4.6]]);
+  return {paths:[
+    {p:rtgBoom,stroke:SH.grey,w:1.1},
+    {p:rtgs,fill:SH.dark,stroke:SH.line,w:0.6},
+    {p:sciBoom,stroke:SH.grey,w:1.1},
+    {p:mag,stroke:SH.grey,w:0.7},
+    {p:platform,fill:SH.grey,stroke:SH.line,w:0.7},
+    {p:nozzle,fill:SH.dark,stroke:SH.line},
+    {p:aft,fill:SH.grey,stroke:SH.line},
+    {p:bus,fill:SH.hull,stroke:SH.line},
+    {p:busLines,stroke:SH.line,w:0.5},
+    {p:feed,stroke:SH.grey,w:0.8},
+    {p:horn,fill:SH.grey,stroke:SH.line,w:0.6},
+    {p:dish,fill:SH.hull,stroke:SH.line},
+    {p:dishIn,stroke:SH.line,w:0.5},
+  ]};
+}},
+
+// --- L12 Perseverance: cruise stage disc + aeroshell, heat shield forward ---
+'cruise-stage':{ len:26, engineX:-17, build(){
+  const disc=shDisc(-12,0,3.4,11);
+  const hub=shDisc(-12,0,1.6,4.2);
+  const spokes=shLines([[-12,4.2,-12,11],[-12,-4.2,-12,-11],
+    [-14.4,3.2,-14.4,9],[-9.6,3.2,-9.6,9],[-14.4,-3.2,-14.4,-9],[-9.6,-3.2,-9.6,-9]]);
+  const nubs=shLines([[-12,11,-12,13],[-12,-11,-12,-13]]);
+  const struts=shLines([[-9.4,3,-6.6,3.4],[-9.4,-3,-6.6,-3.4],[-9.2,0,-7,0]]);
+  const back=shHull([[4,10.6],[-5.4,4.2],[-7,3.4]]);
+  const shield=new Path2D();
+  shield.moveTo(4,-10.6); shield.quadraticCurveTo(8,-6.4,9,0);
+  shield.quadraticCurveTo(8,6.4,4,10.6); shield.closePath();
+  const shoulder=shLines([[4,10.6,4,-10.6]]);
+  const backLines=shLines([[0,7.8,0,-7.8],[-3.4,5.4,-3.4,-5.4]]);
+  return {paths:[
+    {p:disc,fill:SH.sol,stroke:SH.line},
+    {p:spokes,stroke:SH.solLine,w:0.6},
+    {p:hub,fill:SH.hull,stroke:SH.line,w:0.7},
+    {p:nubs,stroke:SH.grey,w:1.2},
+    {p:struts,stroke:SH.grey,w:1},
+    {p:back,fill:SH.hull,stroke:SH.line},
+    {p:backLines,stroke:SH.line,w:0.5},
+    {p:shield,fill:SH.dark,stroke:SH.line},
+    {p:shoulder,stroke:SH.amber,w:0.8},
+  ]};
+}},
+
+};
+
+// Path2D sets are built once per sprite, on first draw.
+function shipSprite(L){
+  const sp=L&&L.ship?SHIPS[L.ship]:null;
+  if(sp&&!sp._paths) sp._paths=sp.build().paths;
+  return sp;
+}
+const VEHICLES = [{"n": 1, "level": "First Leap", "key": "mercury", "name": "Mercury capsule", "flight": "Freedom 7 · Mercury-Redstone 3 · 5 May 1961", "crew": 1, "crewText": "<b>Alan B. Shepard Jr.</b>, alone, for 15 minutes and 28 seconds — the first American in space. Six of the Mercury Seven flew a Mercury capsule: Shepard, Grissom, Glenn, Carpenter, Schirra and Cooper. Deke Slayton was grounded by a heart murmur and never flew one; he ran flight crew operations instead, and finally reached orbit on Apollo-Soyuz in 1975.", "specs": [["Apogee", "187.4 km"], ["Downrange", "486 km"], ["Launch mass", "1,830 kg"], ["Weightless", "5 min 4 s"]], "facts": ["Not an orbit — a <b>ballistic lob</b>. Shepard went up 187 km and came down 486 km downrange, which is exactly what Mission 01 asks you to do.", "The cabin was so tight that engineers said you didn't ride a Mercury capsule, you <b>wore</b> it.", "Shepard was grounded for years afterward by an inner-ear disorder, then came back to command <b>Apollo 14</b> and hit two golf balls on the Moon."], "note": "Drawn blunt-end-aft. Mercury's only rocket was the retro pack strapped to the heat shield, so the capsule flew backwards to slow down — which puts the engine at &minus;x, where the game anchors the flame."}, {"n": 2, "level": "Falcon's Reach", "key": "falcon1", "name": "Falcon 1 second stage", "flight": "Falcon 1 Flight 4 · 28 September 2008", "crew": 0, "crewText": "Nobody — Falcon 1 never carried people. The payload was <b>RatSat</b>, a 165 kg aluminium mass simulator that SpaceX flew instead of risking a customer's satellite on a fourth attempt.", "specs": [["Kestrel thrust", "31 kN vac"], ["Specific impulse", "330 s vac"], ["Orbit", "621 × 643 km"], ["Inclination", "9.34°"]], "facts": ["The first <b>privately developed liquid-fuelled rocket to reach orbit</b> — after three straight failures had very nearly ended the company.", "It launched from <b>Omelek Island</b> in the Kwajalein Atoll, a strip of Pacific coral the size of a few city blocks.", "Falcon 1 flew five times and reached orbit twice. It was retired in 2009 so SpaceX could concentrate on Falcon 9."], "note": "The upper stage only, which is what you actually fly in Mission 02: slim tank, interstage ring, and the single pressure-fed Kestrel with its oversized radiatively-cooled bell."}, {"n": 3, "level": "Station Keeping", "key": "soyuz", "name": "Soyuz", "flight": "In service since 1967 · Roscosmos", "crew": 3, "crewText": "Generations of them. First flown by <b>Vladimir Komarov</b> on Soyuz 1 in April 1967 — he was killed when the descent module's parachute failed, the first in-flight death in spaceflight history. In 1971 the Soyuz 11 crew — <b>Dobrovolsky, Volkov and Patsayev</b> — died of depressurisation just before re-entry; they remain the only humans to have died in space. Every Soyuz crew has worn pressure suits since.", "specs": [["In service", "59 years"], ["Crew", "3"], ["Modules", "3"], ["Sole ISS ride", "2011–2020"]], "facts": ["The <b>longest-serving crewed spacecraft ever built</b>, flying continuously since 1967 and still flying now.", "Between the shuttle's retirement in July 2011 and Crew Dragon's Demo-2 in May 2020, Soyuz was the <b>only way for anyone to reach the ISS</b>.", "Three modules, and only the middle one comes home: the spherical orbital module and the service module both burn up on re-entry."], "note": "Sphere forward, descent bell in the middle, service module and engine aft, with the two short solar wings on the service module — the give-away Soyuz silhouette."}, {"n": 4, "level": "The Great Ellipse", "key": "chandra", "name": "Chandra X-ray Observatory", "flight": "Deployed from STS-93, Columbia · 23 July 1999", "crew": 0, "crewText": "No crew aboard Chandra, but five people carried it up. <b>Eileen Collins</b> commanded STS-93 — the first woman ever to command a Space Shuttle mission — with pilot <b>Jeffrey Ashby</b> and mission specialists <b>Steven Hawley</b>, <b>Catherine “Cady” Coleman</b> and <b>Michel Tognini</b> of CNES.", "specs": [["Orbit", "10,000 × 140,000 km"], ["Period", "64 hours"], ["Deploy mass", "~22,780 kg"], ["Design life", "5 years"]], "facts": ["The <b>heaviest payload the Space Shuttle ever launched</b>, at roughly 22,780 kg with its upper stage.", "At apogee it swings <b>a third of the way to the Moon</b> — the wildly eccentric orbit Mission 04 has you fly.", "Its mirrors are the smoothest large optics ever made: scaled up to the size of Colorado, <b>Pikes Peak would stand less than an inch tall</b>.", "Built for five years, still observing after twenty-five — though NASA has cut its operating budget sharply."], "note": "Named for Subrahmanyan Chandrasekhar. The long tapered tube is the optical bench and sunshade; the arrays sweep aft, as they do on the real spacecraft."}, {"n": 5, "level": "Geostationary Express", "key": "comsat", "name": "SES-8 communications satellite", "flight": "Falcon 9 v1.1 · Cape Canaveral · 3 December 2013", "crew": 0, "crewText": "Uncrewed. A commercial communications satellite for the operator SES, built by Orbital Sciences on the GEOStar-2 bus.", "specs": [["Launch mass", "3,170 kg"], ["Bus", "GEOStar-2 (STAR-2.4)"], ["Destination", "Geostationary"], ["Builder", "Orbital Sciences"]], "facts": ["SpaceX's <b>first mission to geostationary transfer orbit</b> — the flight that proved Falcon 9 could chase the commercial comsat market.", "SES took the risk on an unproven rocket and paid a discounted price, reportedly well under $60 million.", "Reaching geostationary orbit costs roughly <b>3,900 m/s</b> in two burns, which is why Mission 05 is the most expensive trip in the game."], "note": "A generic geostationary bus rather than a portrait of SES-8 specifically: boxy body, big multi-panel wings, steerable dish forward and an apogee kick motor aft."}, {"n": 6, "level": "Orbital Chase", "key": "crew-dragon", "name": "Crew Dragon + trunk", "flight": "Demo-2 · Dragon <em>Endeavour</em> · 30 May – 2 August 2020", "crew": 2, "crewText": "<b>Doug Hurley</b> (commander) and <b>Bob Behnken</b>. They named the capsule <em>Endeavour</em> because both had flown their first missions aboard Space Shuttle <em>Endeavour</em> — Behnken on STS-123, Hurley on STS-127.", "specs": [["Launched", "30 May 2020"], ["Docked", "31 May 2020"], ["Days on ISS", "63"], ["Splashdown", "2 Aug 2020"]], "facts": ["The <b>first crewed orbital launch from American soil since July 2011</b>, and the first crewed flight of a commercially built and operated spacecraft.", "Splashdown in the Gulf of Mexico near Pensacola was the <b>first water landing by a US crew since Apollo-Soyuz in 1975</b>.", "Rendezvous is the counter-intuitive one: to catch something ahead of you, you slow down and drop into a lower, faster orbit."], "note": "Gumdrop capsule plus the trunk, with its dark body-mounted solar skin and stabilising fins. In reality the trunk is jettisoned before the deorbit burn — the game keeps it attached through Mission 07 so the silhouette stays recognisable."}, {"n": 7, "level": "Splashdown", "key": "crew-dragon", "name": "Crew Dragon (return leg)", "flight": "Dragon <em>Endeavour</em> returns · 2 August 2020", "crew": 2, "crewText": "The same two: <b>Hurley</b> and <b>Behnken</b>, coming home after 63 days at the station.", "specs": [["Entry interface", "~120 km"], ["Splashdown", "Gulf of Mexico"], ["Nearest port", "Pensacola, FL"], ["Crew", "2"]], "facts": ["The deorbit burn is small — a few hundred m/s — but the <b>timing decides where you land</b>, half a world away.", "Endeavour has flown repeatedly since; Crew Dragon capsules are reused, which was never true of Apollo or Soyuz hardware.", "Private boats swarmed the splashdown site in 2020, prompting NASA and the Coast Guard to tighten recovery-zone control on later flights."], "note": "Same sprite as Mission 06 — historically it is the same vehicle, on the way back down."}, {"n": 8, "level": "Moonshot", "key": "orion", "name": "Orion + European Service Module", "flight": "Artemis I · 16 November – 11 December 2022", "crew": 0, "crewText": "Artemis I flew empty — or nearly. Aboard were <b>Commander Moonikin Campos</b>, a sensor-packed manikin named for Arturo Campos, the engineer whose power-transfer plan helped bring Apollo 13 home; radiation manikins <b>Helga</b> and <b>Zohar</b> from DLR; a Snoopy zero-g indicator; and ESA's Shaun the Sheep. Orion first carried people on <b>Artemis II</b> in April 2026: <b>Reid Wiseman</b> (commander), <b>Victor Glover</b>, <b>Christina Koch</b> and <b>Jeremy Hansen</b> of the Canadian Space Agency.", "specs": [["Artemis I peak", "268,563 mi"], ["Artemis II peak", "252,756 mi"], ["Artemis II crew", "4"], ["Service module", "ESA / Airbus"]], "facts": ["Artemis I went <b>268,563 miles</b> from Earth — farther than any spacecraft built to carry people had ever travelled.", "Artemis II then took <b>humans</b> farther than they had ever been: 252,756 miles, breaking Apollo 13's record after 56 years. The crew splashed down off San Diego on 10 April 2026.", "The service module's main engine on Artemis I was a <b>refurbished Space Shuttle manoeuvring engine</b> that had already flown 19 shuttle missions, from STS-41G in 1984 to STS-112 in 2002."], "note": "The capsule is deliberately drawn bigger than Crew Dragon's — Orion really is the wider vehicle — and the ESM's four arrays sit in the distinctive X."}, {"n": 9, "level": "One Shot Behind the Moon", "key": "apollo-csm", "name": "Apollo Command &amp; Service Module", "flight": "Apollo 8 · 21–27 December 1968", "crew": 3, "crewText": "<b>Frank Borman</b>, <b>Jim Lovell</b> and <b>Bill Anders</b> — the first humans to leave Earth orbit and the first to see the far side of the Moon with their own eyes. All three have since died: Borman in 2023, Anders in a 2024 plane crash, Lovell in August 2025 at 97.", "specs": [["Lunar orbits", "10"], ["Mission length", "147 hours"], ["Crew", "3"], ["Lunar module", "none"]], "facts": ["The <b>first crewed flight of the Saturn V</b> — and it went straight to the Moon, on the rocket's third flight ever.", "Anders shot <b>Earthrise</b> as the spacecraft came round the far side for the fourth time; it is often called the most influential photograph ever taken.", "They flew without a lunar module because it wasn't ready, which made the single SPS engine a <b>no-backup proposition</b>: it had to fire once to enter lunar orbit and once to leave.", "That is exactly Mission 09 — you arrive at perilune retro-locked with one burn to get captured."], "note": "Cone, long service cylinder, the big SPS bell that dominates the real vehicle, and the four-dish high-gain antenna on its boom."}, {"n": 10, "level": "The Long Way Home", "key": "apollo-stack", "name": "Apollo 13 stack — CSM + LM", "flight": "Apollo 13 · 11–17 April 1970", "crew": 3, "crewText": "<b>Jim Lovell</b>, <b>Jack Swigert</b> and <b>Fred Haise</b>. Swigert was a late substitution: Ken Mattingly was pulled days before launch after being exposed to measles — which he never caught. Haise is the last surviving member of the crew.", "specs": [["O₂ tank failure", "~200,000 mi out"], ["Lifeboat", "LM <em>Aquarius</em>"], ["Command module", "<em>Odyssey</em>"], ["Home", "17 April 1970"]], "facts": ["Oxygen tank 2 ruptured on 13 April 1970, two days out. The lunar module <b>Aquarius</b>, built to land two men on the Moon, became a lifeboat for three.", "Its descent engine — designed for a soft landing — instead pushed the entire docked stack back onto a free-return trajectory and then sped up the trip home.", "The crew's swing around the Moon's far side set the <b>record for the farthest humans have ever been from Earth</b>, and it stood for 56 years until Artemis II in April 2026.", "Mission 10 gives you 150 m/s and an entry corridor: post-flyby periapsis moves thousands of kilometres per metre per second."], "note": "The stack is drawn with the <b>LM descent engine aft</b> and the SPS bell leading, because that is the real geometry when the LM is doing the pushing — the whole stack accelerates command-module-end first."}, {"n": 11, "level": "The Slingshot", "key": "voyager", "name": "Voyager", "flight": "Voyager 2 · launched 20 August 1977", "crew": 0, "crewText": "Uncrewed — but not unaccompanied. Both Voyagers carry the <b>Golden Record</b>, a phonograph disc of sounds, music and greetings from Earth, intended for whoever might eventually find it.", "specs": [["Launched", "20 Aug 1977"], ["Distance", "&gt;21 billion km"], ["Power at launch", "~470 W"], ["Instruments left", "2–3"]], "facts": ["Voyager 2 launched <b>16 days before Voyager 1</b>, despite the name — the numbering follows arrival order, not departure.", "It is still the <b>only spacecraft ever to visit Uranus or Neptune</b>, reaching them in 1986 and 1989.", "It crossed into interstellar space in 2018 and is now over 21 billion km away. Its three plutonium-238 generators lose a few watts every year, so instruments are being switched off one at a time — the cosmic ray subsystem goes dark in 2026.", "A gravity assist is free energy stolen from a moon or planet's orbital motion. Mission 11 turns 4 m/s into an escape trajectory."], "note": "Axially short and span-dominated: the 3.7 m high-gain dish, the ten-sided bus, the RTG boom on one side and the science boom on the other. Its <code>len</code> describes the thrust axis, not the widest dimension."}, {"n": 12, "level": "The Window to Mars", "key": "cruise-stage", "name": "Perseverance cruise stage", "flight": "Mars 2020 · launched 30 July 2020 · landed 18 February 2021", "crew": 0, "crewText": "Uncrewed. Its passengers were the Perseverance rover and <b>Ingenuity</b>, the first aircraft to fly on another world.", "specs": [["Cruise spin", "2 rpm"], ["Cruise thrusters", "8"], ["Aeroshell", "4.5 m across"], ["EDL", "7 minutes"]], "facts": ["The cruise stage <b>spins at 2 rpm</b> the whole way to Mars for stability, firing eight small thrusters to trim the trajectory over a seven-month coast.", "It is <b>jettisoned ten minutes before atmospheric entry</b> and burns up — it never reaches the ground.", "Landing took seven minutes inside <b>Jezero Crater</b>, a 45 km basin that once held a lake and a river delta.", "Mission 12 is about the launch window: half a degree of lead angle at departure is about 400,000 km at Mars."], "note": "Solar disc aft, backshell and blunt heat shield forward — the entry attitude, with the shield leading. The amber line marks the shoulder where the heat shield meets the backshell."}];
+
+const DPR = Math.min(window.devicePixelRatio || 1, 2);
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let burning = false, actualSize = false;
+const bays = [];
+
+function card(v){
+  const sp = SHIPS[v.key];
+  const el = document.createElement('article');
+  el.className = 'card';
+  const specs = v.specs.map(s => `<div><dt>${s[0]}</dt><dd>${s[1]}</dd></div>`).join('');
+  const facts = v.facts.map(f => `<li>${f}</li>`).join('');
+  const nobody = v.crew === null;
+  el.innerHTML = `
+    <div class="bay">
+      <canvas></canvas>
+      <span class="scalechip">6&times; · ${sp.len} px actual</span>
+      <span class="keychip">${v.key}</span>
+    </div>
+    <div class="dossier">
+      <div class="slug"><span class="mno">Mission ${String(v.n).padStart(2,'0')}</span>
+        <span class="mname">${v.level}</span></div>
+      <h2>${v.name}</h2>
+      <p class="sub">${v.flight}</p>
+      <p class="crew${nobody ? ' nobody' : ''}"><span class="ck">${nobody ? 'Crew — none' : 'Who flew'}</span>${v.crewText}</p>
+      <dl class="specs">${specs}</dl>
+      <ul class="facts">${facts}</ul>
+      ${v.note ? `<p class="note"><span class="nk">Drawing note</span>${v.note}</p>` : ''}
+    </div>`;
+  const cv = el.querySelector('canvas');
+  bays.push({cv, ctx: cv.getContext('2d'), sp});
+  return el;
+}
+
+function sizeCanvas(b){
+  const scale = actualSize ? 1 : 6;
+  const w = 300, h = 250;
+  b.cv.width = w * DPR; b.cv.height = h * DPR;
+  b.cv.style.width = w + 'px'; b.cv.style.height = h + 'px';
+  b.scale = scale;
+}
+
+function paint(b, t){
+  const {ctx, sp} = b, w = b.cv.width / DPR, h = b.cv.height / DPR;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  ctx.save();
+  ctx.translate(w / 2, h / 2);
+  ctx.scale(b.scale, b.scale);
+  if(burning){
+    // same flame the game draws, anchored at the sprite's engineX
+    const fl = 6 + (reduced ? 3.5 : (Math.sin(t / 90 + sp.engineX) * 0.5 + 0.5) * 7);
+    ctx.fillStyle = 'rgba(255,170,80,0.9)';
+    ctx.beginPath();
+    ctx.moveTo(sp.engineX, -3); ctx.lineTo(sp.engineX - fl, 0); ctx.lineTo(sp.engineX, 3);
+    ctx.closePath(); ctx.fill();
+  }
+  for(const q of sp._paths){
+    if(q.fill){ ctx.fillStyle = q.fill; ctx.fill(q.p); }
+    if(q.stroke){ ctx.strokeStyle = q.stroke; ctx.lineWidth = q.w || 1; ctx.stroke(q.p); }
+  }
+  ctx.restore();
+}
+
+function paintAll(t){ for(const b of bays) paint(b, t || 0); }
+
+const fleet = document.getElementById('fleet');
+for(const v of VEHICLES){
+  SHIPS[v.key]._paths = SHIPS[v.key]._paths || SHIPS[v.key].build().paths;
+  fleet.appendChild(card(v));
+}
+bays.forEach(sizeCanvas);
+paintAll(0);
+
+let raf = null;
+function loop(t){ paintAll(t); raf = requestAnimationFrame(loop); }
+
+document.getElementById('burnBtn').onclick = function(){
+  burning = !burning;
+  this.setAttribute('aria-pressed', String(burning));
+  if(burning && !reduced){ if(!raf) raf = requestAnimationFrame(loop); }
+  else { if(raf) cancelAnimationFrame(raf); raf = null; paintAll(0); }
+};
+document.getElementById('sizeBtn').onclick = function(){
+  actualSize = !actualSize;
+  this.setAttribute('aria-pressed', String(actualSize));
+  document.querySelectorAll('.scalechip').forEach((c, i) => {
+    c.innerHTML = actualSize ? '1:1 · as drawn in game' : ('6&times; · ' + bays[i].sp.len + ' px actual');
+  });
+  bays.forEach(sizeCanvas);
+  paintAll(0);
+};
+</script>

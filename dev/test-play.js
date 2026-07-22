@@ -1,0 +1,251 @@
+// Scripted playthroughs of every mission using the game's own physics + level data.
+const C = require('./core.js');
+const { LEVELS, railPos, railVel, adaptDt, rk4, elements, hyp, normDeg, DEG, MU_E, MU_M, R_E, R_M } = C;
+LEVELS.forEach(l => { l.mu = l.central.mu; });   // done later in the game script; needed here
+const L = n => LEVELS.find(l => l.n === n);
+
+function mkSim(lv) { const st = lv.setup();
+  return { t: 0, x: st.x, y: st.y, vx: st.vx, vy: st.vy, dvUsed: 0, flags: {} }; }
+function clone(S) { return { t: S.t, x: S.x, y: S.y, vx: S.vx, vy: S.vy, dvUsed: S.dvUsed, flags: {} }; }
+function stepOnce(lv, S, thrustAngle, accel, dtCap) {
+  let dt = Math.min(adaptDt(lv, S.x, S.y, S.t), thrustAngle === null ? (dtCap || 1e18) : 0.35);
+  const tv = thrustAngle === null ? null : [Math.cos(thrustAngle) * accel, Math.sin(thrustAngle) * accel];
+  const ns = rk4(lv, [S.x, S.y, S.vx, S.vy], S.t, dt, tv);
+  S.x = ns[0]; S.y = ns[1]; S.vx = ns[2]; S.vy = ns[3]; S.t += dt;
+  if (tv) S.dvUsed += accel * dt;
+}
+const proA = S => Math.atan2(S.vy, S.vx);
+const retA = S => proA(S) + Math.PI;
+function burn(lv, S, dirFn, stop, accel, dvCap) {
+  const a0 = accel || lv.accel;
+  while (!stop(S)) {
+    if (!isFinite(S.x) || S.dvUsed > dvCap) return false;
+    stepOnce(lv, S, dirFn(S), a0);
+  }
+  return true;
+}
+function coast(lv, S, stop, tMax, onStep, dtCap) {
+  const t0 = S.t;
+  while (S.t - t0 < tMax && isFinite(S.x)) {
+    stepOnce(lv, S, null, 0, dtCap);
+    if (onStep) onStep(S);
+    if (stop && stop(S)) return true;
+  }
+  return false;
+}
+const el = S => elements(MU_E, S.x, S.y, S.vx, S.vy);
+const res = [];
+function report(name, ok, dv, budget, s3) {
+  res.push(ok);
+  console.log(`${ok ? 'PASS' : 'FAIL'}  L${name}  dv=${Math.round(dv * 1000)} m/s  budget=${budget}  3star<=${s3}`);
+}
+
+// ---- L1 ----
+(function () { const lv = L(1), S = mkSim(lv);
+  const up = S => Math.atan2(S.y, S.x);
+  burn(lv, S, up, s => { const o = el(s); return o.ra !== null && o.ra - R_E >= 191; }, lv.accel, 1.6);
+  const ok = coast(lv, S, s => hyp(s.x, s.y) - R_E >= 186.5, 2000);
+  report('1 First Leap', ok && S.dvUsed * 1000 <= lv.dv, S.dvUsed, lv.dv, lv.stars[0]);
+})();
+
+// ---- L2 ----
+(function () { const lv = L(2), S = mkSim(lv);
+  burn(lv, S, proA, s => { const o = el(s); return o.e < 1 && o.rp - R_E >= 151; }, lv.accel, 1.2);
+  const o = el(S);
+  report('2 Falcon', o.rp - R_E >= 150 && S.dvUsed * 1000 <= lv.dv, S.dvUsed, lv.dv, lv.stars[0]);
+})();
+
+// ---- L3 ----
+(function () { const lv = L(3), S = mkSim(lv);
+  coast(lv, S, s => { const o = el(s); return hyp(s.x, s.y) > o.ra - 1; }, 20000);
+  burn(lv, S, proA, s => { const o = el(s); return o.rp - R_E >= 391; }, lv.accel * 0.25, 0.2);
+  const o = el(S);
+  report('3 ISS band', o.rp - R_E >= 390 && o.ra - R_E <= 440, S.dvUsed, lv.dv, lv.stars[0]);
+})();
+
+// ---- L4 ----
+(function () { const lv = L(4), S = mkSim(lv);
+  burn(lv, S, proA, s => { const o = el(s); return o.ra !== null && o.ra - R_E >= 60000; }, lv.accel, 3.0);
+  coast(lv, S, s => { const o = el(s); return hyp(s.x, s.y) > o.ra - 50; }, 60000);
+  burn(lv, S, proA, s => { const o = el(s); return o.rp - R_E >= 1000; }, lv.accel * 0.25, 3.0);
+  const o = el(S);
+  const ok = o.ra - R_E >= 57000 && o.ra - R_E <= 63000 && o.rp - R_E >= 700 && o.rp - R_E <= 1300;
+  report('4 Chandra', ok && S.dvUsed * 1000 <= lv.dv, S.dvUsed, lv.dv, lv.stars[0]);
+})();
+
+// ---- L5 ----
+(function () { const lv = L(5), S = mkSim(lv);
+  burn(lv, S, proA, s => { const o = el(s); return o.ra !== null && o.ra - R_E >= 35786; }, lv.accel, 4.4);
+  coast(lv, S, s => { const o = el(s); return hyp(s.x, s.y) > o.ra - 10; }, 40000);
+  burn(lv, S, proA, s => { const o = el(s); return o.rp - R_E >= 34989; }, lv.accel * 0.5, 4.4);
+  const o = el(S);
+  const ok = o.rp - R_E >= 34786 && o.ra - R_E <= 36786 && o.ra - R_E >= 34786;
+  report('5 GEO', ok && S.dvUsed * 1000 <= lv.dv, S.dvUsed, lv.dv, lv.stars[0]);
+})();
+
+// ---- L6: 3-lap phasing rendezvous ----
+(function () { const lv = L(6), S = mkSim(lv);
+  const iss = lv.rails[0];
+  const Tiss = 2 * Math.PI * Math.sqrt(Math.pow(6791, 3) / MU_E);
+  const Tph = Tiss * (1 - 25 / (360 * 3));            // gain 25 deg over 3 laps
+  const aph = Math.pow(MU_E * Math.pow(Tph / (2 * Math.PI), 2), 1 / 3);
+  const vApo = Math.sqrt(MU_E * (2 / 6791 - 1 / aph));
+  burn(lv, S, retA, s => hyp(s.vx, s.vy) <= vApo, lv.accel * 0.5, 0.28);
+  // count 3 apoapsis passages (r local max)
+  let passes = 0, pr = hyp(S.x, S.y), pd = 0;
+  coast(lv, S, s => { const r = hyp(s.x, s.y); const d = r - pr;
+    if (pd > 0 && d <= 0) passes++;
+    pd = d; pr = r; return passes >= 3; }, Tph * 3.6);
+  burn(lv, S, proA, s => hyp(s.vx, s.vy) >= Math.sqrt(MU_E / hyp(s.x, s.y)), lv.accel * 0.25, 0.28);
+  // terminal micro-phasing: close the residual phase angle with a one-lap bump
+  const phase = s => { const [bx, by] = railPos(iss, s.t); return normDeg((Math.atan2(by, bx) - Math.atan2(s.y, s.x)) / DEG); };
+  const phi = phase(S);
+  if (Math.abs(phi) > 0.25) {
+    const dvTrim = Math.abs(phi) / 141;               // deg per (km/s) of period change over one lap
+    const d1 = phi > 0 ? retA : proA;
+    const dv0 = S.dvUsed;
+    burn(lv, S, d1, s => s.dvUsed - dv0 >= dvTrim, lv.accel * 0.1, 0.28);
+    coast(lv, S, null, el(S).T);                      // exactly one trim-orbit lap
+    if (phi > 0) burn(lv, S, proA, s => hyp(s.vx, s.vy) >= Math.sqrt(MU_E / hyp(s.x, s.y)), lv.accel * 0.1, 0.28);
+    else burn(lv, S, retA, s => hyp(s.vx, s.vy) <= Math.sqrt(MU_E / hyp(s.x, s.y)), lv.accel * 0.1, 0.28);
+  }
+  let best = { d: 1e9, v: 1e9 };
+  coast(lv, S, null, 12000, s => { const [bx, by] = railPos(iss, s.t), [bvx, bvy] = railVel(iss, s.t);
+    const d = hyp(bx - s.x, by - s.y), v = hyp(bvx - s.vx, bvy - s.vy);
+    if (d < best.d) best = { d, v }; });
+  console.log(`   L6 detail: closest ${best.d.toFixed(1)} km @ rel ${(best.v * 1000).toFixed(0)} m/s`);
+  report('6 Rendezvous', best.d < 30 && best.v < 0.04 && S.dvUsed * 1000 <= lv.dv, S.dvUsed, lv.dv, lv.stars[0]);
+})();
+
+// ---- L7 ----
+(function () { const lv = L(7);
+  function attempt(burnAng) {
+    const S = mkSim(lv);
+    coast(lv, S, s => Math.abs(normDeg((Math.atan2(s.y, s.x) / DEG) - burnAng)) < 3, 20000);
+    coast(lv, S, s => Math.abs(normDeg((Math.atan2(s.y, s.x) / DEG) - burnAng)) < 0.3, 3000, null, 2);
+    burn(lv, S, retA, s => { const o = el(s); return o.rp - R_E <= 45; }, lv.accel * 0.5, 0.2);
+    let entryAng = null, pa;
+    coast(lv, S, s => { const alt = hyp(s.x, s.y) - R_E;
+      if (pa !== undefined && pa >= 80 && alt < 80) { entryAng = Math.atan2(s.y, s.x) / DEG; return true; }
+      pa = alt; return false; }, 20000);
+    return { S, entryAng };
+  }
+  const probe = attempt(120);
+  const delta = normDeg(probe.entryAng - 120);          // signed travel from burn to entry
+  const target = lv.zone.center / DEG;
+  const final = attempt(normDeg(target - delta));
+  const off = Math.abs(normDeg(final.entryAng - target));
+  console.log(`   L7 detail: entry ${delta.toFixed(1)}° past burn point; final miss ${off.toFixed(2)}° (zone ±9°)`);
+  report('7 Splashdown', off <= 9 && final.S.dvUsed * 1000 <= lv.dv, final.S.dvUsed, lv.dv, lv.stars[0]);
+})();
+
+// ---- L8: TLI, adaptive lead anchor (player has CA marker) ----
+(function () { const lv = L(8);
+  const moon = lv.rails[0];
+  const lead = s => { const [bx, by] = railPos(moon, s.t); return normDeg((Math.atan2(by, bx) - Math.atan2(s.y, s.x)) / DEG); };
+  let bestOverall = null;
+  for (const anchor of [137, 138.5, 140, 141.5]) {
+    const S = mkSim(lv);
+    coast(lv, S, s => Math.abs(lead(s) - anchor) < 3, 60000);
+    coast(lv, S, s => Math.abs(lead(s) - anchor) < 0.2, 4000, null, 2);
+    burn(lv, S, proA, s => { const o = el(s); return o.ra === null || o.ra >= 396000; }, lv.accel, 3.6);
+    let minD = 1e12, hit = false;
+    coast(lv, S, s => { const [bx, by] = railPos(moon, s.t); const d = hyp(bx - s.x, by - s.y);
+      minD = Math.min(minD, d); if (d < 66100) { hit = true; return true; }
+      return hyp(s.x, s.y) > 6e5; }, 7 * 86400);
+    if (!bestOverall || minD < bestOverall.minD) bestOverall = { anchor, minD, dv: S.dvUsed, hit };
+    if (hit) break;
+  }
+  console.log(`   L8 detail: anchor ${bestOverall.anchor}° -> min moon dist ${Math.round(bestOverall.minD)} km`);
+  report('8 Moonshot', bestOverall.hit && bestOverall.dv * 1000 <= lv.dv, bestOverall.dv, lv.dv, lv.stars[0]);
+})();
+
+// ---- L9 ----
+(function () { const lv = L(9), S = mkSim(lv);
+  const moon = lv.rails[0];
+  const rel = s => { const [bx, by] = railPos(moon, s.t), [bvx, bvy] = railVel(moon, s.t);
+    return elements(MU_M, s.x - bx, s.y - by, s.vx - bvx, s.vy - bvy); };
+  burn(lv, S, retA, s => { const o = rel(s); return o.eps < 0 && o.ra !== null && o.ra - R_M < 14000; }, lv.accel, 0.6);
+  let ok = true, minAlt = 1e9;
+  const T = rel(S).T;
+  coast(lv, S, null, T * 1.1, s => {
+    const [bx, by] = railPos(moon, s.t); const d = hyp(bx - s.x, by - s.y);
+    minAlt = Math.min(minAlt, d - R_M);
+    if (d > 66100 || d < R_M) ok = false; });
+  const o = rel(S);
+  console.log(`   L9 detail: apolune ${Math.round(o.ra - R_M)} km, perilune ${Math.round(minAlt)} km, bound=${o.eps < 0}`);
+  report('9 Apollo 8', ok && o.eps < 0 && o.ra - R_M < 15000 && S.dvUsed * 1000 <= lv.dv, S.dvUsed, lv.dv, lv.stars[0]);
+})();
+
+// ---- L10: correction burn + post-flyby corridor trim ----
+(function () { const lv = L(10), S = mkSim(lv);
+  burn(lv, S, retA, s => s.dvUsed >= 0.020, lv.accel * 0.1, 0.15);
+  let minMoon = 1e12, corridor = null, crash = false, pa, trimmed = false;
+  coast(lv, S, s => {
+    const [bx, by] = railPos(lv.rails[0], s.t);
+    const dM = hyp(bx - s.x, by - s.y);
+    minMoon = Math.min(minMoon, dM);
+    if (dM < R_M) { crash = true; return true; }
+    const rE = hyp(s.x, s.y), alt = rE - R_E;
+    // post-flyby trim once, on the inbound leg
+    if (!trimmed && minMoon < 30000 && dM > 90000 && rE < 300000) {
+      trimmed = true;
+      const pe = () => el(s).rp - R_E;
+      const hSign = x => (x.x * x.vy - x.y * x.vx) > 0 ? 1 : -1;
+      const tanUp = x => Math.atan2(x.y, x.x) + hSign(x) * Math.PI / 2;   // raises |h| -> raises Pe
+      const tanDn = x => Math.atan2(x.y, x.x) - hSign(x) * Math.PI / 2;
+      if (pe() < 0) burn(lv, s, tanUp, x => el(x).rp - R_E >= 40, lv.accel * 0.2, 0.15);
+      else if (pe() > 150) burn(lv, s, tanDn, x => el(x).rp - R_E <= 110, lv.accel * 0.2, 0.15);
+    }
+    if (minMoon < 30000 && pa !== undefined && pa >= 400 && alt < 400) {
+      const o = el(s); corridor = o.rp - R_E; return true; }
+    pa = alt; return false;
+  }, 10 * 86400);
+  console.log(`   L10 detail: flyby ${Math.round(minMoon)} km, corridor Pe ${corridor === null ? 'none' : Math.round(corridor) + ' km'}, dv ${Math.round(S.dvUsed * 1000)}`);
+  const ok = !crash && minMoon < 30000 && corridor !== null && corridor >= -300 && corridor <= 150 && S.dvUsed * 1000 <= lv.dv;
+  report('10 Apollo 13', ok, S.dvUsed, lv.dv, lv.stars[0]);
+})();
+
+// ---- L11 ----
+(function () { const lv = L(11), S = mkSim(lv);
+  burn(lv, S, proA, s => s.dvUsed >= 0.004, lv.accel * 0.1, 0.12);
+  let minMoon = 1e12, done = false, crash = false;
+  coast(lv, S, s => {
+    const [bx, by] = railPos(lv.rails[0], s.t);
+    const d = hyp(bx - s.x, by - s.y);
+    minMoon = Math.min(minMoon, d);
+    if (d < R_M || hyp(s.x, s.y) < R_E + 70) { crash = true; return true; }
+    if (d > 66100 && s.t > 4 * 86400) {
+      const o = el(s);
+      if (o.eps > 0 || (o.ra !== null && o.ra > 1.5e6)) { done = true; return true; }
+      if (s.t > 7 * 86400) return true;
+    }
+    return false;
+  }, 12 * 86400);
+  const o = el(S);
+  console.log(`   L11 detail: flyby ${Math.round(minMoon)} km, eps ${o.eps.toFixed(4)}`);
+  report('11 Slingshot', done && !crash, S.dvUsed, lv.dv, lv.stars[0]);
+})();
+
+// ---- L12: adaptive lead anchor ----
+(function () { const lv = L(12);
+  const mars = lv.rails[1];
+  const lead = s => { const [bx, by] = railPos(mars, s.t); return normDeg((Math.atan2(by, bx) - Math.atan2(s.y, s.x)) / DEG); };
+  const S0 = mkSim(lv);
+  coast(lv, S0, s => lead(s) <= 45.2, 200 * 86400);
+  let best = null;
+  for (let anchor = 45.0; anchor >= 43.0; anchor -= 0.2) {
+    const S = clone(S0);
+    coast(lv, S, s => lead(s) <= anchor, 40 * 86400, null, 20000);
+    burn(lv, S, proA, s => { const o = elements(C.MU_S, s.x, s.y, s.vx, s.vy); return o.ra !== null && o.ra >= 1.524 * 1.496e8; }, lv.accel, 4.5);
+    let minD = 1e12, hit = false;
+    coast(lv, S, s => { const [bx, by] = railPos(mars, s.t); const d = hyp(bx - s.x, by - s.y);
+      minD = Math.min(minD, d); if (d < 577000) { hit = true; return true; } return false; }, 330 * 86400);
+    if (!best || minD < best.minD) best = { anchor: anchor.toFixed(1), minD, dv: S.dvUsed, hit };
+    if (hit) break;
+  }
+  console.log(`   L12 detail: burn at lead ${best.anchor}° -> min Mars dist ${Math.round(best.minD).toLocaleString('en-US')} km (SOI 577,000)`);
+  report('12 Mars', best.hit && best.dv * 1000 <= lv.dv, best.dv, lv.dv, lv.stars[0]);
+})();
+
+console.log(res.every(Boolean) ? '\nALL PASS' : '\nSOME FAILED');

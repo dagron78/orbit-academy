@@ -1,0 +1,2291 @@
+<meta charset="utf-8">
+<title>Orbit Academy</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{
+    --bg:#04070e; --panel:rgba(10,16,28,.82); --panel2:rgba(13,20,34,.94);
+    --line:#20304a; --ink:#d9e4f5; --dim:#8095b3; --faint:#4a5b78;
+    --amber:#ffb457; --cyan:#5fd0ff; --good:#57e08d; --bad:#ff6f61; --gold:#ffd76a;
+    --mono:"SF Mono","Cascadia Code","JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg)}
+  body{font-family:var(--mono);color:var(--ink);-webkit-user-select:none;user-select:none}
+  #space{position:fixed;inset:0;display:block;touch-action:none}
+  button{font-family:var(--mono);cursor:pointer}
+  button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+
+  /* ---------- HUD ---------- */
+  .hud{position:fixed;pointer-events:none;z-index:5}
+  #missionPanel{top:10px;left:10px;max-width:300px;background:var(--panel);border:1px solid var(--line);
+    border-radius:8px;padding:10px 12px;backdrop-filter:blur(6px)}
+  #missionPanel .eyebrow{font-size:10px;letter-spacing:.14em;color:var(--amber);margin-bottom:3px}
+  #missionPanel h1{font-size:14px;margin:0 0 7px;letter-spacing:.06em;text-transform:uppercase}
+  #objectives{list-style:none;margin:0;padding:0;font-size:11px;line-height:1.7;color:var(--dim)}
+  #objectives li{padding-left:18px;position:relative}
+  #objectives li::before{content:"◻";position:absolute;left:0;color:var(--faint)}
+  #objectives li.done{color:var(--good)}
+  #objectives li.done::before{content:"◼";color:var(--good)}
+  #briefBtn{pointer-events:auto;margin-top:7px;background:none;border:1px solid var(--line);color:var(--dim);
+    border-radius:5px;font-size:10px;padding:3px 8px;letter-spacing:.08em}
+  #briefBtn:hover{color:var(--ink);border-color:var(--dim)}
+
+  #telemetry{top:10px;right:10px;width:196px;background:var(--panel);border:1px solid var(--line);
+    border-radius:8px;padding:9px 12px;backdrop-filter:blur(6px)}
+  #telemetry .tsec{font-size:10px;letter-spacing:.14em;color:var(--cyan);margin:0 0 6px}
+  #telemetry table{width:100%;border-collapse:collapse;font-size:11px}
+  #telemetry td{padding:1.5px 0;font-variant-numeric:tabular-nums}
+  #telemetry td:first-child{color:var(--dim);font-size:10px;letter-spacing:.06em}
+  #telemetry td:last-child{text-align:right}
+
+  #toasts{top:12px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;z-index:8}
+  .toast{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:7px 14px;font-size:11.5px;
+    letter-spacing:.04em;max-width:520px;text-align:center;animation:toastIn .25s ease}
+  .toast.good{border-color:rgba(87,224,141,.5);color:var(--good)}
+  .toast.warn{border-color:rgba(255,180,87,.5);color:var(--amber)}
+  .toast.bad{border-color:rgba(255,111,97,.5);color:var(--bad)}
+  @keyframes toastIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1}}
+  @media (prefers-reduced-motion: reduce){.toast{animation:none}}
+
+  #tutPrompt{bottom:96px;left:50%;transform:translateX(-50%);max-width:540px;width:calc(100% - 40px);
+    background:var(--panel2);border:1px solid rgba(255,180,87,.55);border-radius:8px;padding:10px 16px;
+    font-size:12.5px;color:var(--amber);letter-spacing:.04em;text-align:center;line-height:1.5;display:none;z-index:6}
+  #tutPrompt b{color:var(--ink);display:block;font-size:10px;letter-spacing:.16em;margin-bottom:3px}
+
+  /* ---------- bottom bar ---------- */
+  #bottomBar{bottom:0;left:0;right:0;display:flex;align-items:flex-end;justify-content:space-between;
+    gap:10px;padding:10px;flex-wrap:wrap;pointer-events:none}
+  .pod{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;
+    display:flex;align-items:center;gap:8px;pointer-events:auto;backdrop-filter:blur(6px)}
+  .pod .lab{font-size:9px;letter-spacing:.12em;color:var(--dim)}
+  #dvPod{flex-direction:column;align-items:stretch;min-width:150px;gap:4px}
+  #dvBar{height:7px;border-radius:4px;background:#141d2e;overflow:hidden}
+  #dvFill{height:100%;width:100%;background:linear-gradient(90deg,#c96f2e,var(--amber));border-radius:4px}
+  #dvNum{font-size:13px;color:var(--amber);font-variant-numeric:tabular-nums}
+  .kbtn{background:#101a2c;border:1px solid var(--line);color:var(--ink);border-radius:6px;
+    padding:8px 11px;font-size:12px;letter-spacing:.04em;min-width:40px}
+  .kbtn:active,.kbtn.on{background:#22314e;border-color:var(--cyan);color:var(--cyan)}
+  .kbtn.hold{min-width:76px}
+  #thrustBtn.on{background:#3a2a14;border-color:var(--amber);color:var(--amber)}
+  .kbtn small{display:block;font-size:8px;color:var(--faint);letter-spacing:.1em;margin-top:2px}
+  #warpVal{min-width:64px;text-align:center;font-size:13px;color:var(--cyan);font-variant-numeric:tabular-nums}
+  #met{font-size:11.5px;color:var(--dim);font-variant-numeric:tabular-nums;min-width:96px;text-align:center}
+
+  /* ---------- modals & screens ---------- */
+  .screen{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;
+    background:rgba(3,6,12,.55);backdrop-filter:blur(3px)}
+  .screen.hidden{display:none}
+  .card{background:var(--panel2);border:1px solid var(--line);border-radius:12px;max-width:620px;width:calc(100% - 32px);
+    max-height:86vh;overflow-y:auto;padding:22px 26px}
+  .card .eyebrow{font-size:10px;letter-spacing:.16em;color:var(--amber)}
+  .card h2{font-size:20px;letter-spacing:.08em;text-transform:uppercase;margin:6px 0 14px}
+  .card h3{font-size:10.5px;letter-spacing:.16em;color:var(--cyan);margin:16px 0 6px}
+  .card p,.card li{font-family:var(--sans);font-size:13.5px;line-height:1.6;color:var(--ink);margin:0}
+  .card p+p{margin-top:8px}
+  .card .tip{border-left:2px solid var(--amber);padding-left:10px;color:var(--dim);font-size:12.5px}
+  .card ul{margin:0;padding-left:18px}
+  .card .foot{margin-top:18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .card .meta{font-size:10.5px;color:var(--dim);letter-spacing:.06em;line-height:1.8}
+  .bigbtn{background:var(--amber);color:#1a1006;border:none;border-radius:8px;padding:12px 26px;
+    font-size:13px;font-weight:700;letter-spacing:.12em}
+  .bigbtn:hover{filter:brightness(1.08)}
+  .ghostbtn{background:none;border:1px solid var(--line);color:var(--dim);border-radius:8px;padding:11px 18px;
+    font-size:12px;letter-spacing:.08em}
+  .ghostbtn:hover{color:var(--ink);border-color:var(--dim)}
+  .simnote{margin-top:14px;font-size:10px;color:var(--faint);letter-spacing:.05em}
+
+  /* title */
+  #titleScreen{background:none;backdrop-filter:none;flex-direction:column;gap:8px}
+  #titleScreen .sup{font-size:11px;letter-spacing:.5em;color:var(--cyan)}
+  #titleScreen h1{font-size:clamp(34px,7vw,64px);margin:6px 0;letter-spacing:.18em;text-transform:uppercase;
+    text-shadow:0 0 34px rgba(95,208,255,.35)}
+  #titleScreen .sub{font-size:12px;letter-spacing:.22em;color:var(--dim);margin-bottom:26px;text-align:center;line-height:2}
+  #titleScreen .cred{position:fixed;bottom:14px;font-size:10px;color:var(--faint);letter-spacing:.08em;text-align:center;width:100%}
+
+  /* level select */
+  #levelGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:10px;margin-top:14px}
+  .lvcard{background:#0d1626;border:1px solid var(--line);border-radius:10px;padding:12px;text-align:left;
+    display:flex;flex-direction:column;gap:5px;min-height:118px}
+  .lvcard:hover:not(:disabled){border-color:var(--amber)}
+  .lvcard:disabled{opacity:.38;cursor:not-allowed}
+  .lvcard .patch{font-size:22px}
+  .lvcard .num{font-size:9px;color:var(--amber);letter-spacing:.14em}
+  .lvcard .nm{font-size:11.5px;color:var(--ink);letter-spacing:.03em;line-height:1.35}
+  .lvcard .ms{font-size:9px;color:var(--dim);letter-spacing:.08em;margin-top:auto}
+  .lvcard .st{font-size:11px;color:var(--gold);letter-spacing:.2em}
+
+  /* result */
+  #resultCard{text-align:center}
+  #resultCard h2{margin-bottom:4px}
+  #resultStars{font-size:34px;letter-spacing:.3em;color:var(--gold);margin:10px 0 2px;text-indent:.3em}
+  #resultStats{display:flex;justify-content:center;gap:26px;margin:14px 0;font-size:11.5px;color:var(--dim)}
+  #resultStats b{display:block;font-size:15px;color:var(--ink);margin-top:3px;font-variant-numeric:tabular-nums}
+  #resultFact{font-family:var(--sans);color:var(--dim);font-size:12.5px;max-width:440px;margin:0 auto}
+  #resultCard .foot{justify-content:center}
+
+  /* ---------- energy well lab ---------- */
+  #wellScreen{display:block;background:var(--bg);backdrop-filter:none}
+  #wellScreen.hidden{display:none}
+  #wellCv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+  #wellCv.drag{cursor:grabbing}
+  .wpanel{position:absolute;background:var(--panel);border:1px solid var(--line);border-radius:9px;
+    padding:11px 13px;backdrop-filter:blur(6px);z-index:2}
+  #wLesson{top:12px;left:12px;width:330px;max-height:calc(100vh - 200px);overflow-y:auto}
+  #wLesson .eyebrow{font-size:9.5px;letter-spacing:.16em;color:var(--amber)}
+  #wLesson h4{font-size:13px;margin:5px 0 8px;letter-spacing:.09em;text-transform:uppercase}
+  #wLesson p{font-family:var(--sans);font-size:12.5px;line-height:1.62;color:var(--ink);margin:0}
+  #wLesson .whint{margin-top:9px;border-left:2px solid var(--amber);padding-left:9px;
+    color:var(--amber);font-size:11.5px;line-height:1.5}
+  #wLesson b{color:var(--cyan);font-weight:600}
+  .wnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:11px}
+  .wnav span{font-size:9.5px;letter-spacing:.13em;color:var(--dim)}
+  .wnav button{background:#101a2c;border:1px solid var(--line);color:var(--ink);border-radius:6px;
+    padding:5px 12px;font-size:11px}
+  .wnav button:hover:not(:disabled){border-color:var(--amber)}
+  .wnav button:disabled{opacity:.3;cursor:not-allowed}
+
+  #wEnergy{top:12px;right:12px;width:236px}
+  #wEnergy .tsec{font-size:9.5px;letter-spacing:.14em;color:var(--cyan);margin:0 0 8px}
+  #wEnergy table{width:100%;border-collapse:collapse;font-size:11px}
+  #wEnergy td{padding:1.5px 0;font-variant-numeric:tabular-nums}
+  #wEnergy td:first-child{color:var(--dim);font-size:9.5px;letter-spacing:.05em}
+  #wEnergy td:last-child{text-align:right}
+  #wEnergy tr.rule td{border-top:1px solid var(--line);padding-top:5px}
+  #wEnergy .ke td:last-child{color:var(--amber)}
+  #wEnergy .pe td:last-child{color:#7ea2d8}
+  #wEnergy .tot td{color:var(--cyan)!important;font-size:11.5px}
+  #wLadWrap{display:flex;gap:9px;margin:9px 0 3px}
+  #wLadder{position:relative;width:34px;height:128px;border:1px solid var(--line);border-radius:4px;
+    background:linear-gradient(180deg,rgba(95,208,255,.05),rgba(4,7,14,.6));overflow:hidden;flex:none}
+  #wLadFill{position:absolute;left:0;right:0;background:linear-gradient(180deg,rgba(255,180,87,.55),rgba(255,180,87,.16))}
+  #wLadE{position:absolute;left:-2px;right:-2px;height:2px;background:var(--cyan);box-shadow:0 0 7px var(--cyan)}
+  #wLadPE{position:absolute;left:0;right:0;height:1px;background:#7ea2d8}
+  #wLadZero{position:absolute;left:0;right:0;top:0;height:1px;border-top:1px dashed var(--faint)}
+  #wLadKeys{font-size:9px;color:var(--dim);line-height:1.5;letter-spacing:.03em;
+    display:flex;flex-direction:column;justify-content:space-between;padding:1px 0}
+  #wLadKeys i{font-style:normal;display:block}
+  #wLadKeys .k1{color:var(--faint)} #wLadKeys .k2{color:var(--cyan)}
+  #wLadKeys .k3{color:var(--amber)} #wLadKeys .k4{color:#7ea2d8}
+
+  #wBar{position:absolute;bottom:0;left:0;right:0;display:flex;align-items:flex-end;
+    justify-content:center;gap:10px;padding:10px;flex-wrap:wrap;z-index:2}
+  #wBar .pod{background:var(--panel);border:1px solid var(--line)}
+  #wDv{font-size:12.5px;color:var(--amber);font-variant-numeric:tabular-nums;min-width:74px;text-align:center}
+  #wSpeedVal{min-width:58px;text-align:center;font-size:12.5px;color:var(--cyan);font-variant-numeric:tabular-nums}
+  #wPro.on{background:#3a2a14;border-color:var(--amber);color:var(--amber)}
+  #wRetro.on{background:#3a2a14;border-color:var(--amber);color:var(--amber)}
+  #wellBtn{margin-top:14px}
+
+  @media (max-width:760px){
+    #telemetry{display:none}
+    #missionPanel{max-width:230px}
+    .card{padding:16px 18px}
+    #wLesson{width:calc(100% - 24px);max-height:36vh}
+    #wEnergy{top:auto;bottom:118px;right:12px;width:190px}
+    #wEnergy #wLadWrap{display:none}
+    #wBar{gap:6px;padding:6px}
+  }
+</style>
+
+<canvas id="space"></canvas>
+
+<div class="hud" id="missionPanel" style="display:none">
+  <div class="eyebrow" id="mpTag"></div>
+  <h1 id="mpName"></h1>
+  <ul id="objectives"></ul>
+  <button id="briefBtn">ⓘ BRIEFING</button>
+</div>
+
+<div class="hud" id="telemetry" style="display:none">
+  <div class="tsec" id="telTitle">ORBIT · EARTH</div>
+  <table id="telTable"></table>
+</div>
+
+<div class="hud" id="toasts"></div>
+<div class="hud" id="tutPrompt"></div>
+
+<div class="hud" id="bottomBar" style="display:none">
+  <div class="pod" id="dvPod">
+    <div class="lab">Δv REMAINING</div>
+    <div id="dvBar"><div id="dvFill"></div></div>
+    <div id="dvNum">0 m/s</div>
+  </div>
+  <div class="pod">
+    <button class="kbtn" id="rotL">⟲<small>A / ←</small></button>
+    <button class="kbtn" id="proBtn">PRO<small>Q</small></button>
+    <button class="kbtn hold" id="thrustBtn">THRUST<small>W / SPACE</small></button>
+    <button class="kbtn" id="retBtn">RET<small>E</small></button>
+    <button class="kbtn" id="rotR">⟳<small>D / →</small></button>
+    <button class="kbtn" id="fineBtn">FINE<small>SHIFT</small></button>
+  </div>
+  <div class="pod">
+    <button class="kbtn" id="warpDn">−<small>,</small></button>
+    <div><div class="lab" style="text-align:center">WARP</div><div id="warpVal">1×</div></div>
+    <button class="kbtn" id="warpUp">+<small>.</small></button>
+    <div id="met">T+ 00:00:00</div>
+    <button class="kbtn" id="focusBtn">⌖<small>F</small></button>
+    <button class="kbtn" id="pauseBtn">⏸<small>ESC</small></button>
+    <button class="kbtn" id="muteBtn">🔊</button>
+    <button class="kbtn" id="restartBtn">↺<small>R</small></button>
+    <button class="kbtn" id="menuBtn">☰</button>
+  </div>
+</div>
+
+<div class="screen" id="titleScreen">
+  <div class="sup">REAL GRAVITY · REAL MISSIONS</div>
+  <h1>Orbit Academy</h1>
+  <div class="sub">TWELVE MISSIONS FROM FREEDOM 7 TO MARS<br>FLOWN ON REAL ORBITAL MECHANICS</div>
+  <button class="bigbtn" id="startBtn">START TRAINING</button>
+  <button class="ghostbtn" id="wellBtn">◍ ENERGY WELL LAB</button>
+  <div class="cred">every trajectory integrates real gravity · RK4 · μ⊕ = 398,600 km³/s²</div>
+</div>
+
+<div class="screen hidden" id="levelScreen">
+  <div class="card" style="max-width:760px">
+    <div class="eyebrow">FLIGHT PROGRAM</div>
+    <h2>Select Mission</h2>
+    <div id="levelGrid"></div>
+    <div class="foot"><span class="meta" id="progressNote"></span>
+      <span style="display:flex;gap:10px">
+        <button class="ghostbtn" id="wellBtn2">◍ ENERGY WELL LAB</button>
+        <button class="ghostbtn" id="backTitleBtn">TITLE</button></span></div>
+  </div>
+</div>
+
+<div class="screen hidden" id="briefScreen">
+  <div class="card">
+    <div class="eyebrow" id="bfTag"></div>
+    <h2 id="bfName"></h2>
+    <h3>THE PHYSICS</h3><p id="bfPhys"></p>
+    <h3>THE HISTORY</h3><p id="bfHist"></p>
+    <h3>YOUR MISSION</h3><ul id="bfObjs"></ul>
+    <p class="tip" id="bfTip" style="margin-top:10px"></p>
+    <div class="foot">
+      <span class="meta" id="bfMeta"></span>
+      <span style="display:flex;gap:10px">
+        <button class="ghostbtn" id="bfBackBtn">MISSIONS</button>
+        <button class="bigbtn" id="launchBtn">LAUNCH</button>
+      </span>
+    </div>
+    <div class="simnote">SIM NOTES — 2-D orbital plane · Earth held inertially fixed · circular moon/planet orbits · no drag. Gravity, velocities and Δv are real.</div>
+  </div>
+</div>
+
+<div class="screen hidden" id="resultScreen">
+  <div class="card" id="resultCard">
+    <div class="eyebrow" id="rsTag"></div>
+    <h2 id="rsTitle"></h2>
+    <div id="resultStars"></div>
+    <div id="resultStats"></div>
+    <p id="resultFact"></p>
+    <div class="foot">
+      <button class="ghostbtn" id="rsLevelsBtn">MISSIONS</button>
+      <button class="ghostbtn" id="rsRetryBtn">RETRY</button>
+      <button class="bigbtn" id="rsNextBtn">NEXT MISSION</button>
+    </div>
+  </div>
+</div>
+
+<div class="screen hidden" id="pauseScreen">
+  <div class="card" style="max-width:460px;text-align:center">
+    <div class="eyebrow">SIMULATION HOLD</div>
+    <h2>Paused</h2>
+    <p class="meta" style="text-align:left;line-height:2">
+      ROTATE A/D or ←/→ · THRUST W/↑/SPACE (hold SHIFT = 10%)<br>
+      Q prograde lock · E retrograde lock · ,/. time warp · X warp 1×<br>
+      F cycle camera focus · scroll = zoom · drag = pan · R restart
+    </p>
+    <div class="foot" style="justify-content:center">
+      <button class="ghostbtn" id="psLevelsBtn">MISSIONS</button>
+      <button class="ghostbtn" id="psRestartBtn">RESTART</button>
+      <button class="bigbtn" id="psResumeBtn">RESUME</button>
+    </div>
+  </div>
+</div>
+
+<div class="screen hidden" id="wellScreen">
+  <canvas id="wellCv"></canvas>
+
+  <div class="wpanel" id="wLesson">
+    <div class="eyebrow" id="wLessonTag"></div>
+    <h4 id="wLessonName"></h4>
+    <p id="wLessonBody"></p>
+    <p class="whint" id="wLessonHint"></p>
+    <div class="wnav">
+      <button id="wPrev">◀ BACK</button>
+      <span id="wStep"></span>
+      <button id="wNext">NEXT ▶</button>
+    </div>
+  </div>
+
+  <div class="wpanel" id="wEnergy">
+    <div class="tsec">ENERGY · PER KILOGRAM</div>
+    <div id="wLadWrap">
+      <div id="wLadder">
+        <div id="wLadFill"></div>
+        <div id="wLadZero"></div>
+        <div id="wLadPE"></div>
+        <div id="wLadE"></div>
+      </div>
+      <div id="wLadKeys">
+        <i class="k1">─ 0 · ESCAPE (r = ∞)</i>
+        <i class="k2">━ TOTAL ENERGY (fixed unless you burn)</i>
+        <i class="k3">▮ KINETIC (the gap)</i>
+        <i class="k4">─ POTENTIAL (your height)</i>
+      </div>
+    </div>
+    <table id="wTable"></table>
+  </div>
+
+  <div id="wBar">
+    <div class="pod">
+      <button class="kbtn" id="wRetro">RETRO<small>S</small></button>
+      <button class="kbtn hold" id="wPro">PROGRADE<small>W / SPACE</small></button>
+      <div><div class="lab" style="text-align:center">Δv SPENT</div><div id="wDv">0 m/s</div></div>
+    </div>
+    <div class="pod">
+      <button class="kbtn" id="wSlow">−<small>,</small></button>
+      <div><div class="lab" style="text-align:center">SPEED</div><div id="wSpeedVal">50×</div></div>
+      <button class="kbtn" id="wFast">+<small>.</small></button>
+    </div>
+    <div class="pod">
+      <button class="kbtn" id="wGraph">V<small>G · EFF. POTENTIAL</small></button>
+      <button class="kbtn" id="wSpin">SPIN<small>DRAG = LOOK</small></button>
+      <button class="kbtn" id="wReset">↺<small>R</small></button>
+      <button class="kbtn" id="wExit">EXIT<small>ESC</small></button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ============================== CONSTANTS ============================== */
+const MU_E=398600.4418, MU_M=4902.800066, MU_S=1.32712440018e11, MU_MARS=42828.37;
+const R_E=6371, R_M=1737.4, R_MARS=3389.5, R_SUN=696000;
+const R_MOON_ORB=384400, AU=1.496e8;
+const DEG=Math.PI/180;
+const WARP_LADDER=[1,5,25,100,500,2500,10000,50000,250000,1000000,5000000];
+const THRUST_WARP_MAX=50;
+
+const clamp=(v,a,b)=>v<a?a:(v>b?b:v);
+const hyp=Math.hypot;
+function fmtKm(v){ v=Math.abs(v)<0.05?0:v;
+  if(Math.abs(v)>=1e6) return (v/1e6).toFixed(2)+'M km';
+  if(Math.abs(v)>=1e5) return Math.round(v/1000).toLocaleString('en-US')+'k km';
+  return Math.round(v).toLocaleString('en-US')+' km';}
+function fmtV(kms){ return Math.abs(kms)>=1? kms.toFixed(2)+' km/s' : Math.round(kms*1000)+' m/s';}
+function fmtDur(s){ if(!isFinite(s)||s<=0) return '—';
+  if(s<90) return Math.round(s)+'s';
+  if(s<5400) return Math.floor(s/60)+'m '+String(Math.round(s%60)).padStart(2,'0')+'s';
+  if(s<86400*2) return Math.floor(s/3600)+'h '+String(Math.floor(s%3600/60)).padStart(2,'0')+'m';
+  return Math.floor(s/86400)+'d '+String(Math.floor(s%86400/3600)).padStart(2,'0')+'h';}
+function fmtMET(s){ const d=Math.floor(s/86400), h=Math.floor(s%86400/3600), m=Math.floor(s%3600/60), sec=Math.floor(s%60);
+  return 'T+ '+(d>0?d+'d ':'')+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0');}
+function normDeg(a){ a=((a%360)+360)%360; return a>180?a-360:a; }
+
+/* ============================== AUDIO ============================== */
+const AUD={ctx:null,thr:null,thrGain:null,muted:false,
+  init(){ if(this.ctx) return; try{
+    this.ctx=new (window.AudioContext||window.webkitAudioContext)();
+    const len=this.ctx.sampleRate*1.2, buf=this.ctx.createBuffer(1,len,this.ctx.sampleRate);
+    const ch=buf.getChannelData(0); for(let i=0;i<len;i++) ch[i]=Math.random()*2-1;
+    this.thr=this.ctx.createBufferSource(); this.thr.buffer=buf; this.thr.loop=true;
+    const lp=this.ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=320;
+    this.thrGain=this.ctx.createGain(); this.thrGain.gain.value=0;
+    this.thr.connect(lp); lp.connect(this.thrGain); this.thrGain.connect(this.ctx.destination);
+    this.thr.start();
+  }catch(e){} },
+  thrust(on){ if(!this.ctx||this.muted&&on) return;
+    if(this.thrGain) this.thrGain.gain.linearRampToValueAtTime(on&&!this.muted?0.16:0,this.ctx.currentTime+0.08);},
+  blip(f,d,type,g){ if(!this.ctx||this.muted) return; try{
+    const o=this.ctx.createOscillator(), gn=this.ctx.createGain();
+    o.type=type||'sine'; o.frequency.value=f; gn.gain.value=g||0.08;
+    gn.gain.exponentialRampToValueAtTime(0.0001,this.ctx.currentTime+(d||0.12));
+    o.connect(gn); gn.connect(this.ctx.destination); o.start(); o.stop(this.ctx.currentTime+(d||0.12));}catch(e){} },
+  win(){ [523,659,784,1047].forEach((f,i)=>setTimeout(()=>this.blip(f,0.35,'triangle',0.1),i*130)); },
+  fail(){ this.blip(180,0.5,'sawtooth',0.09); setTimeout(()=>this.blip(110,0.7,'sawtooth',0.09),180); },
+  click(){ this.blip(700,0.05,'square',0.03); }
+};
+
+/* ============================== SAVE ============================== */
+const SAVE={data:{unlocked:1,stars:{},best:{},muted:false},
+  load(){ try{ const s=localStorage.getItem('orbit-academy-v1'); if(s) Object.assign(this.data,JSON.parse(s)); }catch(e){} },
+  store(){ try{ localStorage.setItem('orbit-academy-v1',JSON.stringify(this.data)); }catch(e){} }};
+SAVE.load();
+
+/* ============================== PHYSICS ============================== */
+// rails body: {key,name,mu,R,orbitR,omega,theta0,soi,crash,draw,target}
+function railPos(b,t){ const th=b.theta0+b.omega*t; return [b.orbitR*Math.cos(th), b.orbitR*Math.sin(th)]; }
+function railVel(b,t){ const th=b.theta0+b.omega*t, s=b.orbitR*b.omega; return [-s*Math.sin(th), s*Math.cos(th)]; }
+
+function accelAt(L,x,y,t,thrust){ // thrust: [ax,ay] or null
+  const r3=Math.pow(x*x+y*y,1.5);
+  let ax=-L.mu*x/r3, ay=-L.mu*y/r3;
+  for(const b of L.rails){ if(!b.mu) continue;
+    const [bx,by]=railPos(b,t);
+    const dx=bx-x, dy=by-y;
+    const d3=Math.pow(dx*dx+dy*dy,1.5), b3=Math.pow(bx*bx+by*by,1.5);
+    ax+=b.mu*(dx/d3-bx/b3); ay+=b.mu*(dy/d3-by/b3);
+  }
+  if(thrust){ ax+=thrust[0]; ay+=thrust[1]; }
+  return [ax,ay];
+}
+function adaptDt(L,x,y,t,C){
+  C=C||0.015;
+  let m=Math.sqrt(Math.pow(hyp(x,y),3)/L.mu);
+  for(const b of L.rails){ if(!b.mu) continue;
+    const [bx,by]=railPos(b,t);
+    const d=Math.max(hyp(bx-x,by-y),1);
+    m=Math.min(m,Math.sqrt(d*d*d/b.mu));
+  }
+  return clamp(C*m,0.05,60000);
+}
+function rk4(L,s,t,dt,thrust){
+  const [x,y,vx,vy]=s;
+  const a1=accelAt(L,x,y,t,thrust);
+  const a2=accelAt(L,x+vx*dt/2,y+vy*dt/2,t+dt/2,thrust);
+  const v2x=vx+a1[0]*dt/2, v2y=vy+a1[1]*dt/2;
+  const a3=accelAt(L,x+v2x*dt/2,y+v2y*dt/2,t+dt/2,thrust);
+  const v3x=vx+a2[0]*dt/2, v3y=vy+a2[1]*dt/2;
+  const a4=accelAt(L,x+v3x*dt,y+v3y*dt,t+dt,thrust);
+  const v4x=vx+a3[0]*dt, v4y=vy+a3[1]*dt;
+  return [ x+dt/6*(vx+2*v2x+2*v3x+v4x), y+dt/6*(vy+2*v2y+2*v3y+v4y),
+           vx+dt/6*(a1[0]+2*a2[0]+2*a3[0]+a4[0]), vy+dt/6*(a1[1]+2*a2[1]+2*a3[1]+a4[1]) ];
+}
+// osculating elements of rel-state around mu
+function elements(mu,rx,ry,vx,vy){
+  const r=hyp(rx,ry), v2=vx*vx+vy*vy;
+  const eps=v2/2-mu/r, h=rx*vy-ry*vx;
+  const p=h*h/mu;
+  const e=Math.sqrt(Math.max(0,1+2*eps*h*h/(mu*mu)));
+  const rp=p/(1+e);
+  let a=null,ra=null,T=null;
+  if(eps<0){ a=-mu/(2*eps); ra=a*(1+e); T=2*Math.PI*Math.sqrt(a*a*a/mu); }
+  return {eps,e,rp,ra,a,T,r,v:Math.sqrt(v2)};
+}
+// dominant gravity body for display: innermost SOI containing ship, else central
+function dominant(L,S){
+  let best=null;
+  for(const b of L.rails){ if(!b.soi) continue;
+    const [bx,by]=railPos(b,S.t);
+    if(hyp(bx-S.x,by-S.y)<b.soi && (!best||b.soi<best.soi)) best=b;
+  }
+  return best; // null => central
+}
+function relTo(L,S,b){ // rel state to rails body b (or central if null)
+  if(!b) return {mu:L.mu,rx:S.x,ry:S.y,vx:S.vx,vy:S.vy};
+  const [bx,by]=railPos(b,S.t), [bvx,bvy]=railVel(b,S.t);
+  return {mu:b.mu||1e-9,rx:S.x-bx,ry:S.y-by,vx:S.vx-bvx,vy:S.vy-bvy};
+}
+
+/* ============================== LEVEL DATA ============================== */
+function moonRail(thetaDeg){ return {key:'moon',name:'MOON',mu:MU_M,R:R_M,crash:2,orbitR:R_MOON_ORB,
+  omega:Math.sqrt((MU_E+MU_M)/Math.pow(R_MOON_ORB,3)),theta0:thetaDeg*DEG,soi:66100,draw:'moon'}; }
+const EARTH_CENTRAL={name:'EARTH',mu:MU_E,R:R_E,atmo:100,draw:'earth'};
+const SUN_CENTRAL={name:'SUN',mu:MU_S,R:R_SUN,draw:'sun'};
+
+function circ(rOrbit){ return Math.sqrt(MU_E/rOrbit); }
+
+const LEVELS=[
+{ n:0, free:true, tut:true, badge:'FLIGHT SCHOOL', name:'Flight School', patch:'🎓', tag:'TUTORIAL · FIRST FLIGHT',
+  central:EARTH_CENTRAL, rails:[], maxR:5e5,
+  dv:500, stars:[1e9,1e9], accel:0.02, warpMax:500, zoom0:0.14, focus0:'ship',
+  predHorizon:9000, predEvery:200,
+  setup(){ return {x:0,y:R_E+400,vx:-circ(R_E+400),vy:0,att:Math.PI}; },
+  objectives:[
+   {label:'Zoom out (scroll or pinch) until your whole orbit fits on screen', sticky:true,
+    test:()=>G.cam.zoom<=0.045},
+   {label:'Rotate your ship — A / D, ← / →, or the ⟲ ⟳ buttons', sticky:true, needsPrev:true,
+    test:(S)=>(S.flags.rot||0)>1.2},
+   {label:'Hold THRUST (W / SPACE) for a short burn — watch the cyan path bend', sticky:true, needsPrev:true,
+    test:(S)=>S.dvUsed*1000>=8},
+   {label:'Press Q — prograde lock keeps your nose on your direction of travel', sticky:true, needsPrev:true,
+    test:(S)=>S.lock==='pro'},
+   {label:'Burn prograde until APOAPSIS (the green Ap marker) passes 1,000 km', sticky:true, needsPrev:true,
+    test:(S)=>{const o=elements(MU_E,S.x,S.y,S.vx,S.vy); return o.e<1&&o.ra-R_E>=1000;}},
+   {label:'Press . to time-warp and ride out to your new apoapsis', sticky:true, needsPrev:true,
+    test:(S)=>!!S.flags.warped&&hyp(S.x,S.y)-R_E>=900}],
+  tick(S){ if(warpVal()>=25) S.flags.warped=true; },
+  fail(){ return null; },
+  brief:{
+    phys:'Six steps, five minutes: camera, attitude, thrust, prograde lock and time warp — everything you need for the twelve missions ahead. You start in a safe circular parking orbit 400 km up; nothing here can hurt you except your own creativity.',
+    hist:'Every astronaut starts in the simulator. NASA calls it proficiency training; pilots call it learning which way is up when there is no up.',
+    tip:'Follow the amber prompt at the bottom of the screen — each step checks itself off the moment you perform it.'},
+  fact:'Flight school complete. You now know more orbital mechanics than most action movies — Mission 01 awaits.'},
+
+{ n:1, name:'First Leap', patch:'🚀', tag:'FREEDOM 7 · NASA · 1961',
+  ship:'mercury',
+  central:EARTH_CENTRAL, rails:[], burnupAlt:-1, maxR:5e5,
+  dv:1600, stars:[1150,1350], accel:0.02, warpMax:25, zoom0:0.55, focus0:'ship',
+  predHorizon:1500, predEvery:120,
+  setup(){ return {x:0,y:R_E+30,vx:0,vy:1.0,att:Math.PI/2}; },
+  objectives:[{label:'Climb above 187 km — Freedom 7’s apogee', sticky:true,
+    test:(S)=>hyp(S.x,S.y)-R_E>=186.5}],
+  fail(S){ if(hyp(S.x,S.y)-R_E<0.5) return `Splashdown at ${Math.round(S.flags.maxAlt||0)} km — Freedom 7 needed 187 km. Point away from Earth (radial-out) and keep burning; cut the engine once projected apoapsis clears 187 km.`;
+    return null; },
+  tick(S){ S.flags.maxAlt=Math.max(S.flags.maxAlt||0, hyp(S.x,S.y)-R_E); },
+  brief:{
+    phys:'Gravity never switches off. Fire your engine and you rise; cut it and Earth immediately starts reclaiming you — every trajectory you will ever fly is a negotiation with g = μ/r². Watch APOAPSIS in your telemetry: it is the highest point your current path will reach, and it moves live as you burn.',
+    hist:'May 5, 1961 — Alan Shepard rode Freedom 7 on a Mercury-Redstone booster to 187 km. No orbit, just up and back down: a 15-minute flight with five minutes of weightlessness, three weeks after Gagarin.',
+    tip:'Point radial-out (straight away from Earth) and burn. Once projected apoapsis clears ~190 km, cut thrust and coast to the top.'},
+  fact:'Shepard flew the whole mission in a capsule so cramped engineers called it "wearing the spacecraft." He later walked on the Moon on Apollo 14 — and hit two golf balls there.'},
+
+{ n:2, name:'Falcon’s Reach', patch:'🛰️', tag:'FALCON 1 · FLIGHT 4 · SPACEX · 2008',
+  ship:'falcon1',
+  central:EARTH_CENTRAL, rails:[], maxR:5e5,
+  dv:1200, stars:[950,1050], accel:0.02, warpMax:500, zoom0:0.06, focus0:'ship',
+  predHorizon:9000, predEvery:200,
+  setup(){ return {x:0,y:R_E+180,vx:-6.9,vy:0,att:Math.PI}; },
+  objectives:[{label:'Raise periapsis above 150 km — a stable orbit',
+    test:(S,L)=>{const o=elements(MU_E,S.x,S.y,S.vx,S.vy); return o.e<1&&o.rp-R_E>=150;}}],
+  fail(){ return null; },
+  brief:{
+    phys:'Orbit is not about going up — it is about going sideways so fast you keep missing the ground. At this altitude that takes about 7.8 km/s horizontally. Your ballistic arc currently dives back into the atmosphere: a prograde burn (along your velocity) raises the far side of your orbit. Lift your PERIAPSIS — the low point — out of the atmosphere and you will never come down.',
+    hist:'September 28, 2008 — after three consecutive failures had nearly bankrupted the company, SpaceX’s Falcon 1 became the first privately developed liquid-fuel rocket to reach orbit.',
+    tip:'Tap Q to hold prograde, then burn until PERIAPSIS reads 150 km or more. Watch it climb out of the atmosphere in real time.'},
+  fact:'Elon Musk has said SpaceX had funding for exactly four Falcon 1 flights. Flight 4 made orbit; NASA’s first commercial resupply contract arrived three months later.'},
+
+{ n:3, name:'Station Keeping', patch:'🏠', tag:'ISS · NASA / ROSCOSMOS · 1998–',
+  ship:'soyuz',
+  central:EARTH_CENTRAL, rails:[], maxR:5e5,
+  dv:200, stars:[95,130], accel:0.02, warpMax:500, zoom0:0.045, focus0:'ship',
+  predHorizon:9000, predEvery:200, rings:[{r:R_E+415,w:50,label:'ISS BAND 390–440 km'}],
+  setup(){ return {x:0,y:R_E+160,vx:-7.888,vy:0,att:Math.PI}; },
+  objectives:[{label:'Circularize inside 390–440 km (Pe and Ap in band)',
+    test:(S)=>{const o=elements(MU_E,S.x,S.y,S.vx,S.vy); return o.e<1&&o.rp-R_E>=390&&o.ra-R_E<=440;}}],
+  fail(){ return null; },
+  brief:{
+    phys:'WHERE you burn matters as much as how hard. A burn changes your orbit everywhere except the point where you fire it — so burning at apoapsis raises the opposite side, the periapsis. To circularize: coast to the top of your ellipse, then burn prograde gently until the low side comes up to meet you.',
+    hist:'Assembled across more than 40 launches since 1998, the International Space Station holds a nearly circular orbit around 420 km, completing a lap of Earth every 92½ minutes.',
+    tip:'Time-warp to apoapsis (the green Ap marker), then feather short prograde burns until periapsis joins apoapsis inside the target band. FINE mode helps.'},
+  fact:'The ISS loses about 2 km of altitude a month to whisper-thin atmospheric drag, and must regularly re-boost — the same physics that ended Skylab in 1979.'},
+
+{ n:4, name:'The Great Ellipse', patch:'🔭', tag:'CHANDRA · NASA · 1999',
+  ship:'chandra',
+  central:EARTH_CENTRAL, rails:[], maxR:5e5,
+  dv:3000, stars:[2780,2900], accel:0.02, warpMax:10000, zoom0:0.0085, focus0:'ship',
+  predHorizon:100000, predEvery:250,
+  rings:[{r:R_E+60000,w:6000,label:'TARGET APOGEE 57k–63k'},{r:R_E+1000,w:600,label:''}],
+  setup(){ return {x:0,y:R_E+400,vx:-circ(R_E+400),vy:0,att:Math.PI}; },
+  objectives:[
+   {label:'Apogee between 57,000 and 63,000 km',
+    test:(S)=>{const o=elements(MU_E,S.x,S.y,S.vx,S.vy); return o.e<1&&o.ra-R_E>=57000&&o.ra-R_E<=63000;}},
+   {label:'Perigee between 700 and 1,300 km',
+    test:(S)=>{const o=elements(MU_E,S.x,S.y,S.vx,S.vy); return o.e<1&&o.rp-R_E>=700&&o.rp-R_E<=1300;}}],
+  fail(){ return null; },
+  brief:{
+    phys:'Two burns give you full command of an ellipse. The point where you burn stays pinned; the opposite side moves. A perigee burn sets your apogee, an apogee burn sets your perigee. This is orbital sculpting — every satellite operator’s daily craft.',
+    hist:'NASA’s Chandra X-ray Observatory (launched 1999 aboard Shuttle Columbia) flies an enormous ellipse of roughly 16,000 × 133,000 km, spending most of each 64-hour lap far above Earth’s radiation belts. Yours is a scaled training version.',
+    tip:'Burn prograde now to stretch apogee to ~60,000 km. Then coast — warp — to apogee and make one small prograde burn to lift perigee to ~1,000 km.'},
+  fact:'Chandra’s mirrors are so precisely figured that if Colorado were equally smooth, Pikes Peak would stand less than an inch tall.'},
+
+{ n:5, name:'Geostationary Express', patch:'📡', tag:'SES-8 · SPACEX · 2013',
+  ship:'comsat',
+  central:EARTH_CENTRAL, rails:[], maxR:5e5,
+  dv:4400, stars:[3950,4150], accel:0.02, warpMax:10000, zoom0:0.0085, focus0:'ship',
+  predHorizon:110000, predEvery:250,
+  rings:[{r:42164,w:2000,label:'GEO 35,786 km'}],
+  setup(){ return {x:0,y:R_E+400,vx:-circ(R_E+400),vy:0,att:Math.PI}; },
+  objectives:[{label:'Circular orbit at GEO: Pe & Ap within 35,786 ± 1,000 km',
+    test:(S)=>{const o=elements(MU_E,S.x,S.y,S.vx,S.vy); return o.e<1&&o.rp-R_E>=34786&&o.ra-R_E<=36786&&o.ra-R_E>=34786;}}],
+  fail(){ return null; },
+  brief:{
+    phys:'The Hohmann transfer: the cheapest road between two circular orbits is an ellipse that kisses both. Burn once, prograde, to stretch your apogee up to GEO altitude; coast half an orbit; burn again at apogee to circularize. Textbook cost from here: about 3,860 m/s.',
+    hist:'December 3, 2013 — SES-8 was Falcon 9’s first geostationary transfer mission. At 35,786 km the orbital period equals one day (23 h 56 m), so a satellite appears to hover over one spot on Earth — Arthur C. Clarke sketched the idea in 1945.',
+    tip:'Prograde burn #1 until apogee ≈ 35,800 km. Warp to apogee. Prograde burn #2 until the orbit rounds out — your PERIOD readout should approach 23 h 56 m.'},
+  fact:'Every TV dish that never moves is pointed at the Clarke belt. It is getting crowded: dead GEO satellites are retired upward into a "graveyard orbit" 300 km higher.'},
+
+{ n:6, name:'Orbital Chase', patch:'🤝', tag:'CREW DRAGON DEMO-2 · SPACEX / NASA · 2020',
+  ship:'crew-dragon',
+  central:EARTH_CENTRAL, maxR:5e5,
+  rails:[{key:'iss',name:'ISS',mu:0,R:0,orbitR:6791,omega:Math.sqrt(MU_E/Math.pow(6791,3)),
+          theta0:115*DEG,soi:0,draw:'iss',target:true}],
+  dv:280, stars:[160,200], accel:0.02, warpMax:1000, zoom0:0.05, focus0:'ship',
+  predHorizon:12000, predEvery:200, caBodies:['iss'], caShow:1e9,
+  setup(){ return {x:0,y:6791,vx:-circ(6791),vy:0,att:Math.PI}; },
+  objectives:[
+   {label:'Close within 30 km of the ISS', test:(S,L)=>S.flags.dTgt<30},
+   {label:'Relative speed under 40 m/s', test:(S,L)=>S.flags.dTgt<30&&S.flags.vTgt<0.04}],
+  tick(S,L){ const b=L.rails[0], [bx,by]=railPos(b,S.t), [bvx,bvy]=railVel(b,S.t);
+    S.flags.dTgt=hyp(bx-S.x,by-S.y); S.flags.vTgt=hyp(bvx-S.vx,bvy-S.vy); },
+  hud:(S,L)=>[['TGT DIST',fmtKm(S.flags.dTgt||0)],['REL VEL',fmtV(S.flags.vTgt||0)],
+    ['PHASE',(()=>{const b=L.rails[0],[bx,by]=railPos(b,S.t);
+      return normDeg((Math.atan2(by,bx)-Math.atan2(S.y,S.x))/DEG).toFixed(1)+'°';})()]],
+  fail(){ return null; },
+  brief:{
+    phys:'Rendezvous is a race you win by slowing down. A lower orbit is a shorter, faster lap — so to catch a target ahead of you, burn RETROGRADE, drop your perigee, and lap the inside track. As the phase angle closes, come back up and match orbits. Never point at the target and thrust; orbital mechanics is not driving.',
+    hist:'May 30, 2020 — Bob Behnken and Doug Hurley’s Crew Dragon Endeavour became the first crewed orbital launch from US soil since 2011, docking with the ISS nineteen hours of phasing later.',
+    tip:'Retrograde ~60 m/s to drop into a phasing orbit. Watch PHASE shrink toward zero over a few laps, then circularize back at 420 km as you arrive. Finish with FINE burns.'},
+  fact:'Astronauts describe the final approach as "flying formation at 25 times the speed of a rifle bullet" — both craft moving 7.66 km/s, closing at centimeters per second.'},
+
+{ n:7, name:'Splashdown', patch:'🌊', tag:'DRAGON ENDEAVOUR RETURN · 2020',
+  ship:'crew-dragon',
+  central:EARTH_CENTRAL, maxR:5e5, rails:[],
+  dv:200, stars:[115,150], accel:0.02, warpMax:1000, zoom0:0.05, focus0:'ship',
+  predHorizon:8000, predEvery:150, zone:{center:300*DEG,half:9*DEG}, entryAlt:80,
+  setup(){ return {x:0,y:6791,vx:-circ(6791),vy:0,att:Math.PI}; },
+  objectives:[{label:'Enter the atmosphere inside the recovery zone',
+    test:(S)=>!!S.flags.entered}],
+  hud:(S)=>{const o=elements(MU_E,S.x,S.y,S.vx,S.vy); return [['ENTRY PE',fmtKm(o.rp-R_E)]];},
+  tick(S,L){ const alt=hyp(S.x,S.y)-R_E;
+    if(S.flags.prevAlt!==undefined && S.flags.prevAlt>=L.entryAlt && alt<L.entryAlt){
+      const ang=Math.atan2(S.y,S.x);
+      const off=Math.abs(normDeg((ang-L.zone.center)/DEG));
+      if(off<=L.zone.half/DEG){ S.flags.entered=true; }
+      else S.flags.missKm=Math.round(off*DEG*R_E);
+    }
+    S.flags.prevAlt=alt; },
+  fail(S){ return S.flags.missKm?`Splashdown ${S.flags.missKm.toLocaleString('en-US')} km off target — the recovery fleet can’t reach you. Your deorbit burn sets the entry point half an orbit ahead: watch the ENTRY ✕ marker and burn so it lands in the green zone.`:null; },
+  brief:{
+    phys:'Reentry begins half a world away. A retrograde burn HERE lowers your periapsis into the atmosphere THERE — roughly 180° of orbit later. Your prediction line shows an ENTRY ✕ marker where you’ll hit the atmosphere: steer it into the recovery zone before you commit.',
+    hist:'August 2, 2020 — Endeavour splashed down off Pensacola, Florida: the first American water landing in 45 years, greeted (to NASA’s dismay) by a flotilla of civilian pleasure boats.',
+    tip:'About 110 m/s retrograde, fired half an orbit before the zone, drops periapsis to ~50 km. Nudge until the ENTRY ✕ sits on the beacon.'},
+  fact:'Dragon hits the atmosphere at 7.6 km/s and rides a plasma sheath at 1,900 °C. From deorbit burn to splashdown takes about 50 minutes — all decided by one 100 m/s burn.'},
+
+{ n:8, name:'Moonshot', patch:'🌙', tag:'ARTEMIS I · NASA · 2022',
+  ship:'orion',
+  central:EARTH_CENTRAL, rails:[moonRail(10)], maxR:1.5e6,
+  dv:3600, stars:[3260,3420], accel:0.02, warpMax:100000, zoom0:0.0012, focus0:'earthc',
+  predHorizon:561600, predEvery:250, caBodies:['moon'], caShow:200000, soiShow:['moon'],
+  setup(){ return {x:0,y:R_E+300,vx:-circ(R_E+300),vy:0,att:Math.PI}; },
+  objectives:[{label:'Enter the Moon’s sphere of influence (66,100 km)',
+    test:(S,L)=>{const [mx,my]=railPos(L.rails[0],S.t); return hyp(mx-S.x,my-S.y)<66100;}}],
+  hud:(S,L)=>{const b=L.rails[0],[bx,by]=railPos(b,S.t);
+    return [['MOON DIST',fmtKm(hyp(bx-S.x,by-S.y))],
+            ['MOON LEAD',normDeg((Math.atan2(by,bx)-Math.atan2(S.y,S.x))/DEG).toFixed(1)+'°']];},
+  tick(S,L){ if(hyp(S.x,S.y)<R_E+2000){
+    const [bx,by]=railPos(L.rails[0],S.t);
+    const lead=normDeg((Math.atan2(by,bx)-Math.atan2(S.y,S.x))/DEG);
+    if(lead>127&&lead<137&&warpVal()>100) UI.toast('TLI window approaching — Moon lead '+lead.toFixed(0)+'°. Reduce warp and prepare to burn prograde.','warn'); } },
+  fail(){ return null; },
+  brief:{
+    phys:'The Moon is a moving target 384,400 km away: you aim at where it WILL be, three days from now. One long prograde burn stretches your orbit out to lunar distance — but timing is everything. Fire when the Moon leads you by about 130°, and watch the closest-approach marker as your prediction reaches out to meet it.',
+    hist:'November 16, 2022 — Artemis I: the SLS rocket sent an uncrewed Orion looping around the Moon, 25 days and 2.2 million km, flying farther from Earth than any spacecraft built for humans ever has.',
+    tip:'Warp until MOON LEAD reads ≈ 131°, lock prograde, then one continuous burn of about 3,140 m/s. Trim until the CA marker dips inside the Moon’s SOI circle.'},
+  fact:'Apollo’s translunar injection burn lasted almost six minutes. Get the lead angle wrong by a few degrees and the Moon simply isn’t there when you arrive — it moves its own diameter every hour.'},
+
+{ n:9, name:'One Shot Behind the Moon', patch:'🌗', tag:'APOLLO 8 · NASA · 1968',
+  ship:'apollo-csm',
+  central:EARTH_CENTRAL, rails:[moonRail(135)], maxR:1.5e6,
+  dv:600, stars:[420,500], accel:0.02, warpMax:5000, zoom0:0.045, focus0:'ship',
+  predHorizon:50000, predEvery:150, soiShow:['moon'],
+  setup(){ const b=moonRail(135), [mx,my]=railPos(b,0), [mvx,mvy]=railVel(b,0);
+    const ux=mx/R_MOON_ORB, uy=my/R_MOON_ORB, rp=R_M+110;
+    const vp=Math.sqrt(0.83*0.83+2*MU_M/rp);
+    return {x:mx+rp*ux, y:my+rp*uy, vx:mvx+vp*(-uy), vy:mvy+vp*(ux), att:null, lock:'retro'}; },
+  objectives:[{label:'Capture: bound lunar orbit, apolune < 15,000 km',
+    test:(S,L)=>{const b=L.rails[0], rel=relTo(L,S,b), o=elements(MU_M,rel.rx,rel.ry,rel.vx,rel.vy);
+      return o.eps<0&&o.ra!==null&&o.ra-R_M<15000&&o.rp-R_M>10&&hyp(rel.rx,rel.ry)<66100;}}],
+  fail(S,L){ const b=L.rails[0],[mx,my]=railPos(b,S.t);
+    if(hyp(mx-S.x,my-S.y)>66100) return 'You sailed past. Hyperbolic means exactly that — without a capture burn the Moon flings you back into space. Apollo 8 got one chance too. Burn RETROGRADE at perilune, hard.';
+    return null; },
+  brief:{
+    phys:'You are arriving hyperbolic — faster than lunar escape velocity — and you are AT perilune now. The Oberth effect makes this the cheapest place in the sky to brake: a burn where you move fastest changes your energy most. Burn retrograde immediately or the Moon throws you past.',
+    hist:'December 24, 1968 — Apollo 8’s Borman, Lovell and Anders fired Lunar Orbit Insertion behind the Moon, cut off from mission control. Earth learned it had worked only when the spacecraft’s signal — and Earthrise — came around the limb.',
+    tip:'Retrograde lock is already set. Thrust NOW; about 370–420 m/s captures you. Cut the burn when apolune drops below 15,000 km — don’t let perilune reach the surface.'},
+  fact:'The Apollo 8 LOI burn lasted 4 minutes 2 seconds. Jim Lovell called the far side "essentially grey, like plaster of Paris" — he’d see it again, unexpectedly, on Apollo 13.'},
+
+{ n:10, name:'The Long Way Home', patch:'🔄', tag:'APOLLO 13 · NASA · 1970',
+  ship:'apollo-stack',
+  central:EARTH_CENTRAL, rails:[moonRail(2.418976/DEG)], maxR:1.5e6,
+  dv:150, stars:[45,80], accel:0.0015, warpMax:100000, zoom0:0.0011, focus0:'earthc',
+  predHorizon:691200, predEvery:150, caBodies:['moon'], caShow:120000, soiShow:['moon'],
+  setup(){ return {x:-125896.60,y:53364.54,vx:-2.143613,vy:0.332470,att:null,lock:'retro'}; },
+  objectives:[
+   {label:'Swing behind the Moon (pass within 30,000 km)', sticky:true,
+    test:(S,L)=>{const [mx,my]=railPos(L.rails[0],S.t); return hyp(mx-S.x,my-S.y)<30000;}},
+   {label:'Hit Earth’s entry corridor (perigee 0–150 km)', needsPrev:true,
+    test:(S)=>!!S.flags.corridor}],
+  hud:(S,L)=>{const b=L.rails[0],[bx,by]=railPos(b,S.t);
+    const o=elements(MU_E,S.x,S.y,S.vx,S.vy);
+    return [['MOON DIST',fmtKm(hyp(bx-S.x,by-S.y))],['EARTH PE',o.e<1||o.rp<4e5?fmtKm(o.rp-R_E):'—']];},
+  tick(S,L,objDone){ const alt=hyp(S.x,S.y)-R_E;
+    if(objDone[0]&&S.flags.pAlt!==undefined&&S.flags.pAlt>=400&&alt<400){
+      const o=elements(MU_E,S.x,S.y,S.vx,S.vy);
+      const pe=o.rp-R_E;
+      if(pe>=-300&&pe<=150) S.flags.corridor=true;
+      else if(pe<-300) S.flags.tooSteep=true;
+      else if(!S.flags.skipWarned){ S.flags.skipWarned=true; UI.toast('Too shallow — you’ll skip off the atmosphere. Tighten perigee and try the next pass.','warn'); }
+    }
+    S.flags.pAlt=alt; },
+  fail(S){ return S.flags.tooSteep?'Entry too steep — the capsule burned up. The corridor is razor thin: aim the post-flyby perigee at 0–150 km, then stop touching the controls.':null; },
+  brief:{
+    phys:'A quarter of the way to the Moon, centimeters per second steer thousands of kilometers. Your coast is slightly hot: uncorrected, you’ll swing wide of the Moon and miss Earth’s return corridor entirely. A free-return trajectory lets lunar gravity itself sling you home — sculpt it with tiny burns and trust the prediction line.',
+    hist:'April 1970 — "Houston, we’ve had a problem." After an oxygen tank exploded 330,000 km out, Apollo 13’s crew looped behind the Moon on a free-return trajectory, steering with the Lunar Module’s engine — one critical burn was just 7.8 m/s.',
+    tip:'Shed about 20 m/s (mostly retrograde — you’re pre-aimed) until the predicted path bends around the Moon at ~9,000 km. After the flyby, turn ACROSS your velocity (roughly 90°) and feather FINE burns while watching EARTH PE respond — that sideways push is what steers perigee. Apollo 13 corrected course three times on the way home.'},
+  fact:'Apollo 13’s crew flew the corridor manually, keeping Earth’s terminator in the window as a reference — the guidance computer was powered down to save the batteries. They hit a corridor 2° wide from 400,000 km away.'},
+
+{ n:11, name:'The Slingshot', patch:'🪃', tag:'VOYAGER 2 · NASA · 1977',
+  ship:'voyager',
+  central:EARTH_CENTRAL, rails:[moonRail(104.4)], maxR:2.5e6,
+  dv:120, stars:[30,60], accel:0.0015, warpMax:250000, zoom0:0.0011, focus0:'earthc',
+  predHorizon:950000, predEvery:150, caBodies:['moon'], caShow:200000, soiShow:['moon'],
+  setup(){ const rp=R_E+20000, a=(rp+R_MOON_ORB)/2;
+    return {x:rp,y:0,vx:0,vy:Math.sqrt(MU_E*(2/rp-1/a)),att:null,lock:'pro'}; },
+  objectives:[{label:'Escape Earth: hyperbolic, or apogee beyond 1.5M km',
+    test:(S,L)=>{const [mx,my]=railPos(L.rails[0],S.t);
+      if(hyp(mx-S.x,my-S.y)<66100) return false; // measure clear of the Moon's influence
+      const o=elements(MU_E,S.x,S.y,S.vx,S.vy); return o.eps>0||(o.ra!==null&&o.ra>1.5e6);}}],
+  hud:(S)=>{const o=elements(MU_E,S.x,S.y,S.vx,S.vy);
+    return [['ENERGY ε',o.eps.toFixed(3)+' km²/s²'],['APOGEE',o.eps>=0?'ESCAPE ✓':fmtKm(o.ra-R_E)]];},
+  fail(){ return null; },
+  brief:{
+    phys:'A gravity assist steals momentum from a moving world. Sweep close behind the Moon and its gravity drags you forward, flinging you out faster than you arrived — energy the Moon pays for by slowing immeasurably. Right now you’d miss by 100,000 km. A few m/s at perigee, where your speed is greatest, moves that flyby by that much.',
+    hist:'Launched in 1977, Voyager 2 chained gravity assists past Jupiter, Saturn, Uranus and Neptune — the "Grand Tour", possible once every 176 years. No rocket then or now could have flown it on fuel alone.',
+    tip:'You’re at perigee, prograde-locked. FINE-burn 3–5 m/s, then watch the lunar CA marker: aim ~2,500 km behind the Moon. Too close is a crater; too far and the sling fizzles. Mid-course trims are cheap insurance.'},
+  fact:'Voyager 2’s flyby of Neptune bent its path 30° and it never needed another burn. Both Voyagers are now in interstellar space, still calling home on 20 watts.'},
+
+{ n:12, name:'The Window to Mars', patch:'🔴', tag:'PERSEVERANCE · NASA · 2020',
+  ship:'cruise-stage',
+  central:SUN_CENTRAL, maxR:6.5e8, sunMin:0.25*AU,
+  rails:[
+    {key:'earth',name:'EARTH',mu:0,R:R_E,orbitR:AU,omega:Math.sqrt(MU_S/Math.pow(AU,3)),theta0:0,soi:0,draw:'earthDot'},
+    {key:'mars',name:'MARS',mu:MU_MARS,R:R_MARS,crash:60,orbitR:1.524*AU,
+     omega:Math.sqrt(MU_S/Math.pow(1.524*AU,3)),theta0:60*DEG,soi:577000,draw:'mars',target:true}],
+  dv:4500, stars:[3300,3800], accel:0.06, warpMax:1000000, zoom0:3.1e-6, focus0:'sunc',
+  predHorizon:2.9e7, predEvery:250, predC:0.02, caBodies:['mars'], caShow:4e7,
+  setup(){ return {x:AU,y:0,vx:0,vy:Math.sqrt(MU_S/AU),att:null,lock:'pro'}; },
+  objectives:[{label:'Enter Mars’ sphere of influence (577,000 km)',
+    test:(S,L)=>{const b=L.rails[1],[bx,by]=railPos(b,S.t); return hyp(bx-S.x,by-S.y)<577000;}}],
+  hud:(S,L)=>{const b=L.rails[1],[bx,by]=railPos(b,S.t);
+    return [['MARS DIST',fmtKm(hyp(bx-S.x,by-S.y))],
+            ['MARS LEAD',normDeg((Math.atan2(by,bx)-Math.atan2(S.y,S.x))/DEG).toFixed(1)+'°']];},
+  tick(S,L){ if(S.dvUsed<0.1){
+    const b=L.rails[1],[bx,by]=railPos(b,S.t);
+    const lead=normDeg((Math.atan2(by,bx)-Math.atan2(S.y,S.x))/DEG);
+    if(lead>42&&lead<50&&warpVal()>2500) UI.toast('Transfer window opening — Mars lead '+lead.toFixed(0)+'°. Reduce warp; burn prograde at ≈44°.','warn'); } },
+  fail(S,L){ if(hyp(S.x,S.y)<L.sunMin) return 'Too close to the Sun — systems cooked. Interplanetary transfers go OUTWARD along an ellipse; burn prograde, not down the gravity well.';
+    return null; },
+  brief:{
+    phys:'Interplanetary flight is mostly waiting for the window. Leave when Mars leads Earth by about 44°, and a minimum-energy Hohmann ellipse — one prograde burn of ~2,940 m/s — arrives at Mars’ orbit exactly when Mars does, 8½ months later. Miss the window and no reasonable amount of Δv will save the trip; that’s why Mars launches come once every 26 months.',
+    hist:'July 30, 2020 → February 18, 2021: Perseverance cruised 203 days and 472 million km, then the skycrane lowered it into Jezero Crater — the landing NASA calls the "seven minutes of terror."',
+    tip:'Warp until MARS LEAD ≈ 44°, then burn prograde ~2,940 m/s. Trim until the Mars CA marker dips under 577,000 km. You’re flying at millions-to-one time warp: months pass in seconds.'},
+  fact:'Every 26 months a fleet leaves for Mars in the same three-week window — in July 2020 alone: Perseverance, China’s Tianwen-1, and the UAE’s Hope, all racing down the same Hohmann road.'},
+
+{ n:13, free:true, name:'Free Flight', patch:'🧪', tag:'SANDBOX · EARTH–MOON SYSTEM',
+  central:EARTH_CENTRAL, rails:[moonRail(40)], maxR:3e6,
+  dv:12000, stars:[1e9,1e9], accel:0.02, warpMax:250000, zoom0:0.0012, focus0:'earthc',
+  predHorizon:700000, predEvery:200, caBodies:['moon'], caShow:200000, soiShow:['moon'],
+  setup(){ return {x:0,y:R_E+300,vx:-circ(R_E+300),vy:0,att:Math.PI}; },
+  objectives:[],
+  fail(){ return null; },
+  brief:{
+    phys:'No objectives, no grades — the whole Earth–Moon system and 12 km/s of Δv. Fly a figure-eight. Skim the atmosphere. Break something. Every maneuver you learned works here.',
+    hist:'Every technique in this academy — Hohmann transfers, phasing, Oberth burns, free returns, gravity assists — was flown for real by people who had one attempt and no restart button.',
+    tip:'Try flying an Apollo-style free return: TLI at ~131° lead but slightly shallow, and let the Moon hand you home.'},
+  fact:'Flight over. The sky is not the limit.'},
+];
+
+/* ============================== GAME STATE ============================== */
+const cv=document.getElementById('space'), ctx=cv.getContext('2d');
+let W=0,H=0,DPR=1;
+function resize(){ DPR=Math.min(window.devicePixelRatio||1,2);
+  W=window.innerWidth; H=window.innerHeight;
+  cv.width=W*DPR; cv.height=H*DPR; cv.style.width=W+'px'; cv.style.height=H+'px'; }
+window.addEventListener('resize',resize); resize();
+
+const STARS=[]; (function(){ for(let i=0;i<420;i++) STARS.push({x:Math.random(),y:Math.random(),
+  s:Math.random()<0.12?1.6:0.9, a:0.25+Math.random()*0.5}); })();
+
+const G={
+  mode:'title',            // title|levels|brief|run|paused|over
+  L:null, S:null,          // level, sim state
+  cam:{cx:0,cy:0,zoom:0.01,focus:'ship',panX:0,panY:0},
+  pred:null, predAt:-1e9,
+  warpIdx:0, over:null, demo:true,
+  particles:[], lastFrame:0,
+};
+const INPUT={thrust:false,rotL:false,rotR:false,fine:false,fineLatch:false};
+
+function warpVal(){ return WARP_LADDER[G.warpIdx]; }
+function warpLadderMax(L){ let i=WARP_LADDER.length-1; while(WARP_LADDER[i]>L.warpMax)i--; return i; }
+
+function startLevel(L){
+  G.L=L;
+  const st=L.setup();
+  G.S={t:0,x:st.x,y:st.y,vx:st.vx,vy:st.vy,
+    att:st.att!==null&&st.att!==undefined?st.att:Math.atan2(st.vy,st.vx),
+    lock:st.lock||null,
+    dvLeft:L.dv/1000, dvUsed:0, flags:{}, trail:[], trailAcc:0, dvWarned:false};
+  G.objDone=L.objectives.map(()=>false);
+  G.warpIdx=0; G.over=null; G.particles.length=0; G.pred=null; G.predAt=-1e9;
+  G.cam.zoom=L.zoom0; G.cam.focus=L.focus0||'ship'; G.cam.panX=0; G.cam.panY=0;
+  G.demo=false;
+  UI.buildMission(); UI.showHud(true);
+  G.mode='run';
+}
+
+/* demo sim for title screen */
+function startDemo(){
+  const L={central:EARTH_CENTRAL,mu:MU_E,rails:[moonRail(40)],accel:0,dv:0,objectives:[],maxR:1e9};
+  L.mu=MU_E; G.L=L;
+  const rp=R_E+400, ra=R_E+46000, a=(rp+ra)/2;
+  G.S={t:0,x:0,y:rp,vx:-Math.sqrt(MU_E*(2/rp-1/a)),vy:0,att:0,lock:null,dvLeft:0,dvUsed:0,flags:{},trail:[],trailAcc:0};
+  G.objDone=[]; G.warpIdx=0; G.demo=true; G.pred=null;
+  G.cam={cx:0,cy:0,zoom:0.0075,focus:'earthc',panX:0,panY:0};
+}
+LEVELS.forEach(L=>{ L.mu=L.central.mu; });
+
+/* ============================== SIM STEP ============================== */
+function thrustVec(S,L,eff){
+  return [Math.cos(S.att)*eff, Math.sin(S.att)*eff];
+}
+function step(realDt){
+  const L=G.L,S=G.S;
+  if(!L||!S) return;
+  const demoWarp=G.demo?400:0;
+  let warp=demoWarp||warpVal();
+  const thr=INPUT.thrust&&!G.demo&&S.dvLeft>0;
+  if(thr&&warp>THRUST_WARP_MAX){
+    while(warpVal()>THRUST_WARP_MAX&&G.warpIdx>0)G.warpIdx--;
+    warp=warpVal(); UI.toast('Time warp limited to '+warp+'× while burning','warn'); UI.syncWarp();
+  }
+  let remain=warp*Math.min(realDt,0.06);
+  let steps=0;
+  const fine=INPUT.fine||INPUT.fineLatch;
+  const eff=L.accel*(fine?0.1:1);
+  while(remain>1e-9&&steps<3500&&!G.over){
+    // attitude control (locks track inside substeps; manual rotation applied per frame outside)
+    if(S.lock){
+      const va=Math.atan2(S.vy,S.vx);
+      S.att=S.lock==='pro'?va:va+Math.PI;
+    }
+    let dt=Math.min(adaptDt(L,S.x,S.y,S.t),remain);
+    let tv=null;
+    if(thr&&S.dvLeft>0){
+      dt=Math.min(dt,0.35);
+      tv=thrustVec(S,L,eff);
+      const used=Math.min(eff*dt,S.dvLeft);
+      S.dvLeft-=used; S.dvUsed+=used;
+      if(S.dvLeft<=0&&!S.dvWarned){ S.dvWarned=true; UI.toast('Propellant depleted — coasting on physics alone','warn'); }
+    }
+    const ns=rk4(L,[S.x,S.y,S.vx,S.vy],S.t,dt,tv);
+    S.x=ns[0];S.y=ns[1];S.vx=ns[2];S.vy=ns[3];S.t+=dt;
+    remain-=dt; steps++;
+    // trail
+    S.trailAcc+=dt;
+    const rNow=hyp(S.x,S.y);
+    if(S.trailAcc>0.004*Math.sqrt(rNow*rNow*rNow/L.mu)){
+      S.trailAcc=0; S.trail.push(S.x,S.y);
+      if(S.trail.length>7000) S.trail.splice(0,3500);
+    }
+    if(!G.demo){ checkEvents(); }
+  }
+  if(thr!==G.thrLast){ AUD.thrust(thr); G.thrLast=thr; }
+}
+function checkEvents(){
+  const L=G.L,S=G.S;
+  if(L.tick) L.tick(S,L,G.objDone);
+  // objectives
+  let allDone=L.objectives.length>0;
+  L.objectives.forEach((o,i)=>{
+    if(o.needsPrev&&!G.objDone[i-1]){ allDone=false; return; }
+    const ok=o.test(S,L);
+    if(ok&&!G.objDone[i]){
+      G.objDone[i]=true;
+      UI.toast('✓ '+o.label,'good'); AUD.blip(880,0.15,'triangle',0.06); UI.refreshObjectives();
+    } else if(!ok&&G.objDone[i]&&!o.sticky){
+      G.objDone[i]=false; UI.refreshObjectives();
+    }
+    if(!G.objDone[i]) allDone=false;
+  });
+  if(allDone&&!G.over){ endLevel(true); return; }
+  // fails: crashes
+  const rE=hyp(S.x,S.y);
+  const bAlt=L.burnupAlt!==undefined?L.burnupAlt:70;
+  if(L.central===EARTH_CENTRAL&&rE-R_E<bAlt&&!S.flags.entered){
+    endLevel(false,'Reentry — you fell below '+Math.max(bAlt,0)+' km and burned up in the atmosphere.',true); return; }
+  if(L.central===SUN_CENTRAL&&L.sunMin&&rE<L.sunMin){ const m=L.fail(S,L); endLevel(false,m||'Lost to the Sun.',true); return; }
+  for(const b of L.rails){ if(!b.R||!b.mu) continue;
+    const [bx,by]=railPos(b,S.t);
+    if(hyp(bx-S.x,by-S.y)<b.R+(b.crash||0)){
+      endLevel(false,'Impact on the '+(b.name==='MOON'?'Moon — lithobraking is not capture.':b.name+'.'),true); return; }
+  }
+  if(rE>L.maxR){ endLevel(false,'Lost in deep space — you left the mission envelope. Restart and mind your energy.'); return; }
+  const customFail=L.fail?L.fail(S,G.L):null;
+  if(customFail){ endLevel(false,customFail,S.flags.tooSteep||hyp(S.x,S.y)-R_E<1); return; }
+}
+function endLevel(win,msg,boom){
+  if(G.over) return;
+  G.over={win,msg};
+  INPUT.thrust=false; AUD.thrust(false);
+  if(boom){ G.over.boom=true; spawnBoom(); }
+  if(win){ AUD.win(); } else { AUD.fail(); }
+  const L=G.L,S=G.S;
+  if(win&&!L.free){
+    const used=Math.round(S.dvUsed*1000);
+    const stars=used<=L.stars[0]?3:used<=L.stars[1]?2:1;
+    const id='l'+L.n;
+    SAVE.data.stars[id]=Math.max(SAVE.data.stars[id]||0,stars);
+    SAVE.data.best[id]=Math.min(SAVE.data.best[id]||1e12,used);
+    SAVE.data.unlocked=Math.max(SAVE.data.unlocked,L.n+1);
+    SAVE.store();
+    G.over.stars=stars;
+  }
+  setTimeout(()=>UI.showResult(),boom?1300:700);
+  G.mode='over';
+}
+function spawnBoom(){
+  for(let i=0;i<30;i++){ const a=Math.random()*Math.PI*2, sp=20+Math.random()*90;
+    G.particles.push({x:G.S.x,y:G.S.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:1}); }
+}
+
+/* ============================== PREDICTION ============================== */
+function predict(){
+  const L=G.L,S=G.S;
+  if(!L||!S||G.demo) return null;
+  const P={pts:[],aps:[],ca:{},entry:null};
+  let s=[S.x,S.y,S.vx,S.vy], t=S.t;
+  const dom=dominant(L,S);
+  const caTrack={};
+  for(const key of (L.caBodies||[])) caTrack[key]={min:1e18};
+  let prevR=null,prevDr=0,apsFound=0;
+  const tEnd=S.t+L.predHorizon;
+  const C=(L.predC||0.03);
+  let steps=0;
+  let prevAlt=null;
+  while(t<tEnd&&steps<1600){
+    const dt=clamp(adaptDt(L,s[0],s[1],t,C),0.05,90000);
+    s=rk4(L,s,t,dt,null); t+=dt; steps++;
+    P.pts.push(s[0],s[1]);
+    const rC=hyp(s[0],s[1]);
+    if(rC<R_E+40&&L.central===EARTH_CENTRAL){ if(L.entryAlt&&!P.entry) P.entry=[s[0],s[1]]; break; }
+    if(L.entryAlt&&!P.entry){
+      const alt=rC-R_E;
+      if(prevAlt!==null&&prevAlt>=L.entryAlt&&alt<L.entryAlt) P.entry=[s[0],s[1]];
+      prevAlt=alt;
+    }
+    if(rC>L.maxR*1.15) break;
+    // apsides rel dominant body (frozen choice)
+    let rr;
+    if(dom){ const [bx,by]=railPos(dom,t); rr=hyp(s[0]-bx,s[1]-by); } else rr=rC;
+    if(prevR!==null){
+      const dr=rr-prevR;
+      if(prevDr<0&&dr>=0&&apsFound<4){ P.aps.push({x:s[0],y:s[1],type:'Pe',alt:rr-(dom?dom.R:L.central.R)}); apsFound++; }
+      if(prevDr>0&&dr<=0&&apsFound<4){ P.aps.push({x:s[0],y:s[1],type:'Ap',alt:rr-(dom?dom.R:L.central.R)}); apsFound++; }
+      prevDr=dr;
+    }
+    prevR=rr;
+    for(const b of L.rails){ if(!caTrack[b.key]) continue;
+      const [bx,by]=railPos(b,t);
+      const d=hyp(bx-s[0],by-s[1]);
+      if(d<caTrack[b.key].min) caTrack[b.key]={min:d,sx:s[0],sy:s[1],bx,by};
+    }
+  }
+  P.ca=caTrack;
+  return P;
+}
+
+/* ============================== SHIPS ============================== */
+/* Procedurally drawn per-mission spacecraft, keyed by LEVELS[].ship.
+   Local frame: +x is the nose / thrust axis, origin near the centre of mass, y
+   symmetric; axial length ~= `len` px. Sprites draw at fixed screen size at any
+   zoom (existing behaviour). `engineX` is where drawShip anchors the flame.
+   build() runs once per sprite, lazily on first draw, and returns Path2D sets —
+   the ship redraws 60x/s, so nothing in here may run per frame. */
+const SH={hull:'#e8f0fc',line:'#8fa8cc',grey:'#b8c6da',dark:'#7b8ca6',
+  gold:'#c9a75e',foil:'#d9c28c',sol:'#3c5f8a',solLine:'rgba(95,208,255,0.45)',
+  amber:'#ffb457',cyan:'#5fd0ff',shadow:'#93a5be'};
+
+// symmetric hull from a nose->tail profile of [x, half-height] pairs
+function shHull(prof){
+  const p=new Path2D();
+  p.moveTo(prof[0][0],-prof[0][1]);
+  for(let i=1;i<prof.length;i++) p.lineTo(prof[i][0],-prof[i][1]);
+  for(let i=prof.length-1;i>=0;i--) p.lineTo(prof[i][0],prof[i][1]);
+  p.closePath(); return p;
+}
+function shBox(x0,x1,hy){ const p=new Path2D(); p.rect(x0,-hy,x1-x0,hy*2); return p; }
+function shDisc(cx,cy,rx,ry){ const p=new Path2D(); p.ellipse(cx,cy,rx,ry,0,0,Math.PI*2); return p; }
+function shLines(segs){ const p=new Path2D();
+  for(const s of segs){ p.moveTo(s[0],s[1]); p.lineTo(s[2],s[3]); } return p; }
+// rocket nozzle: throat (xt,+/-ht) flaring to mouth (xm,+/-hm); xm may be either side
+function shBell(xt,ht,xm,hm){
+  const p=new Path2D(), cx=xt+(xm-xt)*0.55, cy=ht+(hm-ht)*0.82;
+  p.moveTo(xt,-ht); p.quadraticCurveTo(cx,-cy,xm,-hm);
+  p.lineTo(xm,hm); p.quadraticCurveTo(cx,cy,xt,ht); p.closePath(); return p;
+}
+// solar arrays: root {x,y} + direction a, extent len/hw, n cell divisions.
+// Mirrored across the axis unless mirror:false.
+function shPanels(specs){
+  const body=new Path2D(), grid=new Path2D();
+  for(const s of specs) for(const m of (s.mirror===false?[1]:[1,-1])){
+    const a=s.a*m, c=Math.cos(a), si=Math.sin(a), px=-si*s.hw, py=c*s.hw;
+    const bx=s.x, by=s.y*m, ax=bx+c*s.len, ay=by+si*s.len, n=s.n||3;
+    body.moveTo(bx+px,by+py); body.lineTo(ax+px,ay+py);
+    body.lineTo(ax-px,ay-py); body.lineTo(bx-px,by-py); body.closePath();
+    for(let i=1;i<n;i++){ const f=i/n, gx=bx+c*s.len*f, gy=by+si*s.len*f;
+      grid.moveTo(gx+px,gy+py); grid.lineTo(gx-px,gy-py); }
+    grid.moveTo(bx,by); grid.lineTo(ax,ay);
+  }
+  return {body,grid};
+}
+
+const SHIPS={
+
+// --- L1 Freedom 7: Mercury capsule, blunt end aft (retro-fire attitude) ------
+'mercury':{ len:26, engineX:-13, build(){
+  const hull=shHull([[13.4,0],[13,1.8],[7.6,1.8],[7,3.1],[3.4,3.6],[-8,7.4],[-8.6,7.4]]);
+  const shield=shHull([[-8.6,7.4],[-9.6,7.0],[-10,6.2]]);
+  const retro=shHull([[-9.8,4.6],[-12,4.2],[-13,3.0]]);
+  const shingles=shLines([[3.4,1.2,-8,2.5],[3.4,-1.2,-8,-2.5],[3.4,2.4,-8,4.9],
+    [3.4,-2.4,-8,-4.9],[7.6,1.8,7.6,-1.8],[3.4,3.6,3.4,-3.6]]);
+  const straps=shLines([[-8.6,6.4,-10.2,4.2],[-8.6,-6.4,-10.2,-4.2],[-8.6,0,-10,0]]);
+  return {paths:[
+    {p:retro,fill:SH.dark,stroke:SH.line},
+    {p:straps,stroke:SH.grey,w:0.9},
+    {p:shield,fill:SH.shadow,stroke:SH.line},
+    {p:hull,fill:SH.hull,stroke:SH.line},
+    {p:shingles,stroke:SH.line,w:0.5},
+  ]};
+}},
+
+// --- L2 Falcon 1: second stage + Kestrel ------------------------------------
+'falcon1':{ len:30, engineX:-15, build(){
+  const hull=shHull([[15.4,0],[14.2,1.5],[11.5,3.1],[-9,3.1],[-9.2,3.9],[-11,3.9],[-11,1.4]]);
+  const bell=shBell(-11,1.4,-15,3.4);
+  const band=shBox(-1.5,-3.5,3.1);
+  const ring=shLines([[-9.6,3.9,-9.6,-3.9],[-10.4,3.9,-10.4,-3.9]]);
+  const seams=shLines([[11.5,3.1,11.5,-3.1],[4,3.1,4,-3.1],[-6,3.1,-6,-3.1]]);
+  const rcs=shBox(9,10.5,3.9);
+  return {paths:[
+    {p:bell,fill:SH.dark,stroke:SH.line},
+    {p:hull,fill:SH.hull,stroke:SH.line},
+    {p:rcs,fill:SH.grey,stroke:SH.line,w:0.7},
+    {p:band,fill:SH.shadow},
+    {p:seams,stroke:SH.line,w:0.5},
+    {p:ring,stroke:SH.line,w:0.8},
+  ]};
+}},
+
+// --- L3 ISS: Soyuz — orbital sphere / descent bell / service module ---------
+'soyuz':{ len:32, engineX:-16.5, build(){
+  const probe=shBox(13.4,16,0.7);
+  const orbital=shDisc(9.4,0,4.3,4.3);
+  const descent=shHull([[6,2.6],[4,3.5],[1.6,4.4],[0,4.7],[-0.2,4.7]]);
+  const service=shHull([[0,3.5],[-11.8,3.5],[-13.8,2.4]]);
+  const bell=shBell(-13.8,1.4,-16.5,2.4);
+  const w=shPanels([{x:-6.4,y:3.5,a:Math.PI/2,len:7.8,hw:3.1,n:3}]);
+  const ribs=shLines([[-2,3.5,-2,-3.5],[-9,3.5,-9,-3.5]]);
+  const hatch=shLines([[11.6,2.2,11.6,-2.2]]);
+  return {paths:[
+    {p:w.body,fill:SH.sol,stroke:SH.line,w:0.8},
+    {p:w.grid,stroke:SH.solLine,w:0.5},
+    {p:bell,fill:SH.dark,stroke:SH.line},
+    {p:service,fill:SH.hull,stroke:SH.line},
+    {p:ribs,stroke:SH.line,w:0.5},
+    {p:descent,fill:SH.grey,stroke:SH.line},
+    {p:orbital,fill:SH.hull,stroke:SH.line},
+    {p:hatch,stroke:SH.line,w:0.6},
+    {p:probe,fill:SH.grey,stroke:SH.line,w:0.7},
+  ]};
+}},
+
+// --- L4 Chandra: tapered optical bench + swept arrays -----------------------
+'chandra':{ len:34, engineX:-17, build(){
+  const hull=shHull([[17,4.4],[16.4,4.4],[11,4.2],[-4,3.3],[-4.6,4.2],[-13,4.2],[-13,1.6]]);
+  const aperture=shBox(16.2,17,4.4);
+  const bell=shBell(-13,1.6,-17,2.6);
+  const w=shPanels([{x:-3,y:3.4,a:Math.PI/2+0.42,len:10,hw:2.6,n:3}]);
+  const hoops=shLines([[11,4.2,11,-4.2],[3,3.8,3,-3.8],[-4,3.3,-4,-3.3]]);
+  const rad=shBox(-6,-11.5,4.2);
+  return {paths:[
+    {p:w.body,fill:SH.sol,stroke:SH.line,w:0.8},
+    {p:w.grid,stroke:SH.solLine,w:0.5},
+    {p:bell,fill:SH.dark,stroke:SH.line},
+    {p:hull,fill:SH.hull,stroke:SH.line},
+    {p:rad,fill:SH.shadow},
+    {p:hoops,stroke:SH.line,w:0.5},
+    {p:aperture,fill:SH.dark,stroke:SH.line,w:0.8},
+  ]};
+}},
+
+// --- L5 SES-8: boxy GEO comsat, big wings, forward dish ---------------------
+'comsat':{ len:28, engineX:-14, build(){
+  const bus=shBox(-7,7,5);
+  const dish=new Path2D();
+  dish.moveTo(12,-4.8); dish.quadraticCurveTo(6.6,0,12,4.8);
+  dish.quadraticCurveTo(8.8,0,12,-4.8); dish.closePath();
+  const feed=shLines([[8.2,0,12.6,0]]);
+  const feedbox=shBox(12.4,13.6,1);
+  const bell=shBell(-7,1.6,-14,3.6);
+  const w=shPanels([{x:0.5,y:5,a:Math.PI/2,len:11,hw:3.6,n:4}]);
+  const busLines=shLines([[2,5,2,-5],[-3,5,-3,-5],[7,2.4,-7,2.4],[7,-2.4,-7,-2.4]]);
+  const thrusters=shLines([[-7,4,-9,4],[-7,-4,-9,-4]]);
+  return {paths:[
+    {p:w.body,fill:SH.sol,stroke:SH.line,w:0.8},
+    {p:w.grid,stroke:SH.solLine,w:0.5},
+    {p:bell,fill:SH.dark,stroke:SH.line},
+    {p:thrusters,stroke:SH.grey,w:1.2},
+    {p:bus,fill:SH.hull,stroke:SH.line},
+    {p:busLines,stroke:SH.line,w:0.5},
+    {p:feed,stroke:SH.grey,w:0.9},
+    {p:feedbox,fill:SH.grey,stroke:SH.line,w:0.6},
+    {p:dish,fill:SH.grey,stroke:SH.line,w:0.8},
+  ]};
+}},
+
+// --- L6/L7 Demo-2 + Splashdown: Crew Dragon + trunk -------------------------
+'crew-dragon':{ len:28, engineX:-12, build(){
+  const caps=shHull([[16,0],[15.2,1.9],[12.4,3.5],[9,4.8],[6,5.6],[2.6,5.9],[2,5.9]]);
+  const trunk=shBox(2,-12,5.4);
+  const solar=shBox(-2,-11,5.4);
+  const cells=shLines([[-4,5.4,-4,-5.4],[-6.5,5.4,-6.5,-5.4],[-9,5.4,-9,-5.4]]);
+  const fins=new Path2D();
+  for(const m of [1,-1]){
+    fins.moveTo(-4.5,5.4*m); fins.lineTo(-12,5.4*m);
+    fins.lineTo(-12,9.4*m); fins.lineTo(-7,6.4*m); fins.closePath();
+  }
+  const sep=shLines([[2,5.9,2,-5.9],[11,3.9,11,-3.9]]);
+  const win=shLines([[9.6,3.2,7.4,4.4]]);
+  return {paths:[
+    {p:fins,fill:SH.grey,stroke:SH.line,w:0.8},
+    {p:trunk,fill:SH.hull,stroke:SH.line},
+    {p:solar,fill:SH.sol},
+    {p:cells,stroke:SH.solLine,w:0.5},
+    {p:caps,fill:SH.hull,stroke:SH.line},
+    {p:sep,stroke:SH.line,w:0.7},
+    {p:win,stroke:SH.cyan,w:1.2},
+  ]};
+}},
+
+// --- L8 Artemis I: Orion + ESM, 4 arrays in an X ----------------------------
+'orion':{ len:32, engineX:-15, build(){
+  const caps=shHull([[17,0],[16.2,1.7],[13.6,3.2],[10,5],[7,6.3],[6,6.5]]);
+  const esm=shBox(6,-8,5.2);
+  const ring=shBox(6,4.6,5.6);
+  const bell=shBell(-8,1.8,-15,4.4);
+  const w=shPanels([
+    {x:-0.5,y:5.2,a:Math.PI/2-0.62,len:9.6,hw:2.4,n:3},
+    {x:-4.5,y:5.2,a:Math.PI/2+0.62,len:9.6,hw:2.4,n:3}]);
+  const rad=shBox(0,-6.5,5.2);
+  const esmLines=shLines([[2,5.2,2,-5.2],[-6.5,5.2,-6.5,-5.2]]);
+  const win=shLines([[11.4,4,9,5.2]]);
+  return {paths:[
+    {p:w.body,fill:SH.sol,stroke:SH.line,w:0.8},
+    {p:w.grid,stroke:SH.solLine,w:0.5},
+    {p:bell,fill:SH.dark,stroke:SH.line},
+    {p:esm,fill:SH.hull,stroke:SH.line},
+    {p:rad,fill:SH.shadow},
+    {p:esmLines,stroke:SH.line,w:0.5},
+    {p:ring,fill:SH.gold,stroke:SH.line,w:0.8},
+    {p:caps,fill:SH.hull,stroke:SH.line},
+    {p:win,stroke:SH.cyan,w:1.2},
+  ]};
+}},
+
+// --- L9 Apollo 8: CSM — cone, service cylinder, big SPS bell ----------------
+'apollo-csm':{ len:34, engineX:-17, build(){
+  const probe=shBox(15,17.4,0.9);
+  const cm=shHull([[15,1.9],[13.4,2.4],[8.4,4.7],[8,4.8]]);
+  const sm=shBox(8,-8,4.7);
+  const bell=shBell(-8,1.9,-17,5.2);
+  const rad=shBox(2,-5,4.7);
+  const smLines=shLines([[5,4.7,5,-4.7],[-2,4.7,-2,-4.7],[-6,4.7,-6,-4.7]]);
+  const rcs=new Path2D();
+  rcs.rect(-0.8,4.7,2.2,1.5); rcs.rect(-0.8,-6.2,2.2,1.5);
+  const hgaBoom=shLines([[-6.5,4.4,-9.4,8]]);
+  const hga=new Path2D();
+  for(const d of [[-8.6,8.4],[-11.4,8.4],[-8.6,10.8],[-11.4,10.8]])
+    { hga.moveTo(d[0]+1.3,d[1]); hga.ellipse(d[0],d[1],1.3,1.3,0,0,Math.PI*2); }
+  const win=shLines([[12.4,2.9,10.4,3.8]]);
+  return {paths:[
+    {p:bell,fill:SH.dark,stroke:SH.line},
+    {p:hgaBoom,stroke:SH.grey,w:1},
+    {p:hga,fill:SH.grey,stroke:SH.line,w:0.6},
+    {p:sm,fill:SH.hull,stroke:SH.line},
+    {p:rad,fill:SH.gold},
+    {p:smLines,stroke:SH.line,w:0.5},
+    {p:rcs,fill:SH.grey,stroke:SH.line,w:0.6},
+    {p:cm,fill:SH.grey,stroke:SH.line},
+    {p:win,stroke:SH.cyan,w:1.1},
+    {p:probe,fill:SH.grey,stroke:SH.line,w:0.7},
+  ]};
+}},
+
+// --- L10 Apollo 13: CSM + LM docked, LM descent engine aft (the DPS burns) --
+'apollo-stack':{ len:36, engineX:-18.5, build(){
+  const sps=shBell(12,1.6,18,4.2);
+  const sm=shBox(12,2,4);
+  const cm=shHull([[2,4],[-2.4,1.9],[-3.2,1.7]]);
+  const tunnel=shBox(-3.2,-5,1.4);
+  const asc=shHull([[-5,1.6],[-5.8,3.6],[-9.4,3.6],[-9.8,2.8]]);
+  const desc=shHull([[-9.8,4.4],[-11,4.7],[-14.4,4.7],[-15.4,3.6]]);
+  const dps=shBell(-15.4,1.2,-18.5,2.8);
+  const legs=shLines([[-11,4.5,-16.6,8.4],[-11,-4.5,-16.6,-8.4],
+    [-13.4,4.6,-14.6,6.9],[-13.4,-4.6,-14.6,-6.9]]);
+  const pads=new Path2D();
+  for(const m of [1,-1]){ pads.moveTo(-15.4,8.4*m); pads.ellipse(-16.6,8.4*m,1.3,1,0,0,Math.PI*2); }
+  const smLines=shLines([[8,4,8,-4],[4.5,4,4.5,-4]]);
+  const rad=shBox(9.5,4,4);
+  return {paths:[
+    {p:legs,stroke:SH.grey,w:1},
+    {p:pads,fill:SH.grey,stroke:SH.line,w:0.6},
+    {p:dps,fill:SH.dark,stroke:SH.line},
+    {p:desc,fill:SH.gold,stroke:SH.line},
+    {p:asc,fill:SH.hull,stroke:SH.line},
+    {p:tunnel,fill:SH.grey,stroke:SH.line,w:0.7},
+    {p:cm,fill:SH.grey,stroke:SH.line},
+    {p:sm,fill:SH.hull,stroke:SH.line},
+    {p:rad,fill:SH.foil},
+    {p:smLines,stroke:SH.line,w:0.5},
+    {p:sps,fill:SH.dark,stroke:SH.line},
+  ]};
+}},
+
+// --- L11 Slingshot: Voyager — HGA dish, bus, RTG and science booms ----------
+// Axially compact and span-dominated: the 3.7 m dish and the booms carry the
+// silhouette, so `len` here is the axial extent, not the widest dimension.
+'voyager':{ len:26, engineX:-12, build(){
+  const dish=shDisc(7,0,3.4,11);
+  const dishIn=shDisc(7.6,0,1.6,6);
+  const feed=shLines([[8,6.4,13.6,0],[8,-6.4,13.6,0],[8,0,13.6,0]]);
+  const horn=shBox(12.8,14,1.1);
+  const bus=shHull([[3.6,2.5],[2.4,4.6],[-2.4,4.6],[-3.6,2.5]]);
+  const aft=shHull([[-3.6,2.5],[-8,2.2],[-9.4,1.6]]);
+  const nozzle=shBell(-9.4,1,-12,1.9);
+  // RTGs on one boom, science scan platform + magnetometer whip on the other
+  const rtgBoom=shLines([[-1,4.2,-4.4,15.4]]);
+  const rtgs=new Path2D();
+  for(const c of [[-2.6,10],[-3.4,12.6],[-4.2,15.2]]){
+    rtgs.moveTo(c[0]+2,c[1]); rtgs.ellipse(c[0],c[1],2,1.4,-1.25,0,Math.PI*2); }
+  const sciBoom=shLines([[-0.6,-4.2,-3,-12.4]]);
+  const platform=new Path2D();
+  platform.rect(-4.6,-15.4,3.4,3.2);
+  const mag=shLines([[-3,-12.4,-4.6,-18.4]]);
+  const busLines=shLines([[3.6,0,-3.6,0],[0,4.6,0,-4.6]]);
+  return {paths:[
+    {p:rtgBoom,stroke:SH.grey,w:1.1},
+    {p:rtgs,fill:SH.dark,stroke:SH.line,w:0.6},
+    {p:sciBoom,stroke:SH.grey,w:1.1},
+    {p:mag,stroke:SH.grey,w:0.7},
+    {p:platform,fill:SH.grey,stroke:SH.line,w:0.7},
+    {p:nozzle,fill:SH.dark,stroke:SH.line},
+    {p:aft,fill:SH.grey,stroke:SH.line},
+    {p:bus,fill:SH.hull,stroke:SH.line},
+    {p:busLines,stroke:SH.line,w:0.5},
+    {p:feed,stroke:SH.grey,w:0.8},
+    {p:horn,fill:SH.grey,stroke:SH.line,w:0.6},
+    {p:dish,fill:SH.hull,stroke:SH.line},
+    {p:dishIn,stroke:SH.line,w:0.5},
+  ]};
+}},
+
+// --- L12 Perseverance: cruise stage disc + aeroshell, heat shield forward ---
+'cruise-stage':{ len:26, engineX:-17, build(){
+  const disc=shDisc(-12,0,3.4,11);
+  const hub=shDisc(-12,0,1.6,4.2);
+  const spokes=shLines([[-12,4.2,-12,11],[-12,-4.2,-12,-11],
+    [-14.4,3.2,-14.4,9],[-9.6,3.2,-9.6,9],[-14.4,-3.2,-14.4,-9],[-9.6,-3.2,-9.6,-9]]);
+  const nubs=shLines([[-12,11,-12,13],[-12,-11,-12,-13]]);
+  const struts=shLines([[-9.4,3,-6.6,3.4],[-9.4,-3,-6.6,-3.4],[-9.2,0,-7,0]]);
+  const back=shHull([[4,10.6],[-5.4,4.2],[-7,3.4]]);
+  const shield=new Path2D();
+  shield.moveTo(4,-10.6); shield.quadraticCurveTo(8,-6.4,9,0);
+  shield.quadraticCurveTo(8,6.4,4,10.6); shield.closePath();
+  const shoulder=shLines([[4,10.6,4,-10.6]]);
+  const backLines=shLines([[0,7.8,0,-7.8],[-3.4,5.4,-3.4,-5.4]]);
+  return {paths:[
+    {p:disc,fill:SH.sol,stroke:SH.line},
+    {p:spokes,stroke:SH.solLine,w:0.6},
+    {p:hub,fill:SH.hull,stroke:SH.line,w:0.7},
+    {p:nubs,stroke:SH.grey,w:1.2},
+    {p:struts,stroke:SH.grey,w:1},
+    {p:back,fill:SH.hull,stroke:SH.line},
+    {p:backLines,stroke:SH.line,w:0.5},
+    {p:shield,fill:SH.dark,stroke:SH.line},
+    {p:shoulder,stroke:SH.amber,w:0.8},
+  ]};
+}},
+
+};
+
+// Path2D sets are built once per sprite, on first draw.
+function shipSprite(L){
+  const sp=L&&L.ship?SHIPS[L.ship]:null;
+  if(sp&&!sp._paths) sp._paths=sp.build().paths;
+  return sp;
+}
+
+/* ============================== CAMERA & RENDER ============================== */
+function focusList(){ const l=['ship','earthc'];
+  if(G.L) for(const b of G.L.rails) l.push(b.key);
+  return l; }
+function focusPos(){
+  const f=G.cam.focus,L=G.L,S=G.S;
+  if(f==='ship'||!L) return [S.x,S.y];
+  if(f==='earthc'||f==='sunc') return [0,0];
+  const b=L.rails.find(b=>b.key===f);
+  if(b) return railPos(b,S.t);
+  return [S.x,S.y];
+}
+function w2s(x,y){ return [ (W/2+G.cam.panX+(x-G.cam.cx)*G.cam.zoom)*1, (H/2+G.cam.panY-(y-G.cam.cy)*G.cam.zoom)*1 ]; }
+
+function render(now){
+  const L=G.L,S=G.S;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.fillStyle='#04070e'; ctx.fillRect(0,0,W,H);
+  // stars
+  ctx.save();
+  for(const st of STARS){ ctx.globalAlpha=st.a;
+    ctx.fillStyle='#cfe0f5';
+    ctx.fillRect((st.x*W*1.4-(G.cam.cx*G.cam.zoom*0.00002)%W+W)%W, (st.y*H*1.4+(G.cam.cy*G.cam.zoom*0.00002)%H+H)%H, st.s, st.s);
+  }
+  ctx.restore();
+  if(!L||!S) return;
+  const [fx,fy]=focusPos(); G.cam.cx=fx; G.cam.cy=fy;
+  const z=G.cam.zoom;
+
+  // rails orbit circles
+  ctx.lineWidth=1;
+  for(const b of L.rails){
+    const [ox,oy]=w2s(0,0);
+    ctx.strokeStyle='rgba(90,110,150,0.22)';
+    ctx.beginPath(); ctx.arc(ox,oy,b.orbitR*z,0,Math.PI*2); ctx.stroke();
+  }
+  // target rings
+  if(L.rings) for(const rg of L.rings){
+    const [ox,oy]=w2s(0,0);
+    ctx.strokeStyle='rgba(87,224,141,0.4)';
+    ctx.setLineDash([6,6]);
+    ctx.lineWidth=Math.max(rg.w*z,1.5);
+    ctx.globalAlpha=0.35;
+    ctx.beginPath(); ctx.arc(ox,oy,rg.r*z,0,Math.PI*2); ctx.stroke();
+    ctx.globalAlpha=1; ctx.setLineDash([]); ctx.lineWidth=1;
+    if(rg.label){ ctx.fillStyle='rgba(87,224,141,0.75)'; ctx.font='10px monospace';
+      ctx.fillText(rg.label, ox+rg.r*z*0.71+8, oy-rg.r*z*0.71-8); }
+  }
+  // central body
+  drawBody(L.central, 0,0, L.central.R, now);
+  // landing zone
+  if(L.zone){
+    const [ox,oy]=w2s(0,0);
+    ctx.strokeStyle='rgba(87,224,141,0.8)';
+    ctx.lineWidth=Math.max(50*z,5);
+    ctx.beginPath();
+    ctx.arc(ox,oy,(R_E+10)*z, -(L.zone.center+L.zone.half), -(L.zone.center-L.zone.half));
+    ctx.stroke(); ctx.lineWidth=1;
+    const bx=Math.cos(L.zone.center)*(R_E+320), by=Math.sin(L.zone.center)*(R_E+320);
+    const [sx,sy]=w2s(bx,by);
+    const pulse=0.5+0.5*Math.sin(now/400);
+    ctx.fillStyle='rgba(87,224,141,'+(0.5+0.4*pulse)+')';
+    ctx.beginPath(); ctx.moveTo(sx,sy); ctx.lineTo(sx-5,sy-12); ctx.lineTo(sx+5,sy-12); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='rgba(87,224,141,0.9)'; ctx.font='10px monospace'; ctx.fillText('RECOVERY ZONE',sx+9,sy-6);
+  }
+  // rails bodies
+  for(const b of L.rails){
+    const [bx,by]=railPos(b,S.t);
+    if(b.soi&&L.soiShow&&L.soiShow.includes(b.key)){
+      const [sx,sy]=w2s(bx,by);
+      ctx.strokeStyle='rgba(95,208,255,0.18)'; ctx.setLineDash([4,8]);
+      ctx.beginPath(); ctx.arc(sx,sy,b.soi*z,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
+    }
+    drawBody(b,bx,by,b.R,now);
+  }
+  // trail
+  if(S.trail.length>3){
+    ctx.strokeStyle='rgba(255,180,87,0.3)'; ctx.lineWidth=1;
+    ctx.beginPath();
+    for(let i=0;i<S.trail.length;i+=2){ const [sx,sy]=w2s(S.trail[i],S.trail[i+1]);
+      i===0?ctx.moveTo(sx,sy):ctx.lineTo(sx,sy); }
+    ctx.stroke();
+  }
+  // prediction
+  if(G.pred&&!G.over){
+    const P=G.pred;
+    ctx.strokeStyle='rgba(95,208,255,0.55)'; ctx.lineWidth=1.4;
+    ctx.beginPath();
+    let started=false;
+    for(let i=0;i<P.pts.length;i+=2){ const [sx,sy]=w2s(P.pts[i],P.pts[i+1]);
+      if(!started){ctx.moveTo(sx,sy);started=true;} else ctx.lineTo(sx,sy); }
+    ctx.stroke();
+    ctx.font='10px monospace';
+    for(const ap of P.aps){
+      const [sx,sy]=w2s(ap.x,ap.y);
+      ctx.fillStyle=ap.type==='Ap'?'rgba(87,224,141,0.95)':'rgba(255,180,87,0.95)';
+      ctx.beginPath(); ctx.arc(sx,sy,3,0,Math.PI*2); ctx.fill();
+      ctx.fillText(ap.type+' '+fmtKm(ap.alt),sx+6,sy-4);
+    }
+    for(const key in P.ca){ const c=P.ca[key];
+      if(c.min>(L.caShow||1e5)) continue;
+      const [s1x,s1y]=w2s(c.sx,c.sy), [b1x,b1y]=w2s(c.bx,c.by);
+      ctx.strokeStyle='rgba(255,215,106,0.7)'; ctx.setLineDash([3,4]);
+      ctx.beginPath(); ctx.moveTo(s1x,s1y); ctx.lineTo(b1x,b1y); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle='#ffd76a';
+      ctx.beginPath(); ctx.arc(s1x,s1y,2.5,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle='rgba(255,215,106,0.8)';
+      ctx.beginPath(); ctx.arc(b1x,b1y,4,0,Math.PI*2); ctx.stroke();
+      ctx.fillText('CA '+fmtKm(c.min),(s1x+b1x)/2+6,(s1y+b1y)/2);
+    }
+    if(P.entry){ const [sx,sy]=w2s(P.entry[0],P.entry[1]);
+      ctx.strokeStyle='#ff9457'; ctx.lineWidth=1.6;
+      ctx.beginPath(); ctx.moveTo(sx-5,sy-5); ctx.lineTo(sx+5,sy+5); ctx.moveTo(sx+5,sy-5); ctx.lineTo(sx-5,sy+5); ctx.stroke();
+      ctx.fillStyle='#ff9457'; ctx.fillText('ENTRY',sx+8,sy+3);
+    }
+  }
+  // ship (hidden once destroyed)
+  if(!(G.over&&G.over.boom)) drawShip(now);
+  // particles
+  ctx.fillStyle='#ff9457';
+  for(const p of G.particles){
+    const [sx,sy]=w2s(p.x,p.y);
+    ctx.globalAlpha=Math.max(p.life,0);
+    ctx.fillRect(sx-1.5,sy-1.5,3,3);
+  }
+  ctx.globalAlpha=1;
+  // scale bar
+  drawScaleBar();
+}
+function drawShip(now){
+  const S=G.S;
+  const [sx,sy]=w2s(S.x,S.y);
+  const a=-S.att;
+  const sp=shipSprite(G.L);
+  ctx.save(); ctx.translate(sx,sy); ctx.rotate(a);
+  if(INPUT.thrust&&S.dvLeft>0&&G.mode==='run'&&!G.demo){
+    const ex=sp?sp.engineX:-7;
+    const fl=6+Math.random()*7;
+    ctx.fillStyle='rgba(255,170,80,0.9)';
+    ctx.beginPath(); ctx.moveTo(ex,-3); ctx.lineTo(ex-fl,0); ctx.lineTo(ex,3); ctx.closePath(); ctx.fill();
+  }
+  if(sp){
+    for(const q of sp._paths){
+      if(q.fill){ ctx.fillStyle=q.fill; ctx.fill(q.p); }
+      if(q.stroke){ ctx.strokeStyle=q.stroke; ctx.lineWidth=q.w||1; ctx.stroke(q.p); }
+    }
+  } else {
+    ctx.fillStyle='#e8f0fc'; ctx.strokeStyle='#8fa8cc'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(9,0); ctx.lineTo(-7,-5.5); ctx.lineTo(-4,0); ctx.lineTo(-7,5.5); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+  }
+  ctx.restore();
+  // prograde / retrograde ticks
+  if(!G.demo){
+    const va=Math.atan2(S.vy,S.vx);
+    const pv=-va;
+    ctx.save(); ctx.translate(sx,sy);
+    ctx.rotate(pv);
+    ctx.strokeStyle='rgba(95,208,255,0.9)'; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.moveTo(20,-4); ctx.lineTo(26,0); ctx.lineTo(20,4); ctx.stroke();
+    ctx.rotate(Math.PI);
+    ctx.strokeStyle='rgba(255,150,90,0.75)';
+    ctx.beginPath(); ctx.moveTo(20,-4); ctx.lineTo(26,4); ctx.moveTo(26,-4); ctx.lineTo(20,4); ctx.stroke();
+    ctx.restore();
+  }
+}
+function drawBody(b,x,y,R,now){
+  const [sx,sy]=w2s(x,y);
+  const z=G.cam.zoom;
+  const pr=Math.max(R*z,b.draw==='iss'?4:2.5);
+  if(b.draw==='earth'||b.draw==='earthDot'){
+    if(b.draw==='earth'&&R*z>8){
+      const atmoR=(R+100)*z;
+      const ag=ctx.createRadialGradient(sx,sy,pr*0.96,sx,sy,pr+Math.max(atmoR-pr,6));
+      ag.addColorStop(0,'rgba(110,180,255,0.35)'); ag.addColorStop(1,'rgba(110,180,255,0)');
+      ctx.fillStyle=ag; ctx.beginPath(); ctx.arc(sx,sy,pr+Math.max(atmoR-pr,6),0,Math.PI*2); ctx.fill();
+    }
+    const g=ctx.createRadialGradient(sx-pr*0.3,sy-pr*0.3,pr*0.1,sx,sy,pr);
+    g.addColorStop(0,'#3f7fd6'); g.addColorStop(0.7,'#2a5cad'); g.addColorStop(1,'#153264');
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(sx,sy,pr,0,Math.PI*2); ctx.fill();
+    if(R*z>26){ ctx.save(); ctx.beginPath(); ctx.arc(sx,sy,pr,0,Math.PI*2); ctx.clip();
+      ctx.fillStyle='rgba(64,160,110,0.55)';
+      ctx.beginPath(); ctx.ellipse(sx-pr*0.35,sy-pr*0.15,pr*0.34,pr*0.2,0.5,0,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(sx+pr*0.3,sy+pr*0.35,pr*0.25,pr*0.16,-0.4,0,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(sx+pr*0.15,sy-pr*0.5,pr*0.2,pr*0.12,0.2,0,Math.PI*2); ctx.fill();
+      ctx.restore(); }
+  } else if(b.draw==='moon'){
+    const g=ctx.createRadialGradient(sx-pr*0.3,sy-pr*0.3,pr*0.1,sx,sy,pr);
+    g.addColorStop(0,'#b9bfc9'); g.addColorStop(1,'#6d7480');
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(sx,sy,pr,0,Math.PI*2); ctx.fill();
+    if(pr>18){ ctx.fillStyle='rgba(70,76,88,0.5)';
+      [[-0.3,-0.2,0.22],[0.25,0.15,0.16],[0.05,0.45,0.12],[-0.15,0.3,0.1]].forEach(c=>{
+        ctx.beginPath(); ctx.arc(sx+c[0]*pr,sy+c[1]*pr,c[2]*pr,0,Math.PI*2); ctx.fill(); }); }
+  } else if(b.draw==='mars'){
+    const g=ctx.createRadialGradient(sx-pr*0.3,sy-pr*0.3,pr*0.1,sx,sy,pr);
+    g.addColorStop(0,'#d97b4f'); g.addColorStop(1,'#8f3d24');
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(sx,sy,pr,0,Math.PI*2); ctx.fill();
+  } else if(b.draw==='sun'){
+    const gr=ctx.createRadialGradient(sx,sy,pr*0.4,sx,sy,pr*5);
+    gr.addColorStop(0,'rgba(255,205,120,0.9)'); gr.addColorStop(0.3,'rgba(255,180,87,0.25)'); gr.addColorStop(1,'rgba(255,180,87,0)');
+    ctx.fillStyle=gr; ctx.beginPath(); ctx.arc(sx,sy,pr*5,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#ffcf7d'; ctx.beginPath(); ctx.arc(sx,sy,Math.max(pr,4),0,Math.PI*2); ctx.fill();
+  } else if(b.draw==='iss'){
+    ctx.fillStyle='#e8f0fc';
+    ctx.save(); ctx.translate(sx,sy); ctx.rotate(Math.PI/4);
+    ctx.fillRect(-4,-4,8,8); ctx.restore();
+  }
+  if(b.name&&b.draw!=='earth'&&(b.draw!=='sun')){
+    ctx.fillStyle='rgba(128,149,179,0.85)'; ctx.font='10px monospace';
+    ctx.fillText(b.name,sx+pr+5,sy+3);
+  }
+}
+function drawScaleBar(){
+  const targetPx=130;
+  const km=targetPx/G.cam.zoom;
+  const nice=Math.pow(10,Math.floor(Math.log10(km)));
+  const m=km/nice; const val=(m>=5?5:m>=2?2:1)*nice;
+  const px=val*G.cam.zoom;
+  const x0=14,y0=H-88;
+  ctx.strokeStyle='rgba(128,149,179,0.7)'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x0+px,y0);
+  ctx.moveTo(x0,y0-4); ctx.lineTo(x0,y0+4); ctx.moveTo(x0+px,y0-4); ctx.lineTo(x0+px,y0+4); ctx.stroke();
+  ctx.fillStyle='rgba(128,149,179,0.85)'; ctx.font='10px monospace';
+  ctx.fillText(fmtKm(val),x0,y0-8);
+}
+
+/* ============================== UI ============================== */
+const $=id=>document.getElementById(id);
+const UI={
+  toastTimes:{},
+  toast(msg,cls){
+    const now=performance.now();
+    if(this.toastTimes[msg]&&now-this.toastTimes[msg]<4000) return;
+    this.toastTimes[msg]=now;
+    const d=document.createElement('div'); d.className='toast '+(cls||''); d.textContent=msg;
+    $('toasts').appendChild(d);
+    setTimeout(()=>d.remove(),4200);
+  },
+  showHud(on){ $('missionPanel').style.display=on?'block':'none';
+    $('telemetry').style.display=on?'block':'none';
+    $('bottomBar').style.display=on?'flex':'none';
+    if(!on) $('tutPrompt').style.display='none'; },
+  buildMission(){
+    const L=G.L;
+    $('mpTag').textContent='MISSION '+String(L.n).padStart(2,'0')+' · '+L.tag;
+    $('mpName').textContent=L.name;
+    const ul=$('objectives'); ul.innerHTML='';
+    if(L.objectives.length===0){ const li=document.createElement('li'); li.textContent='Free flight — no objectives'; ul.appendChild(li); }
+    L.objectives.forEach(o=>{ const li=document.createElement('li'); li.textContent=o.label; ul.appendChild(li); });
+    this.syncWarp(); this.refreshObjectives();
+  },
+  refreshObjectives(){
+    const lis=$('objectives').children;
+    G.objDone.forEach((d,i)=>{ if(lis[i]) lis[i].classList.toggle('done',d); });
+  },
+  syncWarp(){ $('warpVal').textContent=warpVal().toLocaleString('en-US')+'×'; },
+  hudTimer:0,
+  updateHud(){
+    const L=G.L,S=G.S;
+    if(!L||!S||G.demo) return;
+    const dom=dominant(L,S);
+    const rel=relTo(L,S,dom);
+    const o=elements(rel.mu,rel.rx,rel.ry,rel.vx,rel.vy);
+    const bodyName=dom?dom.name:L.central.name;
+    $('telTitle').textContent='ORBIT · '+bodyName;
+    const R=dom?dom.R:L.central.R;
+    const rows=[
+      ['ALT',fmtKm(o.r-R)],['VEL',fmtV(o.v)],
+      ['AP',o.ra!==null?fmtKm(o.ra-R):'ESCAPE'],['PE',fmtKm(o.rp-R)],
+      ['ECC',o.e.toFixed(3)],['PERIOD',o.T?fmtDur(o.T):'—'],
+    ];
+    if(L.hud) rows.push(...L.hud(S,L));
+    $('telTable').innerHTML=rows.map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('');
+    const frac=S.dvLeft/(L.dv/1000);
+    $('dvFill').style.width=Math.max(frac*100,0)+'%';
+    $('dvFill').style.background=frac<0.15?'var(--bad)':'';
+    $('dvNum').textContent=Math.round(S.dvLeft*1000).toLocaleString('en-US')+' m/s';
+    $('met').textContent=fmtMET(S.t);
+    const tp=$('tutPrompt');
+    if(L.tut&&!G.over){
+      const i=G.objDone.findIndex(d=>!d);
+      if(i>=0){ tp.style.display='block';
+        tp.innerHTML='<b>FLIGHT SCHOOL — STEP '+(i+1)+' OF '+L.objectives.length+'</b>'+L.objectives[i].label; }
+      else tp.style.display='none';
+    } else tp.style.display='none';
+  },
+  showScreen(id){ ['titleScreen','levelScreen','briefScreen','resultScreen','pauseScreen','wellScreen'].forEach(s=>
+    $(s).classList.toggle('hidden',s!==id)); if(!id) return; },
+  hideScreens(){ this.showScreen('___'); },
+  buildLevels(){
+    const grid=$('levelGrid'); grid.innerHTML='';
+    let earned=0,possible=0;
+    LEVELS.forEach(L=>{
+      const id='l'+L.n;
+      const locked=!L.free&&L.n>SAVE.data.unlocked;
+      const st=SAVE.data.stars[id]||0;
+      if(!L.free){ earned+=st; possible+=3; }
+      const b=document.createElement('button');
+      b.className='lvcard'; b.disabled=locked;
+      b.innerHTML='<span class="patch">'+(locked?'🔒':L.patch)+'</span>'+
+        '<span class="num">'+(L.badge||(L.free?'BONUS':'MISSION '+String(L.n).padStart(2,'0')))+'</span>'+
+        '<span class="nm">'+L.name+'</span>'+
+        '<span class="ms">'+L.tag+'</span>'+
+        (L.free?'':'<span class="st">'+'★'.repeat(st)+'<span style="color:var(--faint)">'+'★'.repeat(3-st)+'</span></span>');
+      b.onclick=()=>{ AUD.click(); UI.openBriefing(L); };
+      grid.appendChild(b);
+    });
+    $('progressNote').textContent=earned+' / '+possible+' stars · missions unlock in order';
+  },
+  openBriefing(L){
+    G.pendingLevel=L;
+    $('bfTag').textContent='MISSION '+String(L.n).padStart(2,'0')+' · '+L.tag;
+    $('bfName').textContent=L.name;
+    $('bfPhys').textContent=L.brief.phys;
+    $('bfHist').textContent=L.brief.hist;
+    const ul=$('bfObjs'); ul.innerHTML='';
+    (L.objectives.length?L.objectives:[{label:'Free flight — explore the Earth–Moon system'}]).forEach(o=>{
+      const li=document.createElement('li'); li.textContent=o.label; ul.appendChild(li); });
+    $('bfTip').textContent='FLIGHT TIP — '+L.brief.tip;
+    $('bfMeta').innerHTML='Δv BUDGET '+L.dv.toLocaleString('en-US')+' m/s'+(L.free?'':' · ★★★ under '+L.stars[0].toLocaleString('en-US')+' m/s');
+    this.showScreen('briefScreen');
+    G.mode='brief';
+  },
+  showResult(){
+    const L=G.L,S=G.S,ov=G.over;
+    $('rsTag').textContent='MISSION '+String(L.n).padStart(2,'0')+' · '+L.tag;
+    if(ov.win){
+      $('rsTitle').textContent='Mission Complete';
+      $('rsTitle').style.color='var(--good)';
+      $('resultStars').textContent='★'.repeat(ov.stars||0)+'☆'.repeat(3-(ov.stars||0));
+      $('resultStars').style.display=L.free?'none':'block';
+      $('resultStats').innerHTML=
+        '<div>Δv USED<b>'+Math.round(S.dvUsed*1000).toLocaleString('en-US')+' m/s</b></div>'+
+        '<div>★★★ TARGET<b>'+(L.free?'—':L.stars[0].toLocaleString('en-US')+' m/s')+'</b></div>'+
+        '<div>MISSION TIME<b>'+fmtDur(S.t)+'</b></div>';
+      $('resultFact').textContent=L.fact||'';
+      $('rsNextBtn').style.display=(L.n<12)?'inline-block':'none';
+    }else{
+      $('rsTitle').textContent='Mission Failed';
+      $('rsTitle').style.color='var(--bad)';
+      $('resultStars').style.display='none';
+      $('resultStats').innerHTML='<div>Δv REMAINING<b>'+Math.round(S.dvLeft*1000).toLocaleString('en-US')+' m/s</b></div>'+
+        '<div>MISSION TIME<b>'+fmtDur(S.t)+'</b></div>';
+      $('resultFact').textContent=ov.msg||'';
+      $('rsNextBtn').style.display='none';
+    }
+    this.showScreen('resultScreen');
+  },
+};
+
+/* ============================== INPUT ============================== */
+function bindHold(el,down,up){
+  el.addEventListener('pointerdown',e=>{e.preventDefault();AUD.init();down();});
+  el.addEventListener('pointerup',()=>up&&up());
+  el.addEventListener('pointerleave',()=>up&&up());
+  el.addEventListener('pointercancel',()=>up&&up());
+}
+bindHold($('thrustBtn'),()=>{INPUT.thrust=true;$('thrustBtn').classList.add('on');},
+  ()=>{INPUT.thrust=false;$('thrustBtn').classList.remove('on');});
+bindHold($('rotL'),()=>INPUT.rotL=true,()=>INPUT.rotL=false);
+bindHold($('rotR'),()=>INPUT.rotR=true,()=>INPUT.rotR=false);
+$('proBtn').onclick=()=>{ AUD.click(); setLock(G.S.lock==='pro'?null:'pro'); };
+$('retBtn').onclick=()=>{ AUD.click(); setLock(G.S.lock==='retro'?null:'retro'); };
+$('fineBtn').onclick=()=>{ AUD.click(); INPUT.fineLatch=!INPUT.fineLatch; $('fineBtn').classList.toggle('on',INPUT.fineLatch); };
+$('warpUp').onclick=()=>{ AUD.click(); if(G.warpIdx<warpLadderMax(G.L)) G.warpIdx++; UI.syncWarp(); };
+$('warpDn').onclick=()=>{ AUD.click(); if(G.warpIdx>0) G.warpIdx--; UI.syncWarp(); };
+$('focusBtn').onclick=()=>{ AUD.click(); const l=focusList(); G.cam.focus=l[(l.indexOf(G.cam.focus)+1)%l.length];
+  G.cam.panX=0;G.cam.panY=0; UI.toast('Camera: '+(G.cam.focus==='ship'?'SHIP':G.cam.focus==='earthc'?G.L.central.name:G.cam.focus.toUpperCase())); };
+$('pauseBtn').onclick=()=>togglePause();
+$('muteBtn').onclick=()=>{ AUD.init(); AUD.muted=!AUD.muted; SAVE.data.muted=AUD.muted; SAVE.store();
+  $('muteBtn').textContent=AUD.muted?'🔇':'🔊'; if(AUD.muted)AUD.thrust(false); };
+$('restartBtn').onclick=()=>{ AUD.click(); if(G.L&&!G.demo) startLevel(G.L); };
+$('menuBtn').onclick=()=>{ AUD.click(); goLevels(); };
+$('briefBtn').onclick=()=>{ AUD.click(); if(G.mode==='run'){ G.mode='paused'; } UI.openBriefing(G.L); G.resumeAfterBrief=true; };
+
+function setLock(m){ if(!G.S)return; G.S.lock=m;
+  $('proBtn').classList.toggle('on',m==='pro'); $('retBtn').classList.toggle('on',m==='retro'); }
+function togglePause(){
+  if(G.mode==='run'){ G.mode='paused'; UI.showScreen('pauseScreen'); AUD.thrust(false); }
+  else if(G.mode==='paused'){ G.mode='run'; UI.hideScreens(); }
+}
+function goLevels(){ G.mode='levels'; INPUT.thrust=false; AUD.thrust(false); G.resumeAfterBrief=false;
+  UI.showHud(false); UI.buildLevels(); UI.showScreen('levelScreen'); if(!G.demo) startDemo(); }
+
+$('startBtn').onclick=()=>{ AUD.init(); AUD.click(); goLevels(); };
+$('backTitleBtn').onclick=()=>{ AUD.click(); G.mode='title'; UI.showScreen('titleScreen'); };
+$('bfBackBtn').onclick=()=>{ AUD.click();
+  if(G.resumeAfterBrief){ G.resumeAfterBrief=false; G.mode='run'; UI.hideScreens(); } else goLevels(); };
+$('launchBtn').onclick=()=>{ AUD.init(); AUD.click(); UI.hideScreens();
+  if(G.resumeAfterBrief){ G.resumeAfterBrief=false; G.mode='run'; return; }
+  startLevel(G.pendingLevel); };
+$('rsLevelsBtn').onclick=()=>{ AUD.click(); goLevels(); };
+$('rsRetryBtn').onclick=()=>{ AUD.click(); UI.hideScreens(); startLevel(G.L); };
+$('rsNextBtn').onclick=()=>{ AUD.click(); const nx=LEVELS.find(l=>l.n===G.L.n+1);
+  if(nx){ UI.hideScreens(); UI.openBriefing(nx); } };
+$('psResumeBtn').onclick=()=>{ AUD.click(); togglePause(); };
+$('psRestartBtn').onclick=()=>{ AUD.click(); UI.hideScreens(); startLevel(G.L); };
+$('psLevelsBtn').onclick=()=>{ AUD.click(); goLevels(); };
+
+window.addEventListener('keydown',e=>{
+  if(e.repeat) return;
+  const k=e.key.toLowerCase();
+  if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase())||k===' ') e.preventDefault();
+  if(k==='escape'){ if(G.mode==='run'||G.mode==='paused') togglePause(); return; }
+  if(G.mode!=='run') return;
+  AUD.init();
+  if(k==='w'||k==='arrowup'||k===' '){ INPUT.thrust=true; $('thrustBtn').classList.add('on'); }
+  if(k==='a'||k==='arrowleft') INPUT.rotL=true;
+  if(k==='d'||k==='arrowright') INPUT.rotR=true;
+  if(k==='shift') INPUT.fine=true;
+  if(k==='q') setLock(G.S.lock==='pro'?null:'pro');
+  if(k==='e') setLock(G.S.lock==='retro'?null:'retro');
+  if(k==='.'){ if(G.warpIdx<warpLadderMax(G.L)) G.warpIdx++; UI.syncWarp(); }
+  if(k===','){ if(G.warpIdx>0) G.warpIdx--; UI.syncWarp(); }
+  if(k==='x'){ G.warpIdx=0; UI.syncWarp(); }
+  if(k==='f') $('focusBtn').onclick();
+  if(k==='r') startLevel(G.L);
+});
+window.addEventListener('keyup',e=>{
+  const k=e.key.toLowerCase();
+  if(k==='w'||k==='arrowup'||k===' '){ INPUT.thrust=false; $('thrustBtn').classList.remove('on'); }
+  if(k==='a'||k==='arrowleft') INPUT.rotL=false;
+  if(k==='d'||k==='arrowright') INPUT.rotR=false;
+  if(k==='shift') INPUT.fine=false;
+});
+// zoom & pan
+cv.addEventListener('wheel',e=>{ e.preventDefault();
+  const f=Math.exp(-e.deltaY*0.0016);
+  G.cam.zoom=clamp(G.cam.zoom*f,1.5e-6,1.2);
+},{passive:false});
+let dragging=null;
+cv.addEventListener('pointerdown',e=>{ dragging={x:e.clientX,y:e.clientY}; });
+cv.addEventListener('pointermove',e=>{ if(!dragging) return;
+  G.cam.panX+=e.clientX-dragging.x; G.cam.panY+=e.clientY-dragging.y;
+  dragging={x:e.clientX,y:e.clientY}; });
+window.addEventListener('pointerup',()=>dragging=null);
+// pinch zoom
+let pinch=null;
+cv.addEventListener('touchstart',e=>{ if(e.touches.length===2){
+  pinch=hyp(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY); }},{passive:true});
+cv.addEventListener('touchmove',e=>{ if(pinch&&e.touches.length===2){
+  const d=hyp(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+  G.cam.zoom=clamp(G.cam.zoom*d/pinch,1.5e-6,1.2); pinch=d; }},{passive:true});
+cv.addEventListener('touchend',()=>pinch=null);
+
+/* ============================== ENERGY WELL LAB ==============================
+   A standalone teaching mode: the same Newtonian physics (accelAt/rk4/elements)
+   rendered as a 3-D gravity well. Height on the surface IS specific potential
+   energy PE = -mu/r; the glowing plane is total specific energy E = KE + PE;
+   the amber column between them is the kinetic energy. Everything on screen is
+   computed from the live state — nothing here is scripted or faked.
+   Units: energies are specific (per kilogram). 1 km^2/s^2 == 1 MJ/kg exactly. */
+
+const WELL={
+  LAB:{mu:MU_E,rails:[]},         // level-shaped object so accelAt/rk4/adaptDt work unchanged
+  ACC:0.012,                      // km/s^2 thruster (~1.2 g) — burns take visible time
+  PHI0:-MU_E/R_E,                 // deepest potential: the well's floor, -62.57 MJ/kg
+  SPEEDS:[1,5,25,100,500,2000],
+  cv:null,g:null,W:0,H:0,DPR:1,
+  cam:{yaw:0.55,el:0.52,zoom:1,spin:true},
+  S:null, trail:[], dvUsed:0, thrust:0, speedIdx:2,
+  lesson:0, showGraph:false, auto:null, msg:'', msgT:-1e9, running:false,
+  sc:1, ox:0, oy:0, DEPTH:1, Rview:34000, RviewT:34000,
+
+  /* ---------- state helpers ---------- */
+  // state vector on an ellipse of given periapsis/apoapsis radius, CCW, starting at pe or ap
+  orbState(rp,ra,at){
+    const a=(rp+ra)/2;
+    if(at==='ap'){ const v=Math.sqrt(MU_E*(2/ra-1/a)); return {x:-ra,y:0,vx:0,vy:-v}; }
+    const v=Math.sqrt(MU_E*(2/rp-1/a)); return {x:rp,y:0,vx:0,vy:v};
+  },
+  circState(r){ return this.orbState(r,r,'pe'); },
+  el(){ const S=this.S; return elements(MU_E,S.x,S.y,S.vx,S.vy); },
+  zOf(e){ return this.DEPTH*e/(-this.PHI0); },        // energy (MJ/kg) -> world height (km)
+  zSurf(r){ return -this.DEPTH*R_E/r; },              // the funnel itself: PE(r) mapped to height
+
+  /* ---------- lessons ---------- */
+  LESSONS:[
+    { tag:'LESSON 01 · THE LANDSCAPE', name:'The Well',
+      body:'Every point on this funnel is a place you could be, and its <b>height is potential energy</b>: '+
+           'PE = −μ/r. Deep means close to Earth. The rim at the top is infinity, where PE = 0 — '+
+           'gravitational energy is negative because you have to <b>add</b> energy to climb out.<br><br>'+
+           'The craft is in a circular orbit, so it rides one contour line at constant height. '+
+           'KE, PE and TOTAL all sit still.',
+      hint:'Drag the scene to look around. Nothing is moving on the energy panel — that is what "circular" means.',
+      setup(){ return this.circState(R_E+900); } },
+
+    { tag:'LESSON 02 · THE TRADE', name:'Climbing Costs Speed',
+      body:'Same well, now an ellipse. Watch the craft climb the wall out to apoapsis and fall back.<br><br>'+
+           'The cyan <b>total-energy plane</b> never moves. The funnel under the craft rises and falls. '+
+           'The amber column between them is <b>kinetic energy</b> — it is squeezed thin at the top of the '+
+           'climb and stretched wide at the bottom. Speed is just the energy you have not spent on height.',
+      hint:'KE + PE = TOTAL, every instant, to the last decimal. Gravity is a lossless trade.',
+      setup(){ return this.orbState(R_E+400,R_E+26000,'pe'); } },
+
+    { tag:'LESSON 03 · THE WATERLINE', name:'How High Could You Ever Get?',
+      body:'Where the energy plane cuts the funnel is <b>r = −μ/E</b>: the radius you would reach if you '+
+           'turned all your kinetic energy into height. It is a hard ceiling — you can never cross that ring.<br><br>'+
+           'But you never quite touch it either. Apoapsis falls short, because at the top you are still '+
+           'moving <b>sideways</b>. That leftover sideways motion is angular momentum, and it is why '+
+           'orbits circle instead of falling.',
+      hint:'Compare CEILING and APOAPSIS on the panel — the gap between them is the sideways speed you keep.',
+      setup(){ return this.orbState(R_E+400,R_E+26000,'pe'); } },
+
+    { tag:'LESSON 04 · BURNS', name:'Thrust Moves the Plane',
+      body:'A rocket is an energy pump. Burning <b>prograde</b> adds kinetic energy, which lifts the whole '+
+           'plane — and with it your ceiling, your apoapsis, your period. Burning <b>retrograde</b> lowers it.<br><br>'+
+           'The funnel never changes. Earth\'s gravity is fixed geography; all you ever control is what '+
+           'level you are floating at inside it.',
+      hint:'Hold PROGRADE and watch the cyan plane rise. Then RETRO to put it back. The surface never moves.',
+      setup(){ return this.circState(R_E+900); } },
+
+    { tag:'LESSON 05 · OBERTH', name:'A Metre Per Second Is Worth More Down Deep',
+      body:'Energy grows as ΔE = v · Δv — proportional to <b>how fast you are already going</b>. Deep in the '+
+           'well you are fast, so each second of burn buys far more energy than the same burn out at apoapsis.<br><br>'+
+           'That is the Oberth effect, and it is why every real departure burn — TLI, Mars injection — is '+
+           'lit at periapsis, at the bottom of the well.',
+      hint:'Watch "1 m/s BUYS" as you coast. Burn 100 m/s at periapsis, reset, then burn 100 m/s at apoapsis — compare apoapsis gained.',
+      setup(){ return this.orbState(R_E+400,R_E+30000,'pe'); } },
+
+    { tag:'LESSON 06 · ESCAPE', name:'Raising the Plane to the Rim',
+      body:'The rim of the well is E = 0. Get the plane there and the funnel never rises to meet you: '+
+           'no ceiling, no apoapsis, no return. That is escape, and it takes v = √(2μ/r) — exactly √2 '+
+           'times circular speed.<br><br>'+
+           'Push past zero and the leftover is <b>C3 = 2E</b>, the currency interplanetary mission '+
+           'planners actually trade in.',
+      hint:'Hold PROGRADE until TOTAL crosses zero. The ceiling ring vanishes — watch the panel say ESCAPE.',
+      setup(){ return this.circState(R_E+400); } },
+
+    { tag:'LESSON 07 · THE OTHER WALL', name:'Why You Do Not Fall In',
+      body:'Gravity pulls in, so why is there a periapsis at all? Because spinning motion resists being '+
+           'squeezed. Add the angular-momentum term to the potential and you get the <b>effective potential</b> '+
+           'V(r) = −μ/r + h²/2r², plotted at the lower left.<br><br>'+
+           'On that curve the energy line cuts the wall in exactly two places: <b>periapsis and apoapsis</b>. '+
+           'A circular orbit sits at the very bottom of the valley. This is the honest 2-D physics behind '+
+           'the pretty 3-D funnel.',
+      hint:'The gap between the energy line and the curve is RADIAL kinetic energy — it goes to zero at both turning points.',
+      graph:true,
+      setup(){ return this.orbState(R_E+600,R_E+22000,'pe'); } },
+
+    { tag:'LESSON 08 · THE TRANSFER', name:'A Hohmann Is Two Steps Up',
+      body:'Autopilot flies the classic transfer to geostationary altitude. Watch the plane, not the ship:<br><br>'+
+           '<b>1.</b> A burn at periapsis lifts the plane until the ceiling reaches GEO.<br>'+
+           '<b>2.</b> A long coast up the wall — energy constant, speed traded for height.<br>'+
+           '<b>3.</b> A second burn at apoapsis lifts the plane again, until the funnel contour and the '+
+           'plane match at GEO and the orbit is circular.<br><br>'+
+           'Two energy steps and a glide. That is every transfer you flew in the missions.',
+      hint:'Press ↺ to fly it again. This is the same trajectory as Mission 05 — about 3.9 km/s of Δv.',
+      setup(){ this.auto={stage:0,target:42164}; return this.circState(R_E+400); } },
+  ],
+
+  /* ---------- lifecycle ---------- */
+  open(){
+    if(!this.cv){ this.build(); }
+    G.mode='well'; INPUT.thrust=false; AUD.thrust(false);
+    UI.showHud(false); UI.showScreen('wellScreen');
+    this.resize(); this.setLesson(this.lesson); this.running=true;
+  },
+  close(){ this.running=false; this.thrust=0; G.mode='title'; UI.showScreen('titleScreen'); if(!G.demo) startDemo(); },
+
+  setLesson(i){
+    this.lesson=clamp(i,0,this.LESSONS.length-1);
+    const L=this.LESSONS[this.lesson];
+    $('wLessonTag').textContent=L.tag;
+    $('wLessonName').textContent=L.name;
+    $('wLessonBody').innerHTML=L.body;
+    $('wLessonHint').textContent=L.hint;
+    $('wStep').textContent=(this.lesson+1)+' / '+this.LESSONS.length;
+    $('wPrev').disabled=this.lesson===0; $('wNext').disabled=this.lesson===this.LESSONS.length-1;
+    if(L.graph) this.showGraph=true;
+    $('wGraph').classList.toggle('on',this.showGraph);
+    this.reset();
+  },
+  reset(){
+    const L=this.LESSONS[this.lesson];
+    this.auto=null;
+    const st=L.setup.call(this);
+    this.S={t:0,x:st.x,y:st.y,vx:st.vx,vy:st.vy};
+    this.trail.length=0; this.dvUsed=0; this.thrust=0;
+    this.speedIdx=2;
+    const o=this.el();
+    this.Rview=this.RviewT=this.fitR(o);
+    this.syncSpeed(); this.setThrustBtns();
+  },
+  fitR(o){ const far=(o.ra&&isFinite(o.ra))?o.ra:o.r*1.7; return clamp(far*1.30,2.4*R_E,300000); },
+  say(m){ this.msg=m; this.msgT=this.S?this.S.t:0; this.msgWall=performance.now(); },
+
+  /* ---------- simulation ---------- */
+  update(realDt){
+    const S=this.S; if(!S) return;
+    if(this.auto) this.autoPilot();
+    let simT=realDt*this.SPEEDS[this.speedIdx], n=0;
+    while(simT>1e-9 && n<700){
+      let h=adaptDt(this.LAB,S.x,S.y,S.t,0.015);
+      if(this.thrust) h=Math.min(h,0.4);
+      h=Math.min(h,simT);
+      let th=null;
+      if(this.thrust){
+        const v=hyp(S.vx,S.vy)||1e-9, s=this.ACC*this.thrust;
+        th=[S.vx/v*s, S.vy/v*s];
+        this.dvUsed+=this.ACC*h;
+      }
+      const r=rk4(this.LAB,[S.x,S.y,S.vx,S.vy],S.t,h,th);
+      S.x=r[0]; S.y=r[1]; S.vx=r[2]; S.vy=r[3]; S.t+=h;
+      simT-=h; n++;
+      if(hyp(S.x,S.y)<R_E) break;
+    }
+    // trail
+    const last=this.trail[this.trail.length-1];
+    if(!last||hyp(S.x-last[0],S.y-last[1])>this.Rview/320){
+      this.trail.push([S.x,S.y]); if(this.trail.length>1500) this.trail.shift();
+    }
+    const rr=hyp(S.x,S.y);
+    if(rr<R_E){ this.say('IMPACT — the floor of the well is the ground.'); this.reset(); return; }
+    if(rr>900000){ this.say('Gone for good. E ≥ 0 means there is no coming back.'); this.reset(); return; }
+    // camera framing follows the orbit, smoothly
+    const o=this.el();
+    this.RviewT=this.fitR(o);
+    this.Rview+=(this.RviewT-this.Rview)*Math.min(1,realDt*0.9);
+    if(this.cam.spin) this.cam.yaw+=realDt*0.075;
+  },
+  autoPilot(){
+    const S=this.S, a=this.auto, o=this.el();
+    const pace=i=>{ if(this.speedIdx!==i){ this.speedIdx=i; this.syncSpeed(); } };
+    const vr=(S.x*S.vx+S.y*S.vy)/o.r;                   // radial velocity: zero exactly at an apsis
+    if(a.stage===0){ this.thrust=1; pace(2);            // burn 1: slow enough to watch the plane climb
+      if(o.ra!==null&&o.ra>=a.target){ this.thrust=0; a.stage=1;
+        this.say('STEP 1 — plane lifted: the ceiling now reaches GEO. Engine off; coast up the wall.'); } }
+    else if(a.stage===1){                               // coast: 5 h of climb, compressed
+      this.thrust=0;
+      // near an apsis r(t) is parabolic, so time-to-apoapsis ~= vr / (mu/r^2)
+      const tToAp=vr*o.r*o.r/MU_E;
+      const vAp=Math.sqrt(Math.max(0,MU_E*(2/o.ra-2/(o.rp+o.ra))));
+      const tBurn=Math.max(0,(Math.sqrt(MU_E/o.ra)-vAp)/this.ACC);
+      pace(tToAp<tBurn*3?2:5);                          // slow the clock down on final approach
+      if(vr<=0||tToAp<=tBurn/2){ a.stage=2;             // start early so the burn straddles apoapsis
+        this.say('STEP 2 — at apoapsis, slow and high. Second burn lifts the plane onto the GEO contour.'); } }
+    else if(a.stage===2){ this.thrust=1; pace(2);
+      // circularize: burn until speed reaches circular speed *here*. Monotonic, so it cannot be
+      // stepped over the way an eccentricity threshold or an e-minimum test can.
+      if(o.v>=Math.sqrt(MU_E/o.r)){ this.thrust=0; a.stage=3; pace(4);
+        this.say('CIRCULAR AT GEO — plane and funnel contour now match. Δv '+Math.round(this.dvUsed*1000)+' m/s.'); } }
+    else this.thrust=0;
+    this.setThrustBtns();
+  },
+
+  /* ---------- projection ---------- */
+  // camera: yaw about the vertical axis, elevation above the orbital plane; orthographic.
+  proj(x,y,z){
+    const c=Math.cos(this.cam.yaw), s=Math.sin(this.cam.yaw);
+    const X=x*c-y*s, Y=x*s+y*c;
+    const ce=Math.cos(this.cam.el), se=Math.sin(this.cam.el), k=this.sc;
+    return [this.ox+X*k, this.oy-(Y*se+z*ce)*k, Y*ce-z*se];
+  },
+  setView(){
+    const el=this.cam.el, ce=Math.cos(el), se=Math.sin(el);
+    this.DEPTH=0.85*this.Rview;
+    const wFit=0.44*this.W/this.Rview;
+    const hFit=0.62*this.H/(this.Rview*(0.85*ce+se));
+    this.sc=Math.min(wFit,hFit)*this.cam.zoom;
+    this.ox=this.W*0.5;
+    const top=-this.Rview*se*this.sc, bot=Math.max(this.DEPTH*ce,this.Rview*se)*this.sc;
+    this.oy=this.H*0.50-(top+bot)/2;
+  },
+
+  /* ---------- render ---------- */
+  frame(realDt){
+    if(this.running) this.update(realDt);
+    this.setView(); this.draw(); this.updatePanel();
+  },
+  draw(){
+    const g=this.g, W=this.W, H=this.H, S=this.S;
+    g.setTransform(this.DPR,0,0,this.DPR,0,0);
+    const bg=g.createLinearGradient(0,0,0,H);
+    bg.addColorStop(0,'#050a14'); bg.addColorStop(1,'#02040a');
+    g.fillStyle=bg; g.fillRect(0,0,W,H);
+    const o=this.el(), E=o.eps, r=o.r;
+
+    /* --- funnel mesh --- */
+    const NR=20, NT=44, rmin=R_E, rmax=this.Rview;
+    const rad=[], vx=[], vy=[], vd=[];
+    for(let i=0;i<=NR;i++) rad.push(rmin*Math.pow(rmax/rmin,i/NR));
+    for(let i=0;i<=NR;i++){ const ri=rad[i], zi=this.zSurf(ri);
+      for(let j=0;j<NT;j++){ const th=j/NT*Math.PI*2;
+        const p=this.proj(ri*Math.cos(th),ri*Math.sin(th),zi);
+        const k=i*NT+j; vx[k]=p[0]; vy[k]=p[1]; vd[k]=p[2]; } }
+    const quads=[];
+    for(let i=0;i<NR;i++) for(let j=0;j<NT;j++){
+      const j2=(j+1)%NT, a=i*NT+j, b=i*NT+j2, c=(i+1)*NT+j2, d=(i+1)*NT+j;
+      quads.push([(vd[a]+vd[b]+vd[c]+vd[d])*0.25,a,b,c,d,i,j]);
+    }
+    quads.sort((p,q)=>q[0]-p[0]);
+    const cyaw=Math.cos(this.cam.yaw), syaw=Math.sin(this.cam.yaw);
+    const LX=-0.42,LY=-0.30,LZ=0.85;
+    for(const q of quads){
+      const i=q[5], j=q[6];
+      const rm=(rad[i]+rad[i+1])*0.5, thm=(j+0.5)/NT*Math.PI*2;
+      const slope=this.DEPTH*R_E/(rm*rm);                 // d(height)/dr of the funnel wall
+      let nx=-slope*Math.cos(thm), ny=-slope*Math.sin(thm), nz=1;
+      const NX=nx*cyaw-ny*syaw, NY=nx*syaw+ny*cyaw;
+      const inv=1/Math.hypot(NX,NY,nz);
+      const sh=clamp((NX*LX+NY*LY+nz*LZ)*inv,0,1);
+      const t=0.12+0.88*sh;
+      g.fillStyle='rgb('+Math.round(9+40*t)+','+Math.round(20+64*t)+','+Math.round(36+92*t)+')';
+      g.beginPath(); g.moveTo(vx[q[1]],vy[q[1]]); g.lineTo(vx[q[2]],vy[q[2]]);
+      g.lineTo(vx[q[3]],vy[q[3]]); g.lineTo(vx[q[4]],vy[q[4]]); g.closePath(); g.fill();
+    }
+    // contour rings (lines of equal potential) + radial spokes
+    g.lineWidth=1;
+    for(let i=0;i<=NR;i++){
+      const major=(i%4===0);
+      g.strokeStyle=major?'rgba(95,208,255,.20)':'rgba(95,208,255,.085)';
+      g.beginPath();
+      for(let j=0;j<=NT;j++){ const k=i*NT+(j%NT); j?g.lineTo(vx[k],vy[k]):g.moveTo(vx[k],vy[k]); }
+      g.stroke();
+    }
+    g.strokeStyle='rgba(95,208,255,.075)';
+    for(let j=0;j<NT;j+=2){ g.beginPath();
+      for(let i=0;i<=NR;i++){ const k=i*NT+j; i?g.lineTo(vx[k],vy[k]):g.moveTo(vx[k],vy[k]); }
+      g.stroke(); }
+    // Earth capping the bottom of the funnel
+    (()=>{ const zb=this.zSurf(R_E); g.beginPath();
+      for(let j=0;j<=NT;j++){ const th=j/NT*Math.PI*2;
+        const p=this.proj(R_E*Math.cos(th),R_E*Math.sin(th),zb); j?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]); }
+      g.closePath();
+      const c0=this.proj(0,0,zb);
+      const gr=g.createRadialGradient(c0[0]-6,c0[1]-4,1,c0[0],c0[1],Math.max(8,R_E*this.sc*1.2));
+      gr.addColorStop(0,'#3d7fb8'); gr.addColorStop(.6,'#1d4a72'); gr.addColorStop(1,'#0e2740');
+      g.fillStyle=gr; g.fill();
+      g.strokeStyle='rgba(120,190,255,.5)'; g.lineWidth=1; g.stroke(); })();
+
+    /* --- trail on the surface --- */
+    if(this.trail.length>1){
+      g.lineWidth=1.6; const n=this.trail.length;
+      for(let i=1;i<n;i++){
+        const a=this.trail[i-1], b=this.trail[i];
+        const pa=this.proj(a[0],a[1],this.zSurf(hyp(a[0],a[1])));
+        const pb=this.proj(b[0],b[1],this.zSurf(hyp(b[0],b[1])));
+        g.strokeStyle='rgba(95,208,255,'+(0.06+0.42*i/n).toFixed(3)+')';
+        g.beginPath(); g.moveTo(pa[0],pa[1]); g.lineTo(pb[0],pb[1]); g.stroke();
+      }
+    }
+
+    /* --- total-energy plane: the waterline of the well --- */
+    const bound=E<0;
+    const rCeil=bound?Math.min(-MU_E/E,rmax*1.5):rmax*1.5;
+    const zE=this.zOf(E);
+    g.beginPath();
+    for(let j=0;j<=90;j++){ const th=j/90*Math.PI*2;
+      const p=this.proj(rCeil*Math.cos(th),rCeil*Math.sin(th),zE); j?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]); }
+    g.closePath();
+    g.fillStyle=bound?'rgba(95,208,255,.075)':'rgba(87,224,141,.075)';
+    g.fill();
+    g.strokeStyle=bound?'rgba(95,208,255,.75)':'rgba(87,224,141,.8)';
+    g.lineWidth=1.6; g.stroke();
+
+    /* --- kinetic-energy column: surface up to the plane --- */
+    const zS=this.zSurf(r);
+    const pTop=this.proj(S.x,S.y,zE), pBot=this.proj(S.x,S.y,zS);
+    g.strokeStyle='rgba(255,180,87,.85)'; g.lineWidth=3.2;
+    g.shadowColor='rgba(255,180,87,.65)'; g.shadowBlur=11;
+    g.beginPath(); g.moveTo(pBot[0],pBot[1]); g.lineTo(pTop[0],pTop[1]); g.stroke();
+    g.shadowBlur=0;
+
+    /* --- the craft --- */
+    g.beginPath(); g.arc(pBot[0],pBot[1],5,0,7); g.fillStyle='#ffd9a0'; g.fill();
+    g.strokeStyle='rgba(255,180,87,.9)'; g.lineWidth=1.4;
+    g.beginPath(); g.arc(pBot[0],pBot[1],9,0,7); g.stroke();
+    if(this.thrust){ g.fillStyle='rgba(255,180,87,.9)';
+      g.beginPath(); g.arc(pBot[0],pBot[1],13+Math.sin(performance.now()/60)*2,0,7); g.globalAlpha=.35; g.fill(); g.globalAlpha=1; }
+
+    /* --- scene labels --- */
+    g.font='10.5px '+MONOF; g.textAlign='left';
+    const back=Math.PI/2-this.cam.yaw;                    // world angle that projects farthest back
+    const lp=this.proj(rCeil*Math.cos(back),rCeil*Math.sin(back),zE);
+    g.fillStyle=bound?'rgba(95,208,255,.95)':'rgba(87,224,141,.95)';
+    g.fillText((bound?'TOTAL ENERGY  ':'TOTAL ENERGY ≥ 0 · ESCAPE  ')+E.toFixed(2)+' MJ/kg',lp[0]+8,lp[1]-6);
+    if(bound){ g.fillStyle='rgba(95,208,255,.55)';
+      g.fillText('ceiling r = −μ/E = '+fmtKm(rCeil),lp[0]+8,lp[1]+8); }
+    const mid=[(pTop[0]+pBot[0])/2,(pTop[1]+pBot[1])/2];
+    g.fillStyle='rgba(255,180,87,.95)';
+    g.fillText('KINETIC  '+(o.v*o.v/2).toFixed(2),mid[0]+11,mid[1]+3);
+    g.fillStyle='rgba(126,162,216,.9)';
+    g.fillText('POTENTIAL  '+(-MU_E/r).toFixed(2),pBot[0]+11,pBot[1]+17);
+    const rimp=this.proj(rmax*Math.cos(back),rmax*Math.sin(back),0);
+    g.fillStyle='rgba(120,140,170,.6)';
+    g.fillText('PE = 0 at infinity — the top of the well',rimp[0]+8,rimp[1]-4);
+
+    /* --- effective-potential cross-section --- */
+    if(this.showGraph&&W>900) this.drawGraph(o);
+
+    /* --- transient message --- */
+    if(this.msg){
+      const age=(performance.now()-this.msgWall)/1000;
+      if(age<7){ g.globalAlpha=clamp(Math.min(age*3,(7-age)*1.2),0,1);
+        g.textAlign='center'; g.font='12px '+MONOF;
+        const tw=g.measureText(this.msg).width;
+        g.fillStyle='rgba(13,20,34,.94)';
+        g.fillRect(W/2-tw/2-14,H-150,tw+28,28);
+        g.strokeStyle='rgba(255,180,87,.5)'; g.lineWidth=1;
+        g.strokeRect(W/2-tw/2-14,H-150,tw+28,28);
+        g.fillStyle='#ffb457'; g.fillText(this.msg,W/2,H-131);
+        g.globalAlpha=1; g.textAlign='left';
+      } else this.msg='';
+    }
+  },
+
+  // V(r) = -mu/r + h^2/2r^2 — the honest 2-D picture: E crosses it exactly at periapsis and apoapsis
+  drawGraph(o){
+    const g=this.g, S=this.S;
+    const x0=22, y1=this.H-104, gw=Math.min(330,this.W*0.28), gh=168, y0=y1-gh;
+    const h=S.x*S.vy-S.y*S.vx, E=o.eps;
+    const rMax=(o.ra&&isFinite(o.ra))?o.ra*1.45:o.r*2.2;
+    const rMin=Math.max(R_E*0.55,o.rp*0.35);
+    const V=rr=>-MU_E/rr+h*h/(2*rr*rr);
+    let vmin=1e9; for(let i=0;i<=140;i++){ const rr=rMin+(rMax-rMin)*i/140; vmin=Math.min(vmin,V(rr)); }
+    const eLo=vmin-Math.abs(vmin)*0.35-0.5, eHi=Math.max(0.5,E+Math.abs(E)*0.45);
+    const X=rr=>x0+(rr-rMin)/(rMax-rMin)*gw;
+    const Y=e=>y1-(e-eLo)/(eHi-eLo)*gh;
+    g.fillStyle='rgba(10,16,28,.86)'; g.strokeStyle='#20304a'; g.lineWidth=1;
+    g.fillRect(x0-14,y0-26,gw+30,gh+44); g.strokeRect(x0-14,y0-26,gw+30,gh+44);
+    g.font='9.5px '+MONOF; g.textAlign='left';
+    g.fillStyle='#5fd0ff'; g.fillText('EFFECTIVE POTENTIAL  V(r) = −μ/r + h²/2r²',x0-6,y0-13);
+    // axes
+    g.strokeStyle='rgba(74,91,120,.7)'; g.beginPath();
+    g.moveTo(x0,y0); g.lineTo(x0,y1); g.lineTo(x0+gw,y1); g.stroke();
+    if(Y(0)>y0&&Y(0)<y1){ g.strokeStyle='rgba(74,91,120,.55)'; g.setLineDash([3,3]);
+      g.beginPath(); g.moveTo(x0,Y(0)); g.lineTo(x0+gw,Y(0)); g.stroke(); g.setLineDash([]);
+      g.fillStyle='#4a5b78'; g.fillText('0',x0+gw-8,Y(0)-3); }
+    // raw potential (dashed) then effective potential (solid)
+    g.strokeStyle='rgba(126,162,216,.45)'; g.setLineDash([4,3]); g.beginPath();
+    for(let i=0;i<=140;i++){ const rr=rMin+(rMax-rMin)*i/140, yy=clamp(Y(-MU_E/rr),y0-40,y1);
+      i?g.lineTo(X(rr),yy):g.moveTo(X(rr),yy); } g.stroke(); g.setLineDash([]);
+    g.strokeStyle='#5fd0ff'; g.lineWidth=1.7; g.beginPath();
+    for(let i=0;i<=180;i++){ const rr=rMin+(rMax-rMin)*i/180, yy=clamp(Y(V(rr)),y0-40,y1);
+      i?g.lineTo(X(rr),yy):g.moveTo(X(rr),yy); } g.stroke();
+    // energy line + turning points
+    const yE=Y(E);
+    g.strokeStyle='#ffb457'; g.lineWidth=1.3; g.beginPath();
+    g.moveTo(x0,yE); g.lineTo(x0+gw,yE); g.stroke();
+    g.fillStyle='#ffb457'; g.fillText('E',x0+gw+2,yE+3);
+    [[o.rp,'Pe'],[o.ra,'Ap']].forEach(([rr,lab])=>{
+      if(rr===null||!isFinite(rr)||rr>rMax||rr<rMin) return;
+      g.fillStyle='#ffd76a'; g.beginPath(); g.arc(X(rr),yE,3.2,0,7); g.fill();
+      g.fillText(lab,X(rr)-4,yE-7);
+    });
+    // current radius: the gap from V(r) up to E is radial kinetic energy
+    const rr=o.r;
+    if(rr<=rMax&&rr>=rMin){
+      g.strokeStyle='rgba(255,180,87,.75)'; g.setLineDash([2,2]); g.beginPath();
+      g.moveTo(X(rr),Y(V(rr))); g.lineTo(X(rr),yE); g.stroke(); g.setLineDash([]);
+      g.fillStyle='#ffd9a0'; g.beginPath(); g.arc(X(rr),Y(V(rr)),3.6,0,7); g.fill();
+    }
+    g.fillStyle='#8095b3'; g.fillText('r →',x0+gw-16,y1+13);
+    g.fillStyle='#7ea2d8'; g.fillText('- - −μ/r',x0+2,y1+13);
+  },
+
+  /* ---------- side panel ---------- */
+  updatePanel(){
+    const S=this.S, o=this.el(), E=o.eps, KE=o.v*o.v/2, PE=-MU_E/o.r;
+    const esc=E>=0;
+    const rows=[
+      ['ALT',fmtKm(o.r-R_E)],['SPEED',fmtV(o.v)],
+      ['KINETIC  v²/2',KE.toFixed(2),'ke'],
+      ['POTENTIAL  −μ/r',PE.toFixed(2),'pe'],
+      ['TOTAL  E',(esc?'+':'')+E.toFixed(2),'tot rule'],
+      ['CEILING  −μ/E',esc?'NONE · ESCAPE':fmtKm(-MU_E/E),'rule'],
+      ['APOAPSIS',o.ra!==null?fmtKm(o.ra-R_E):'—'],
+      ['PERIAPSIS',fmtKm(o.rp-R_E)],
+      ['ECCENTRICITY',o.e.toFixed(3)],
+      ['PERIOD',o.T?fmtDur(o.T):'—'],
+      ['1 m/s BUYS',(o.v).toFixed(2)+' kJ/kg','rule'],
+      [esc?'C3  2E':'ESCAPE NEEDS',esc?(2*E).toFixed(2)+' km²/s²':fmtV(Math.sqrt(2*MU_E/o.r)-o.v)],
+    ];
+    $('wTable').innerHTML=rows.map(r=>'<tr class="'+(r[2]||'')+'"><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('');
+    $('wDv').textContent=Math.round(this.dvUsed*1000).toLocaleString('en-US')+' m/s';
+    // energy ladder: 0 at top, the well floor at the bottom
+    const f=e=>clamp((e-this.PHI0)/(0-this.PHI0),0,1)*100;
+    const fE=f(E), fP=f(PE);
+    $('wLadFill').style.bottom=fP+'%'; $('wLadFill').style.height=Math.max(0,fE-fP)+'%';
+    $('wLadE').style.bottom='calc('+fE+'% - 1px)';
+    $('wLadPE').style.bottom=fP+'%';
+    $('wLadE').style.background=esc?'#57e08d':'#5fd0ff';
+    $('wLadE').style.boxShadow='0 0 7px '+(esc?'#57e08d':'#5fd0ff');
+  },
+
+  /* ---------- setup ---------- */
+  setThrustBtns(){ $('wPro').classList.toggle('on',this.thrust>0); $('wRetro').classList.toggle('on',this.thrust<0); },
+  syncSpeed(){ $('wSpeedVal').textContent=this.SPEEDS[this.speedIdx].toLocaleString('en-US')+'×'; },
+  resize(){
+    if(!this.cv) return;
+    this.DPR=Math.min(window.devicePixelRatio||1,2);
+    this.W=window.innerWidth; this.H=window.innerHeight;
+    this.cv.width=this.W*this.DPR; this.cv.height=this.H*this.DPR;
+  },
+  build(){
+    this.cv=$('wellCv'); this.g=this.cv.getContext('2d');
+    window.addEventListener('resize',()=>this.resize());
+    const setThr=v=>{ if(this.auto) return; this.thrust=v; this.setThrustBtns(); AUD.init(); };
+    bindHold($('wPro'),()=>setThr(1),()=>setThr(0));
+    bindHold($('wRetro'),()=>setThr(-1),()=>setThr(0));
+    $('wSlow').onclick=()=>{ AUD.click(); this.speedIdx=Math.max(0,this.speedIdx-1); this.syncSpeed(); };
+    $('wFast').onclick=()=>{ AUD.click(); this.speedIdx=Math.min(this.SPEEDS.length-1,this.speedIdx+1); this.syncSpeed(); };
+    $('wGraph').onclick=()=>{ AUD.click(); this.showGraph=!this.showGraph; $('wGraph').classList.toggle('on',this.showGraph); };
+    $('wSpin').onclick=()=>{ AUD.click(); this.cam.spin=!this.cam.spin; $('wSpin').classList.toggle('on',this.cam.spin); };
+    $('wReset').onclick=()=>{ AUD.click(); this.reset(); };
+    $('wExit').onclick=()=>{ AUD.click(); this.close(); };
+    $('wPrev').onclick=()=>{ AUD.click(); this.setLesson(this.lesson-1); };
+    $('wNext').onclick=()=>{ AUD.click(); this.setLesson(this.lesson+1); };
+    $('wSpin').classList.toggle('on',this.cam.spin);
+    // look around
+    let drag=null;
+    this.cv.addEventListener('pointerdown',e=>{ drag={x:e.clientX,y:e.clientY}; this.cv.classList.add('drag'); });
+    this.cv.addEventListener('pointermove',e=>{ if(!drag) return;
+      this.cam.yaw-=(e.clientX-drag.x)*0.006;
+      this.cam.el=clamp(this.cam.el-(e.clientY-drag.y)*0.005,0.30,1.25);
+      drag={x:e.clientX,y:e.clientY}; });
+    const endDrag=()=>{ drag=null; this.cv.classList.remove('drag'); };
+    window.addEventListener('pointerup',endDrag);
+    this.cv.addEventListener('wheel',e=>{ e.preventDefault();
+      this.cam.zoom=clamp(this.cam.zoom*Math.exp(-e.deltaY*0.0014),0.45,3.5); },{passive:false});
+    // keys (own listener: the game's handler early-returns for non-'run' modes)
+    window.addEventListener('keydown',e=>{
+      if(G.mode!=='well'||e.repeat) return;
+      const k=e.key.toLowerCase();
+      if(k==='escape'){ this.close(); return; }
+      if(k==='w'||k===' '||k==='arrowup'){ e.preventDefault(); setThr(1); }
+      if(k==='s'||k==='arrowdown'){ e.preventDefault(); setThr(-1); }
+      if(k==='.') $('wFast').onclick();
+      if(k===',') $('wSlow').onclick();
+      if(k==='g') $('wGraph').onclick();
+      if(k==='r') $('wReset').onclick();
+      if(k==='n') $('wNext').onclick();
+      if(k==='p') $('wPrev').onclick();
+    });
+    window.addEventListener('keyup',e=>{
+      if(G.mode!=='well') return;
+      const k=e.key.toLowerCase();
+      if(k==='w'||k===' '||k==='arrowup'||k==='s'||k==='arrowdown') setThr(0);
+    });
+  },
+};
+const MONOF='"SF Mono","Cascadia Code",ui-monospace,Menlo,Consolas,monospace';
+$('wellBtn').onclick=()=>{ AUD.init(); AUD.click(); WELL.open(); };
+$('wellBtn2').onclick=()=>{ AUD.init(); AUD.click(); WELL.open(); };
+
+/* ============================== MAIN LOOP ============================== */
+AUD.muted=!!SAVE.data.muted; if(AUD.muted)$('muteBtn').textContent='🔇';
+startDemo();
+let lastHud=0;
+function frame(now){
+  const realDt=Math.min((now-(G.lastFrame||now))/1000,0.1);
+  G.lastFrame=now;
+  if(G.mode==='well'){ WELL.frame(realDt); requestAnimationFrame(frame); return; }
+  if(G.mode==='run'||G.demo&&(G.mode==='title'||G.mode==='levels'||G.mode==='brief')){
+    // manual rotation (real-time)
+    if(G.mode==='run'&&!G.demo){
+      if(INPUT.rotL||INPUT.rotR){
+        setLock(null);
+        const dR=3.2*realDt*((INPUT.fine||INPUT.fineLatch)?0.3:1);
+        G.S.att+=(INPUT.rotL?1:-1)*dR;
+        G.S.flags.rot=(G.S.flags.rot||0)+dR;
+      }
+      step(realDt);
+    } else if(G.demo){ step(realDt); }
+  }
+  // particles
+  for(let i=G.particles.length-1;i>=0;i--){ const p=G.particles[i];
+    p.x+=p.vx*realDt*40; p.y+=p.vy*realDt*40; p.life-=realDt*0.9;
+    if(p.life<=0) G.particles.splice(i,1); }
+  // prediction refresh
+  if(G.mode==='run'&&!G.demo){
+    const every=(INPUT.thrust||G.S.lock)?(G.L.predEvery||200):450;
+    if(now-G.predAt>every){ G.pred=predict(); G.predAt=now; }
+  }
+  render(now);
+  if(now-lastHud>140&&(G.mode==='run'||G.mode==='paused'||G.mode==='over')){ UI.updateHud(); lastHud=now; }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>

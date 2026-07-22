@@ -1,0 +1,9 @@
+.DS_Store
+
+# Editing backups (orbit-academy.html.bak etc.)
+*.bak
+
+# Regenerated from orbit-academy.html by dev/extract-core.py on every test run —
+# tracking it would add a diff to every commit. Rebuild with:
+#   cd dev && python3 extract-core.py
+dev/core.js
