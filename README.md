@@ -1,11 +1,13 @@
 # Orbit Academy
 
-A browser game that teaches orbital mechanics through 12 missions recreating real
+A browser game that teaches orbital mechanics through 13 missions recreating real
 NASA/SpaceX flights (Freedom 7 → Falcon 1 → ISS → Chandra → GEO → Crew Dragon
 rendezvous → splashdown → Artemis I → Apollo 8 → Apollo 13 → Voyager-style
-slingshot → Perseverance's Mars window), plus a four-lesson **Gravity Basics**
-on-ramp (Newton's cannonball, made playable), a Flight School tutorial and a
-free-flight sandbox. All gameplay runs on real Newtonian gravity — the Δv costs,
+slingshot → Perseverance's Mars window → JWST-style L1 station-keeping), plus a
+four-lesson **Gravity Basics** on-ramp (Newton's cannonball, made playable), a
+Flight School tutorial, a free-flight sandbox, two standalone teaching labs
+(**Energy Well** and **Event Horizon**), a live **Kepler equal-areas overlay**,
+and a collectible **Academy Journal** of the scientists behind it all. All gameplay runs on real Newtonian gravity — the Δv costs,
 lead angles, and transfer times match textbook values.
 
 - **Play locally:** open `orbit-academy.html` (single self-contained file, no build step).
@@ -34,6 +36,9 @@ python3 extract-core.py   # regenerates core.js from ../orbit-academy.html
 node test-play.js         # scripted pilots fly all 12 missions      -> ALL PASS
 node test-well.js         # drives the real page loop through the Energy Well Lab -> WELL: ALL PASS
 node test-tutorial.js     # Gravity Basics lessons, physics + full-UI playthrough -> TUTORIAL: ALL PASS
+node test-hole.js         # Event Horizon Lab: ISCO/precession/clocks/escape + UI -> HOLE: ALL PASS
+node test-kepler.js       # Kepler sketch: slice equality, burn-reset, save wiring -> KEPLER: ALL PASS
+node test-journal.js      # Academy Journal: card data, unlock hooks, screen      -> JOURNAL: ALL PASS
 python3 build-field-guide.py && node test-explain.js  # Explain Mode + Field Guide -> EXPLAIN: ALL PASS
 ```
 
@@ -70,8 +75,11 @@ comments (these are also the anchors `extract-core.py` depends on — don't rena
 | `CAMERA & RENDER` | world→screen (y flipped), body sprites, rings/zones/SOI, ship, scale bar |
 | `UI` | toasts, HUD updater (8 Hz), mission panel, level grid, briefing/result/pause modals, tutorial prompt |
 | `INPUT` | keyboard, hold-buttons, wheel/pinch zoom, drag pan |
+| `KEPLER SKETCH` | `KEP` — equal-areas overlay (in CAMERA & RENDER, after `drawScaleBar`) |
+| `ACADEMY JOURNAL` | `JRNL` — collectible scientist cards + unlock hooks (just above UI) |
 | `ENERGY WELL LAB` | `WELL` — standalone 3-D gravity-well teaching mode (see below) |
-| `MAIN LOOP` | rAF frame: rotation (real-time), `step`, particles, prediction refresh cadence, render |
+| `EVENT HORIZON LAB` | `HOLE` — standalone black-hole teaching mode (see below) |
+| `MAIN LOOP` | rAF frame: rotation (real-time), `step`, particles, prediction refresh cadence, render; routes to `WELL.frame`/`HOLE.frame` by `G.mode` |
 
 ### Gravity Basics — the tutorial on-ramp
 
@@ -142,6 +150,62 @@ Engineering notes:
   escape, V_eff turning points = apsides, autopilot GEO, the backwards demo ending up slower,
   and the prediction UI wiring). To add lessons, push to `WELL.LESSONS` and update the
   index-specific assertions in test-well.js.
+
+### Event Horizon Lab
+
+The black-hole sibling of the Well Lab (`● EVENT HORIZON LAB` on the title/level
+screens; `G.mode==='hole'` routes the main loop to `HOLE.frame()`). Gravity is the
+**Paczyński–Wiita potential** Φ = −μ/(r−r_s) — the standard pedagogical stand-in for
+the Schwarzschild metric — integrated by the lab's own RK4 (`HOLE.rk4h`/`hdt`; the
+game's `PHYSICS` section is untouched). PW is used *because* it reproduces the real GR
+signatures Newtonian gravity cannot:
+
+- **ISCO at exactly 3 r_s** — stable circles outside, death spirals inside (tested);
+- **plunge** and **apsidal precession** (the rosette — ~100°/orbit near the hole in the
+  configured lesson, a few °/orbit far away, both asserted against theory's scaling);
+- clock rates use the exact static Schwarzschild factor √(1−r_s/r) (display + tested).
+
+The hole is **Sagittarius A\*** (μ = 4.15e6 solar, r_s ≈ 12.26M km) so orbits take
+minutes, not milliseconds. The probe has a deliberately impossible 1,500 km/s² engine
+(`HOLE.ACC`) — engineering is not the lesson. Seven lessons, each fronted by the mind
+who earned it (Michell → Schwarzschild → EHT → the disk/ISCO → Einstein → time
+dilation → Oberth/Penrose/Hawking finale), with the same predict-first cards as the
+Well Lab (`#hPredict`, shared CSS via comma-extended selectors). Crossing the horizon
+or escaping past 120 r_s narrates and auto-resets — the lab is unbreakable. The
+on-canvas sim-note states the model's limits (no light bending, no frame dragging).
+
+### Kepler Sketch (equal-areas overlay)
+
+`KEP` — toggle with **K** or the ◔ button (persists as `SAVE.data.kepler`). While
+coasting, it accumulates the area swept about the central body in 1/12-lap slices
+(sampled in `step()`'s substep loop, ~50 points/slice) and draws them as alternating
+translucent fans under the planet, with a caption comparing the last two slices —
+Kepler's second law, produced live by the integrator (test asserts equality within 2%
+on an e≈0.6 ellipse). Burns reset the sketch (the law is about coasting); slices that
+would be under-sampled at extreme warp are discarded, not shown wrong. Has an Explain
+Mode entry and a Field Guide section (`kepler`).
+
+### Academy Journal
+
+`JRNL` — 13 collectible cards (Galileo → Hawking), each unlocked by *doing* the thing
+that mind discovered: mission wins via `JRNL.MISSION_CARDS` in `endLevel`, first
+Kepler-sketch toggle, and lesson milestones in both labs (`WELL.setLesson` index 6 →
+Oberth, last → Noether; `HOLE.setLesson` 1/4/6 → Schwarzschild/Einstein/Hawking).
+Persists in `SAVE.data.journal`; 📖 buttons on title and level select. Locked cards
+show only the deed that earns them. Quotes are attested; keep them that way.
+
+### Mission 13 · Halo Station (L1 station-keeping)
+
+The collinear Lagrange radii (`LAG_L1/L2/L3`, LEVEL DATA section) are solved by
+bisection **in the sim's own frame** (Earth-fixed + moon rail + indirect term), so the
+L1–L5 diamonds drawn for `lPoints:true` levels are true equilibria of the dynamics the
+ship feels — `test-play.js` re-solves L1 independently and requires agreement within
+50 km. The player arrives with a seeded insertion error (1,800 km high, 3 m/s hot);
+parked exactly on the equilibrium, the instability (e-fold ≈ 1.7 days) would take
+weeks to matter, which would make the mission passively winnable — the error IS the
+mission. Objectives: 6 then 24 *continuous* hours inside 2,500 km (`S.flags.holdT`
+resets on excursion). The scripted pilot station-keeps a full day on 68 m/s with a
+dead-band servo. The sandbox moved to `n:14` (free — no save impact).
 
 ## Explain Mode & the Field Guide
 
@@ -325,6 +389,7 @@ for briefing prose. Canvas draws bodies procedurally (gradients, no image assets
 | 10 Apollo 13 | 90 | 150 | 45 |
 | 11 Slingshot | 4 | 120 | 30 |
 | 12 Mars | 2,961 | 4,500 | 3,300 |
+| 13 Halo | 68 | 100 | 30 |
 
 (m/s. The scripted pilots are competent but not optimal; 3★ thresholds sit between
 optimal play and the script's performance.)
@@ -334,6 +399,10 @@ optimal play and the script's performance.)
 - More missions: bi-elliptic transfer (teaches when Hohmann *isn't* cheapest),
   Molniya-style ground-track flavor, asteroid intercept (DART), Starship HLS lunar landing
   (needs a landing/terminal-descent mechanic — currently "surface = crash").
+- A "Falling" Field Guide section mirroring the Gravity Basics arc; a ghost trail in
+  Basics 2 replaying Basics 1's straight drop alongside the curved throw (Galileo's
+  comparison made visible); a "Human Computer" mission (fly the corridor with the
+  prediction line off, Katherine Johnson briefing); Tsiolkovsky rocket-equation lesson.
 - Maneuver-node planner (click prediction line, drag prograde/normal handles) —
   biggest playability upgrade; the prediction infrastructure already supports it.
 - Mobile ergonomics: larger touch targets, two-finger rotate gesture.
