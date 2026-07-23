@@ -64,7 +64,7 @@ const chk = (name, cond, detail) => {
 };
 
 // ---- data integrity ----
-chk('13 minds, all fields present', JRNL.DATA.length === 13 &&
+chk('14 minds, all fields present', JRNL.DATA.length === 14 &&
   JRNL.DATA.every(d => d.k && d.n && d.y && d.init && d.hint && d.note && d.q));
 chk('card keys are unique', new Set(JRNL.DATA.map(d => d.k)).size === JRNL.DATA.length);
 chk('every mission-card mapping points at a real card and level',
@@ -72,7 +72,7 @@ chk('every mission-card mapping points at a real card and level',
     JRNL.DATA.some(d => d.k === k) && LEVELS.some(l => l.n === Number(n))));
 // every card is reachable: mission hooks + the tool/lab hooks wired in code
 const hooked = new Set([...Object.values(JRNL.MISSION_CARDS),
-  'kepler', 'oberth', 'noether', 'schwarzschild', 'einstein', 'hawking']);
+  'kepler', 'oberth', 'noether', 'schwarzschild', 'einstein', 'hawking', 'kondratyuk']);
 chk('every card has an unlock path', JRNL.DATA.every(d => hooked.has(d.k)),
   JRNL.DATA.filter(d => !hooked.has(d.k)).map(d => d.k).join(',') || 'all reachable');
 
@@ -108,7 +108,7 @@ JRNL.open('title');
 chk('journal screen opens', G.mode === 'journal');
 chk('grid renders unlocked and locked cards', els.jGrid._html.includes('Isaac Newton') &&
   els.jGrid._html.includes('locked') && els.jGrid._html.includes('not yet met'));
-chk('count reads 7 / 13', els.jCount.textContent.startsWith('7 / 13'), els.jCount.textContent);
+chk('count reads 7 / 14', els.jCount.textContent.startsWith('7 / 14'), els.jCount.textContent);
 JRNL.close();
 chk('back returns to title', G.mode === 'title');
 

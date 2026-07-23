@@ -232,6 +232,18 @@
   #wRetro.on,#hRetro.on{background:#3a2a14;border-color:var(--amber);color:var(--amber)}
   #wellBtn{margin-top:14px}
   #kepBtn.on{background:#14283a;border-color:var(--cyan);color:var(--cyan)}
+  /* maneuver node pod */
+  #nodePod{left:14px;bottom:148px;width:196px;background:var(--panel);border:1px solid rgba(255,215,106,.5);
+    border-radius:9px;padding:9px 11px;pointer-events:auto;backdrop-filter:blur(6px)}
+  #nodePod .ntitle{font-size:9.5px;letter-spacing:.14em;color:var(--gold);margin-bottom:5px}
+  #nodePod table{width:100%;border-collapse:collapse;font-size:10.5px}
+  #nodePod td{padding:1px 0;font-variant-numeric:tabular-nums}
+  #nodePod td:first-child{color:var(--dim);font-size:9px;letter-spacing:.05em}
+  #nodePod td:last-child{text-align:right}
+  #nodePod tr.hot td:last-child{color:var(--amber);font-weight:700}
+  #nodePod .nrow{display:flex;gap:6px;margin-top:7px}
+  #nodePod .kbtn{flex:1;padding:5px 4px 3px;font-size:10px}
+  #nodeAlignBtn.on{background:#3a2f14;border-color:var(--gold);color:var(--gold)}
   /* academy journal */
   #jGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:10px;margin-top:14px;
     max-height:min(62vh,560px);overflow-y:auto;padding-right:4px}
@@ -300,6 +312,15 @@
 
 <div class="hud" id="toasts"></div>
 <div class="hud" id="tutPrompt"></div>
+
+<div class="hud" id="nodePod" data-explain="node" style="display:none">
+  <div class="ntitle">⦿ MANEUVER NODE</div>
+  <table id="nodeTable"></table>
+  <div class="nrow">
+    <button class="kbtn" id="nodeAlignBtn">ALIGN<small>J</small></button>
+    <button class="kbtn" id="nodeClearBtn">✕<small>CLEAR</small></button>
+  </div>
+</div>
 
 <div class="hud" id="bottomBar" style="display:none">
   <div class="pod" id="dvPod" data-explain="dv">
@@ -410,7 +431,8 @@
       ROTATE A/D or ←/→ · THRUST W/↑/SPACE (hold SHIFT = 10%)<br>
       Q prograde lock · E retrograde lock · ,/. time warp · X warp 1×<br>
       F cycle camera focus · scroll = zoom · drag = pan · R restart<br>
-      K Kepler equal-areas sketch · ? explain mode
+      K Kepler equal-areas sketch · ? explain mode<br>
+      click the cyan path = plan a burn (drag to size it) · J align to node
     </p>
     <div class="foot" style="justify-content:center">
       <button class="ghostbtn" id="psLevelsBtn">MISSIONS</button>
@@ -609,6 +631,8 @@ const EXPLAIN = {
                tip:'Points the ship along its velocity, so a burn speeds you up and raises the far side of the orbit.' },
   retrograde:{ term:'Retrograde lock',   anchor:'prograde-retrograde',
                tip:'Points the ship against its velocity, so a burn slows you down and lowers the far side of the orbit.' },
+  node:      { term:'Maneuver node',     anchor:'maneuver-node',
+               tip:'A planned burn. Click the cyan path to place it, drag to size it — the amber line is the orbit the plan buys. ALIGN (J) points your nose along the remaining push.' },
   kepler:    { term:'Kepler sketch',     anchor:'kepler',
                tip:'Shades the area your ship sweeps out, slice by slice. Kepler’s second law: while you coast, every slice is equal — watch them fatten near the planet and stretch thin far away.' },
   warp:      { term:'Time warp',         anchor:'time-warp',
@@ -1220,7 +1244,7 @@ function startLevel(L){
   G.warpIdx=0; G.over=null; G.particles.length=0; G.pred=null; G.predAt=-1e9;
   G.cam.zoom=L.zoom0; G.cam.focus=L.focus0||'ship'; G.cam.panX=0; G.cam.panY=0;
   G.demo=false;
-  KEP.reset();
+  KEP.reset(); NODE.clear();
   UI.buildMission(); UI.showHud(true);
   G.mode='run';
 }
@@ -1250,6 +1274,12 @@ function step(realDt){
     while(warpVal()>THRUST_WARP_MAX&&G.warpIdx>0)G.warpIdx--;
     warp=warpVal(); UI.toast('Time warp limited to '+warp+'× while burning','warn'); UI.syncWarp();
   }
+  // ease warp down on approach to a maneuver node so it can't be overshot
+  if(G.node&&!G.demo&&S.t<G.node.t){
+    const cap=Math.max(2,(G.node.t-S.t)/6);
+    if(warp>cap){ while(warpVal()>cap&&G.warpIdx>0)G.warpIdx--;
+      warp=warpVal(); UI.toast('Warp easing for the maneuver node','warn'); UI.syncWarp(); }
+  }
   let remain=warp*Math.min(realDt,0.06);
   let steps=0;
   const fine=INPUT.fine||INPUT.fineLatch;
@@ -1257,8 +1287,12 @@ function step(realDt){
   while(remain>1e-9&&steps<3500&&!G.over){
     // attitude control (locks track inside substeps; manual rotation applied per frame outside)
     if(S.lock){
-      const va=Math.atan2(S.vy,S.vx);
-      S.att=S.lock==='pro'?va:va+Math.PI;
+      if(S.lock==='node'){
+        if(G.node){ const rm=NODE.rem(); if(hyp(rm[0],rm[1])>1e-6) S.att=Math.atan2(rm[1],rm[0]); }
+      } else {
+        const va=Math.atan2(S.vy,S.vx);
+        S.att=S.lock==='pro'?va:va+Math.PI;
+      }
     }
     let dt=Math.min(adaptDt(L,S.x,S.y,S.t),remain);
     let tv=null;
@@ -1267,6 +1301,7 @@ function step(realDt){
       tv=thrustVec(S,L,eff);
       const used=Math.min(eff*dt,S.dvLeft);
       S.dvLeft-=used; S.dvUsed+=used;
+      if(G.node){ G.node.burned[0]+=tv[0]*dt; G.node.burned[1]+=tv[1]*dt; NODE.checkDone(); }
       if(S.dvLeft<=0&&!S.dvWarned){ S.dvWarned=true; UI.toast('Propellant depleted — coasting on physics alone','warn'); }
     }
     const ns=rk4(L,[S.x,S.y,S.vx,S.vy],S.t,dt,tv);
@@ -1347,7 +1382,7 @@ function predict(){
   const L=G.L,S=G.S;
   if(!L||!S||G.demo) return null;
   if(L.noPred) return null;              // "human computer" missions: fly on arithmetic, not pictures
-  const P={pts:[],aps:[],ca:{},entry:null};
+  const P={pts:[],aps:[],ca:{},entry:null,ts:[],vs:[]};
   let s=[S.x,S.y,S.vx,S.vy], t=S.t;
   const dom=dominant(L,S);
   const caTrack={};
@@ -1360,7 +1395,7 @@ function predict(){
   while(t<tEnd&&steps<1600){
     const dt=clamp(adaptDt(L,s[0],s[1],t,C),0.05,90000);
     s=rk4(L,s,t,dt,null); t+=dt; steps++;
-    P.pts.push(s[0],s[1]);
+    P.pts.push(s[0],s[1]); P.ts.push(t); P.vs.push(s[2],s[3]);
     const rC=hyp(s[0],s[1]);
     if(rC<R_E+(L.predFloor!==undefined?L.predFloor:40)&&L.central===EARTH_CENTRAL){ if(L.entryAlt&&!P.entry) P.entry=[s[0],s[1]]; break; }
     if(L.entryAlt&&!P.entry){
@@ -1388,6 +1423,77 @@ function predict(){
   P.ca=caTrack;
   return P;
 }
+
+/* ============================== MANEUVER NODE ==============================
+   Click the prediction line to plan a burn; drag to size it (screen drag maps to
+   prograde/radial Δv in the node's local frame). The amber path shows the orbit
+   the plan buys. ALIGN (J) points the nose along the REMAINING Δv vector; burning
+   subtracts delivered impulse until the node completes itself. One node at a time. */
+const NODE={
+  place(i){
+    const P=G.pred; if(!P||!P.ts||i<0||i>=P.ts.length) return;
+    const keep=G.node?{dvP:G.node.dvP,dvR:G.node.dvR}:{dvP:0,dvR:0};
+    G.node={t:P.ts[i], x:P.pts[i*2],y:P.pts[i*2+1], vx:P.vs[i*2],vy:P.vs[i*2+1],
+      dvP:keep.dvP, dvR:keep.dvR, burned:[0,0]};
+    this.refresh();
+  },
+  clear(){ G.node=null; G.nodePred=null;
+    if(G.S&&G.S.lock==='node') setLock(null); },
+  refresh(){ G.predAt=-1e9; },
+  frame(){ // orthonormal local frame at the node: prograde, radial-out
+    const n=G.node, v=hyp(n.vx,n.vy)||1e-9;
+    const px=n.vx/v, py=n.vy/v;
+    let rx=-py, ry=px;
+    if(rx*n.x+ry*n.y<0){ rx=-rx; ry=-ry; }
+    return [px,py,rx,ry];
+  },
+  vec(){ const n=G.node, f=this.frame();
+    return [n.dvP*f[0]+n.dvR*f[2], n.dvP*f[1]+n.dvR*f[3]]; },
+  rem(){ const n=G.node; if(!n) return [0,0];
+    const v=this.vec(); return [v[0]-n.burned[0], v[1]-n.burned[1]]; },
+  adjust(dP,dR){ if(!G.node) return; G.node.dvP+=dP; G.node.dvR+=dR; this.refresh(); },
+  anchor(P){ // re-attach the node to the freshly computed prediction (same time)
+    const n=G.node; if(!n||!P||!P.ts||!P.ts.length) return;
+    if(G.S&&n.t<=G.S.t) return;            // node time reached — freeze for execution
+    let i=P.ts.length-1;
+    if(n.t<P.ts[i]){ let lo=0,hi=i;
+      while(hi-lo>1){ const m=(lo+hi)>>1; P.ts[m]<n.t?lo=m:hi=m; } i=lo; }
+    n.x=P.pts[i*2]; n.y=P.pts[i*2+1]; n.vx=P.vs[i*2]; n.vy=P.vs[i*2+1];
+  },
+  checkDone(){ const n=G.node; if(!n) return;
+    const v=this.vec(); if(hyp(v[0],v[1])<0.002) return;   // nothing meaningful planned
+    const r=this.rem();
+    if(hyp(r[0],r[1])<0.0005){
+      UI.toast('✓ Maneuver executed — node complete','good');
+      AUD.blip(1040,0.18,'triangle',0.07);
+      JRNL.unlock('kondratyuk');
+      this.clear();
+    } },
+  path(){ // post-burn trajectory + first Ap/Pe pair (impulsive burn at the node)
+    const n=G.node,L=G.L; if(!n||!L) return null;
+    const dv=this.vec();
+    let s=[n.x,n.y,n.vx+dv[0],n.vy+dv[1]], t=n.t;
+    const pts=[],aps=[]; let prevR=null,prevDr=0,apsF=0,steps=0;
+    const C=(L.predC||0.03), tEnd=n.t+L.predHorizon;
+    const dom=dominant(L,G.S);
+    while(t<tEnd&&steps<1500){
+      const dt=clamp(adaptDt(L,s[0],s[1],t,C),0.05,90000);
+      s=rk4(L,s,t,dt,null); t+=dt; steps++;
+      pts.push(s[0],s[1]);
+      const rC=hyp(s[0],s[1]);
+      if(rC<R_E+(L.predFloor!==undefined?L.predFloor:40)&&L.central===EARTH_CENTRAL) break;
+      if(rC>L.maxR*1.15) break;
+      let rr; if(dom){ const [bx,by]=railPos(dom,t); rr=hyp(s[0]-bx,s[1]-by); } else rr=rC;
+      if(prevR!==null){ const dr=rr-prevR;
+        if(prevDr<0&&dr>=0&&apsF<2){ aps.push({x:s[0],y:s[1],type:'Pe',alt:rr-(dom?dom.R:L.central.R)}); apsF++; }
+        if(prevDr>0&&dr<=0&&apsF<2){ aps.push({x:s[0],y:s[1],type:'Ap',alt:rr-(dom?dom.R:L.central.R)}); apsF++; }
+        prevDr=dr;
+      }
+      prevR=rr;
+    }
+    return {pts,aps};
+  },
+};
 
 /* ============================== SHIPS ============================== */
 /* Procedurally drawn per-mission spacecraft, keyed by LEVELS[].ship.
@@ -1863,6 +1969,40 @@ function render(now){
       ctx.fillStyle='#ff9457'; ctx.fillText('ENTRY',sx+8,sy+3);
     }
   }
+  // maneuver node: planned path (amber dash), its apsides, the marker + drag handles
+  if(G.node&&!G.demo&&!G.over){
+    const n=G.node;
+    if(G.nodePred&&G.nodePred.pts.length>3){
+      const NP=G.nodePred;
+      ctx.strokeStyle='rgba(255,215,106,0.6)'; ctx.lineWidth=1.4; ctx.setLineDash([6,5]);
+      ctx.beginPath();
+      for(let i=0;i<NP.pts.length;i+=2){ const [sx,sy]=w2s(NP.pts[i],NP.pts[i+1]);
+        i===0?ctx.moveTo(sx,sy):ctx.lineTo(sx,sy); }
+      ctx.stroke(); ctx.setLineDash([]);
+      ctx.font='10px monospace';
+      for(const ap of NP.aps){
+        const [sx,sy]=w2s(ap.x,ap.y);
+        ctx.fillStyle='rgba(255,215,106,0.95)';
+        ctx.beginPath(); ctx.arc(sx,sy,3,0,Math.PI*2); ctx.fill();
+        ctx.fillText('PLAN '+ap.type+' '+fmtKm(ap.alt),sx+6,sy-4);
+      }
+    }
+    const [sx,sy]=w2s(n.x,n.y);
+    ctx.strokeStyle='#ffd76a'; ctx.lineWidth=1.6;
+    ctx.beginPath(); ctx.arc(sx,sy,7,0,Math.PI*2); ctx.stroke();
+    ctx.fillStyle='#ffd76a'; ctx.beginPath(); ctx.arc(sx,sy,2.2,0,Math.PI*2); ctx.fill();
+    // drag-axis hints: prograde chevron (cyan) and radial-out tick (amber)
+    const f=NODE.frame(), pv=[f[0],-f[1]], rv=[f[2],-f[3]];
+    ctx.strokeStyle='rgba(95,208,255,0.9)';
+    ctx.beginPath(); ctx.moveTo(sx+pv[0]*13-pv[1]*4,sy+pv[1]*13+pv[0]*4);
+    ctx.lineTo(sx+pv[0]*19,sy+pv[1]*19);
+    ctx.lineTo(sx+pv[0]*13+pv[1]*4,sy+pv[1]*13-pv[0]*4); ctx.stroke();
+    ctx.strokeStyle='rgba(255,180,87,0.9)';
+    ctx.beginPath(); ctx.moveTo(sx+rv[0]*12,sy+rv[1]*12); ctx.lineTo(sx+rv[0]*19,sy+rv[1]*19); ctx.stroke();
+    const dvm=hyp(...NODE.vec())*1000;
+    ctx.fillStyle='rgba(255,215,106,0.95)'; ctx.font='10px monospace';
+    ctx.fillText('NODE Δv '+Math.round(dvm).toLocaleString('en-US')+' m/s',sx+10,sy+16);
+  }
   // ship (hidden once destroyed)
   if(!(G.over&&G.over.boom)) drawShip(now);
   // particles
@@ -2128,6 +2268,9 @@ const JRNL={
    {k:'hawking',n:'Stephen Hawking',y:'1942–2018',init:'SH',hint:'Reach the final Event Horizon lesson',
     note:'Showed black holes glow, shrink, and finally vanish. Nothing in physics is forever — which means everything is still up for discovery.',
     q:'“Remember to look up at the stars and not down at your feet.”'},
+   {k:'kondratyuk',n:'Yuri Kondratyuk',y:'1897–1942',init:'YK',hint:'Plan a maneuver node and execute it',
+    note:'A self-taught Ukrainian engineer who worked out lunar-orbit rendezvous in 1919 — the plan-the-burn-then-fly-it method behind every node you place. Fifty years later, Apollo flew his route to the Moon.',
+    q:'“To whoever will read this in order to build.” — dedication of his 1919 spaceflight manuscript'},
   ],
   MISSION_CARDS:{'-3':'galileo','-2':'newton',2:'tsiolkovsky',5:'hohmann',7:'johnson',8:'euler',13:'lagrange'},
   from:'title',
@@ -2168,7 +2311,7 @@ const UI={
   showHud(on){ $('missionPanel').style.display=on?'block':'none';
     $('telemetry').style.display=on?'block':'none';
     $('bottomBar').style.display=on?'flex':'none';
-    if(!on) $('tutPrompt').style.display='none'; },
+    if(!on){ $('tutPrompt').style.display='none'; $('nodePod').style.display='none'; } },
   buildMission(){
     const L=G.L;
     // engine-less lessons (dv:0): a dead THRUST button and empty Δv gauge would only confuse
@@ -2209,6 +2352,22 @@ const UI={
     $('dvFill').style.background=frac<0.15?'var(--bad)':'';
     $('dvNum').textContent=Math.round(S.dvLeft*1000).toLocaleString('en-US')+' m/s';
     $('met').textContent=fmtMET(S.t);
+    const np=$('nodePod');
+    if(G.node&&!G.demo&&!G.over){
+      np.style.display='block';
+      const rem=NODE.rem(), remM=hyp(rem[0],rem[1])*1000;
+      const tta=G.node.t-S.t;
+      const dur=remM/((L.accel*1000)||1);          // full-thrust burn seconds
+      const startIn=tta-dur/2;
+      const rows=[
+        ['Δv REMAINING',Math.round(remM).toLocaleString('en-US')+' m/s',''],
+        ['PRO / RAD',Math.round(G.node.dvP*1000)+' / '+Math.round(G.node.dvR*1000),''],
+        ['NODE IN',tta>0?fmtDur(tta):'PASSED',''],
+        ['START BURN',startIn>0?'T− '+fmtDur(startIn):'NOW — BURN',startIn>0?'':'hot'],
+      ];
+      $('nodeTable').innerHTML=rows.map(r=>'<tr class="'+r[2]+'"><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('');
+      $('nodeAlignBtn').classList.toggle('on',S.lock==='node');
+    } else np.style.display='none';
     const tp=$('tutPrompt');
     if(L.tut&&!G.over){
       const i=G.objDone.findIndex(d=>!d);
@@ -2401,6 +2560,7 @@ window.addEventListener('keydown',e=>{
   if(k==='x'){ G.warpIdx=0; UI.syncWarp(); }
   if(k==='f') $('focusBtn').onclick();
   if(k==='k') KEP.toggle();
+  if(k==='j'&&G.node) setLock(G.S.lock==='node'?null:'node');
   if(k==='r') startLevel(G.L);
 });
 window.addEventListener('keyup',e=>{
@@ -2415,12 +2575,33 @@ cv.addEventListener('wheel',e=>{ e.preventDefault();
   const f=Math.exp(-e.deltaY*0.0016);
   G.cam.zoom=clamp(G.cam.zoom*f,1.5e-6,1.2);
 },{passive:false});
-let dragging=null;
-cv.addEventListener('pointerdown',e=>{ dragging={x:e.clientX,y:e.clientY}; });
-cv.addEventListener('pointermove',e=>{ if(!dragging) return;
+let dragging=null, nodeDrag=null;
+cv.addEventListener('pointerdown',e=>{
+  if(G.mode==='run'&&!G.demo&&G.pred&&G.pred.ts&&G.pred.ts.length){
+    if(G.node){ const [nx,ny]=w2s(G.node.x,G.node.y);
+      if(hyp(e.clientX-nx,e.clientY-ny)<16){ nodeDrag={x:e.clientX,y:e.clientY}; return; } }
+    const P=G.pred; let best=1e9,bi=-1;
+    for(let i=0;i<P.ts.length;i++){ const [sx,sy]=w2s(P.pts[i*2],P.pts[i*2+1]);
+      const d=hyp(e.clientX-sx,e.clientY-sy); if(d<best){ best=d; bi=i; } }
+    if(best<14&&bi>=1){ AUD.init(); AUD.click(); NODE.place(bi);
+      nodeDrag={x:e.clientX,y:e.clientY}; return; }
+  }
+  dragging={x:e.clientX,y:e.clientY};
+});
+cv.addEventListener('pointermove',e=>{
+  if(nodeDrag){
+    if(!G.node){ nodeDrag=null; return; }
+    const dx=e.clientX-nodeDrag.x, dy=e.clientY-nodeDrag.y;
+    nodeDrag={x:e.clientX,y:e.clientY};
+    const f=NODE.frame(), sp=[f[0],-f[1]], sr=[f[2],-f[3]];   // world dir -> screen dir (y flip)
+    const gain=INPUT.fine?0.0001:Math.max(0.001,hyp(G.node.dvP,G.node.dvR)*0.012);
+    NODE.adjust((dx*sp[0]+dy*sp[1])*gain,(dx*sr[0]+dy*sr[1])*gain);
+    return;
+  }
+  if(!dragging) return;
   G.cam.panX+=e.clientX-dragging.x; G.cam.panY+=e.clientY-dragging.y;
   dragging={x:e.clientX,y:e.clientY}; });
-window.addEventListener('pointerup',()=>dragging=null);
+window.addEventListener('pointerup',()=>{ dragging=null; nodeDrag=null; });
 // pinch zoom
 let pinch=null;
 cv.addEventListener('touchstart',e=>{ if(e.touches.length===2){
@@ -3516,6 +3697,8 @@ const HOLE={
 HOLE.RS=2*HOLE.MU/(HOLE.C*HOLE.C);
 KEP.on=!!SAVE.data.kepler; $('kepBtn').classList.toggle('on',KEP.on);
 $('kepBtn').onclick=()=>{ AUD.click(); KEP.toggle(); };
+$('nodeAlignBtn').onclick=()=>{ AUD.click(); if(G.node) setLock(G.S.lock==='node'?null:'node'); };
+$('nodeClearBtn').onclick=()=>{ AUD.click(); NODE.clear(); };
 $('journalBtn').onclick=()=>{ AUD.init(); AUD.click(); JRNL.open('title'); };
 $('journalBtn2').onclick=()=>{ AUD.click(); JRNL.open('levels'); };
 $('jBackBtn').onclick=()=>{ AUD.click(); JRNL.close(); };
@@ -3550,7 +3733,8 @@ function frame(now){
   // prediction refresh
   if(G.mode==='run'&&!G.demo){
     const every=(INPUT.thrust||G.S.lock)?(G.L.predEvery||200):450;
-    if(now-G.predAt>every){ G.pred=predict(); G.predAt=now; }
+    if(now-G.predAt>every){ G.pred=predict(); NODE.anchor(G.pred);
+      G.nodePred=(G.node&&G.node.t>G.S.t)?NODE.path():null; G.predAt=now; }
   }
   render(now);
   if(now-lastHud>140&&(G.mode==='run'||G.mode==='paused'||G.mode==='over')){ UI.updateHud(); lastHud=now; }

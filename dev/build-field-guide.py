@@ -206,6 +206,24 @@ SECTIONS = [
    "coast out to the new, higher far side — is real, and it is the punchline of the "
    "<a href=\"#oberth\">energy</a> story and of every <a href=\"#rendezvous\">rendezvous</a>.",
  ]},
+{"id":"maneuver-node", "title":"Maneuver nodes: plan the burn, then fly it",
+ "body":[
+   "Real missions never wing it. Every burn is planned in advance — a place on the current "
+   "orbit, a direction, and an amount of <a href=\"#delta-v\">&Delta;v</a> — then the "
+   "spacecraft coasts to the spot, points the right way, and delivers exactly that push. "
+   "The maneuver node is that plan, made visible: click anywhere on the cyan prediction "
+   "line to place one, then drag it to size the burn. The amber dashed line shows the orbit "
+   "your plan buys, with its own high and low points, <em>before you spend a gram of fuel</em>.",
+   "Dragging along your direction of travel sets the <a href=\"#prograde-retrograde\">"
+   "prograde/retrograde</a> part; dragging across it adds a radial part (useful for fine "
+   "corrections, expensive for big changes — notice how little it bends the orbit per m/s). "
+   "ALIGN (J) locks your nose along the planned push, and the pod counts down to the burn.",
+   "One honest wrinkle the node teaches: a real engine is not instantaneous. The pod's "
+   "START BURN line fires at T&minus;half your burn time, so the push straddles the node — "
+   "the same trick every real mission uses. And because a burn is worth most where you move "
+   "fastest, where you place the node matters as much as how hard you drag it: that is the "
+   "<a href=\"#oberth\">Oberth effect</a>, waiting to pay you for planning well.",
+ ]},
 {"id":"oberth", "title":"The Oberth effect",
  "body":[
    "A burn buys more orbital <a href=\"#energy\">energy</a> when you are moving fast — which "

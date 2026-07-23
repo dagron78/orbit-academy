@@ -40,6 +40,7 @@ node test-tutorial.js     # Gravity Basics lessons, physics + full-UI playthroug
 node test-hole.js         # Event Horizon Lab: ISCO/precession/clocks/escape + UI -> HOLE: ALL PASS
 node test-kepler.js       # Kepler sketch: slice equality, burn-reset, save wiring -> KEPLER: ALL PASS
 node test-journal.js      # Academy Journal: card data, unlock hooks, screen      -> JOURNAL: ALL PASS
+node test-node.js         # Maneuver nodes: plan vs vis-viva, execute, warp-ease  -> NODE: ALL PASS
 python3 build-field-guide.py && node test-explain.js  # Explain Mode + Field Guide -> EXPLAIN: ALL PASS
 ```
 
@@ -71,7 +72,8 @@ comments (these are also the anchors `extract-core.py` depends on — don't rena
 | `LEVEL DATA` | `LEVELS` array — every mission is pure config (schema below) |
 | `GAME STATE` | canvas setup, `G` (game), `INPUT`, `startLevel`, `startDemo` (title-screen attract sim) |
 | `SIM STEP` | `step()` substep loop, thrust/Δv accounting, `checkEvents()` objectives/fails, `endLevel` |
-| `PREDICTION` | `predict()` — trajectory line, Ap/Pe markers, closest-approach (CA) markers, entry ✕ |
+| `PREDICTION` | `predict()` — trajectory line (+ per-step `ts`/`vs` states), Ap/Pe markers, CA markers, entry ✕ |
+| `MANEUVER NODE` | `NODE` — click-the-line burn planner (see below) |
 | `SHIPS` | `SHIPS` sprite table — one procedurally drawn spacecraft per mission, keyed by `LEVELS[].ship` |
 | `CAMERA & RENDER` | world→screen (y flipped), body sprites, rings/zones/SOI, ship, scale bar |
 | `UI` | toasts, HUD updater (8 Hz), mission panel, level grid, briefing/result/pause modals, tutorial prompt |
@@ -207,6 +209,32 @@ weeks to matter, which would make the mission passively winnable — the error I
 mission. Objectives: 6 then 24 *continuous* hours inside 2,500 km (`S.flags.holdT`
 resets on excursion). The scripted pilot station-keeps a full day on 68 m/s with a
 dead-band servo. The sandbox moved to `n:15` (free — no save impact).
+
+### Maneuver nodes
+
+`NODE` (MANEUVER NODE section, after `predict()`): click the cyan prediction line to
+place a node (one at a time); drag to size the burn — screen drag maps onto the node's
+orthonormal local frame (prograde `v̂`, radial-out ⊥, sign-corrected), with an
+accelerating gain (`max(1, |dv|·1.2%) m/s per px`; SHIFT = 0.1 m/s/px). The amber
+dashed path + `PLAN Ap/Pe` markers come from `NODE.path()` (impulsive Δv at the node,
+same integrator, apsides only). Key mechanics:
+
+- `predict()` now records per-step states (`P.ts`, `P.vs`); `NODE.place(i)` snapshots
+  one, and `NODE.anchor(P)` re-attaches the node **by time** on every prediction
+  refresh, so it tracks the evolving orbit until `node.t` passes (then freezes for
+  execution).
+- Execution: ALIGN (**J** / pod button) is a third lock mode `'node'` — attitude follows
+  the **remaining** Δv vector (`vec() − burned`), burning subtracts delivered impulse
+  (`tv·dt` in `step()`), and the node auto-completes (toast + clear) when < 0.5 m/s
+  remains. The pod's START BURN line counts down to `T − burnDuration/2` — finite
+  burns straddle the node, like real missions.
+- Approaching a pending node, warp auto-eases (`cap = max(2, tta/6)` in `step()`), so
+  the node can't be overshot at 250,000×.
+- `test-node.js` closes the loop headlessly: planned Ap matches vis-viva within 10 km,
+  the flown orbit matches the plan within 12 km after a real finite burn, warp-ease
+  engages, completion unlocks the Kondratyuk journal card, restart clears the node.
+- Explain entry + Field Guide section `maneuver-node`; 14th journal card
+  (Yuri Kondratyuk, 1919 lunar-orbit-rendezvous manuscript).
 
 ### Mission 14 · The Human Computer (no prediction line)
 
@@ -417,8 +445,8 @@ optimal play and the script's performance.)
 - More missions: bi-elliptic transfer (teaches when Hohmann *isn't* cheapest),
   Molniya-style ground-track flavor, asteroid intercept (DART), Starship HLS lunar landing
   (needs a landing/terminal-descent mechanic — currently "surface = crash").
-- Maneuver-node planner (click prediction line, drag prograde/normal handles) —
-  biggest playability upgrade; the prediction infrastructure already supports it.
+- Multiple simultaneous maneuver nodes (the planner currently holds one — enough for
+  every mission, but chained TLI+capture planning would want two).
 - Mobile ergonomics: larger touch targets, two-finger rotate gesture.
 - Level-select flourish: per-mission drawn patches instead of emoji.
 - Optional "physics inspector" overlay: live vis-viva / energy readouts for classroom use.
