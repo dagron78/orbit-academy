@@ -36,6 +36,25 @@ registry_anchors = set(anchor_terms)
 # ---- the prose. Sections are ordered pedagogically, not alphabetically. Every physics
 #      claim matches the game's own model (see README · Physics model & conventions). ----
 SECTIONS = [
+{"id":"falling", "title":"Falling (how orbits begin)",
+ "body":[
+   "Everything in this academy grows from one plain fact: things fall. Let go of anything "
+   "near a planet and it gains speed downward, second after second, without limit or mercy. "
+   "Height becomes speed; that trade never stops and is never suspended — not for rockets, "
+   "not for astronauts, not for the Moon.",
+   "Thrown sideways, you still fall — the sideways travel and the fall are two separate "
+   "stories happening at once (Galileo's insight, and Lesson 2's dropped-ball race). Thrown "
+   "sideways <em>fast enough</em>, something wonderful happens: the ground curves away "
+   "beneath you as quickly as you drop toward it. You fall forever, and forever miss. That is "
+   "the whole secret: <b>an orbit is not floating — it is falling with enough sideways "
+   "speed</b> (Newton's cannonball, Lesson 3).",
+   "Everything else in this guide is refinement: how fast is fast enough "
+   "(<a href=\"#velocity\">orbital speed</a>), what shape the endless fall traces "
+   "(<a href=\"#apsides\">apoapsis &amp; periapsis</a>, <a href=\"#eccentricity\">"
+   "eccentricity</a>), and what it costs to change it (<a href=\"#delta-v\">&Delta;v</a>, "
+   "<a href=\"#rocket-equation\">the rocket equation</a>). If you ever get lost in the "
+   "jargon, come back here: it is all still just falling.",
+ ]},
 {"id":"altitude", "title":"Altitude",
  "body":[
    "Altitude is your height above the <em>surface</em> of the body you are orbiting — not "

@@ -417,7 +417,6 @@ optimal play and the script's performance.)
 - More missions: bi-elliptic transfer (teaches when Hohmann *isn't* cheapest),
   Molniya-style ground-track flavor, asteroid intercept (DART), Starship HLS lunar landing
   (needs a landing/terminal-descent mechanic — currently "surface = crash").
-- A "Falling" Field Guide section mirroring the Gravity Basics arc.
 - Maneuver-node planner (click prediction line, drag prograde/normal handles) —
   biggest playability upgrade; the prediction infrastructure already supports it.
 - Mobile ergonomics: larger touch targets, two-finger rotate gesture.
