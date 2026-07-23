@@ -149,43 +149,43 @@
   .wpanel{position:absolute;background:var(--panel);border:1px solid var(--line);border-radius:9px;
     padding:11px 13px;backdrop-filter:blur(6px);z-index:2}
   #wLesson{top:12px;left:12px;width:352px;max-height:calc(100vh - 150px);overflow-y:auto}
-  #wLesson .weyebrow{font-size:9.5px;letter-spacing:.14em;color:var(--amber);
+  #wLesson .weyebrow,#hLesson .weyebrow{font-size:9.5px;letter-spacing:.14em;color:var(--amber);
     display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-  #wLesson .weyebrow .wact{color:var(--amber)}
-  #wLesson .weyebrow .wof{color:var(--faint);letter-spacing:.1em}
-  #wActBar{display:flex;gap:3px;margin:7px 0 2px}
-  #wActBar i{flex:1;height:3px;border-radius:2px;background:#1a2740}
-  #wActBar i.on{background:var(--amber)} #wActBar i.done{background:rgba(255,180,87,.4)}
-  #wLesson h4{font-size:15px;margin:6px 0 8px;letter-spacing:.02em;color:var(--ink);
+  #wLesson .weyebrow .wact,#hLesson .weyebrow .wact{color:var(--amber)}
+  #wLesson .weyebrow .wof,#hLesson .weyebrow .wof{color:var(--faint);letter-spacing:.1em}
+  #wActBar,#hActBar{display:flex;gap:3px;margin:7px 0 2px}
+  #wActBar i,#hActBar i{flex:1;height:3px;border-radius:2px;background:#1a2740}
+  #wActBar i.on,#hActBar i.on{background:var(--amber)} #wActBar i.done,#hActBar i.done{background:rgba(255,180,87,.4)}
+  #wLesson h4,#hLesson h4{font-size:15px;margin:6px 0 8px;letter-spacing:.02em;color:var(--ink);
     font-family:var(--sans);font-weight:650;text-transform:none;line-height:1.25}
-  #wLesson p{font-family:var(--sans);font-size:12.5px;line-height:1.62;color:var(--ink);margin:0}
-  #wLesson .whint{margin-top:9px;border-left:2px solid var(--amber);padding-left:9px;
+  #wLesson p,#hLesson p{font-family:var(--sans);font-size:12.5px;line-height:1.62;color:var(--ink);margin:0}
+  #wLesson .whint,#hLesson .whint{margin-top:9px;border-left:2px solid var(--amber);padding-left:9px;
     color:var(--amber);font-size:11.5px;line-height:1.5}
-  #wLesson b{color:var(--cyan);font-weight:600}
-  #wLesson b.hot{color:var(--amber)}
+  #wLesson b,#hLesson b{color:var(--cyan);font-weight:600}
+  #wLesson b.hot,#hLesson b.hot{color:var(--amber)}
   /* prediction card */
-  #wPredict{margin-top:11px;padding:10px 11px;border:1px solid rgba(255,180,87,.4);border-radius:8px;
+  #wPredict,#hPredict{margin-top:11px;padding:10px 11px;border:1px solid rgba(255,180,87,.4);border-radius:8px;
     background:rgba(255,180,87,.06);display:none}
-  #wPredict.on{display:block}
-  #wPredict .pq{font-family:var(--sans);font-size:12px;line-height:1.5;color:var(--ink);margin:0 0 9px}
-  #wPredict .pq b{color:var(--amber)}
-  #wPredict .plabel{font-size:9px;letter-spacing:.18em;color:var(--amber);margin-bottom:6px}
-  #wChoices{display:flex;flex-direction:column;gap:6px}
-  #wChoices button{text-align:left;background:#101a2c;border:1px solid var(--line);color:var(--ink);
+  #wPredict.on,#hPredict.on{display:block}
+  #wPredict .pq,#hPredict .pq{font-family:var(--sans);font-size:12px;line-height:1.5;color:var(--ink);margin:0 0 9px}
+  #wPredict .pq b,#hPredict .pq b{color:var(--amber)}
+  #wPredict .plabel,#hPredict .plabel{font-size:9px;letter-spacing:.18em;color:var(--amber);margin-bottom:6px}
+  #wChoices,#hChoices{display:flex;flex-direction:column;gap:6px}
+  #wChoices button,#hChoices button{text-align:left;background:#101a2c;border:1px solid var(--line);color:var(--ink);
     border-radius:6px;padding:8px 11px;font-family:var(--sans);font-size:12px;line-height:1.35;transition:.12s}
-  #wChoices button:hover:not(:disabled){border-color:var(--amber)}
-  #wChoices button:disabled{cursor:default}
-  #wChoices button.right{border-color:var(--good);background:rgba(87,224,141,.13);color:var(--good)}
-  #wChoices button.wrong{border-color:var(--bad);background:rgba(255,111,97,.12);color:var(--bad);opacity:.75}
-  #wReveal{display:none;margin-top:9px;font-family:var(--sans);font-size:11.5px;line-height:1.5;color:var(--ink)}
-  #wReveal.on{display:block}
-  #wReveal .verdict{font-weight:700;letter-spacing:.02em}
-  #wReveal.good .verdict{color:var(--good)} #wReveal.bad .verdict{color:var(--amber)}
+  #wChoices button:hover:not(:disabled),#hChoices button:hover:not(:disabled){border-color:var(--amber)}
+  #wChoices button:disabled,#hChoices button:disabled{cursor:default}
+  #wChoices button.right,#hChoices button.right{border-color:var(--good);background:rgba(87,224,141,.13);color:var(--good)}
+  #wChoices button.wrong,#hChoices button.wrong{border-color:var(--bad);background:rgba(255,111,97,.12);color:var(--bad);opacity:.75}
+  #wReveal,#hReveal{display:none;margin-top:9px;font-family:var(--sans);font-size:11.5px;line-height:1.5;color:var(--ink)}
+  #wReveal.on,#hReveal.on{display:block}
+  #wReveal .verdict,#hReveal .verdict{font-weight:700;letter-spacing:.02em}
+  #wReveal.good .verdict,#hReveal.good .verdict{color:var(--good)} #wReveal.bad .verdict,#hReveal.bad .verdict{color:var(--amber)}
   .wnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:13px}
   .wnav span{font-size:9.5px;letter-spacing:.13em;color:var(--dim)}
   .wnav button{background:#101a2c;border:1px solid var(--line);color:var(--ink);border-radius:6px;
     padding:6px 13px;font-size:11px}
-  .wnav button#wNext{background:var(--amber);color:#1a1006;border-color:var(--amber);font-weight:700}
+  .wnav button#wNext,.wnav button#hNext{background:var(--amber);color:#1a1006;border-color:var(--amber);font-weight:700}
   .wnav button:hover:not(:disabled){filter:brightness(1.12);border-color:var(--amber)}
   .wnav button:disabled{opacity:.3;cursor:not-allowed}
 
@@ -215,22 +215,44 @@
   #wTubeKeys b{display:block;font-size:12.5px;font-family:var(--mono);font-variant-numeric:tabular-nums;font-weight:600}
   #wLockNote{font-size:10px;font-family:var(--sans);color:var(--good);margin:-4px 0 9px;min-height:14px;transition:.15s}
   #wLockNote.rising{color:var(--good)} #wLockNote.falling{color:var(--bad)}
-  #wEnergy table{width:100%;border-collapse:collapse;font-size:11px}
-  #wEnergy td{padding:1.5px 0;font-variant-numeric:tabular-nums}
-  #wEnergy td:first-child{color:var(--dim);font-size:9.5px;letter-spacing:.05em}
-  #wEnergy td:last-child{text-align:right}
-  #wEnergy tr.rule td{border-top:1px solid var(--line);padding-top:5px}
+  #wEnergy table,#hSide table{width:100%;border-collapse:collapse;font-size:11px}
+  #wEnergy td,#hSide td{padding:1.5px 0;font-variant-numeric:tabular-nums}
+  #wEnergy td:first-child,#hSide td:first-child{color:var(--dim);font-size:9.5px;letter-spacing:.05em}
+  #wEnergy td:last-child,#hSide td:last-child{text-align:right}
+  #wEnergy tr.rule td,#hSide tr.rule td{border-top:1px solid var(--line);padding-top:5px}
   #wEnergy tr.hi td:last-child{color:var(--amber)}
   #wEnergy .techhead{font-size:8.5px;letter-spacing:.12em;color:var(--faint);padding-top:8px}
 
-  #wBar{position:absolute;bottom:0;left:0;right:0;display:flex;align-items:flex-end;
+  #wBar,#hBar{position:absolute;bottom:0;left:0;right:0;display:flex;align-items:flex-end;
     justify-content:center;gap:10px;padding:10px;flex-wrap:wrap;z-index:2}
-  #wBar .pod{background:var(--panel);border:1px solid var(--line)}
-  #wDv{font-size:12.5px;color:var(--amber);font-variant-numeric:tabular-nums;min-width:74px;text-align:center}
-  #wSpeedVal{min-width:58px;text-align:center;font-size:12.5px;color:var(--cyan);font-variant-numeric:tabular-nums}
-  #wPro.on{background:#3a2a14;border-color:var(--amber);color:var(--amber)}
-  #wRetro.on{background:#3a2a14;border-color:var(--amber);color:var(--amber)}
+  #wBar .pod,#hBar .pod{background:var(--panel);border:1px solid var(--line)}
+  #wDv,#hDv{font-size:12.5px;color:var(--amber);font-variant-numeric:tabular-nums;min-width:74px;text-align:center}
+  #wSpeedVal,#hSpeedVal{min-width:58px;text-align:center;font-size:12.5px;color:var(--cyan);font-variant-numeric:tabular-nums}
+  #wPro.on,#hPro.on{background:#3a2a14;border-color:var(--amber);color:var(--amber)}
+  #wRetro.on,#hRetro.on{background:#3a2a14;border-color:var(--amber);color:var(--amber)}
   #wellBtn{margin-top:14px}
+  /* event horizon lab */
+  #holeScreen{display:block;background:#010207;backdrop-filter:none}
+  #holeScreen.hidden{display:none}
+  #holeCv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  #hLesson{top:12px;left:12px;width:352px;max-height:calc(100vh - 150px);overflow-y:auto}
+  #hSide{top:12px;right:12px;width:252px}
+  #hSide .tsec{font-size:9.5px;letter-spacing:.14em;color:#ff9d5c;margin:0 0 3px}
+  #hSide .tsub{font-size:9.5px;color:var(--dim);margin:0 0 8px;font-family:var(--sans)}
+  #hRbig{font-size:26px;color:#ffb457;font-variant-numeric:tabular-nums;letter-spacing:.02em;margin:2px 0 1px}
+  #hRbig small{font-size:11px;color:var(--dim);letter-spacing:.08em}
+  #hClocks{margin:9px 0 4px;padding:8px 9px;border:1px solid rgba(150,120,255,.35);border-radius:7px;
+    background:rgba(120,90,255,.06);font-size:10.5px;line-height:1.6;font-variant-numeric:tabular-nums}
+  #hClocks .cl{display:flex;justify-content:space-between}
+  #hClocks .you{color:#c9b8ff} #hClocks .far{color:var(--dim)}
+  #hClocks .rate{color:#a88fff;font-weight:600}
+  #hMsg{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);max-width:460px;width:calc(100% - 40px);
+    background:rgba(8,4,14,.92);border:1px solid rgba(255,111,97,.55);border-radius:10px;padding:15px 18px;
+    font-family:var(--sans);font-size:13px;line-height:1.6;color:var(--ink);text-align:center;z-index:4;display:none}
+  #hMsg.on{display:block}
+  #hMsg b{color:var(--bad)}
+  #hMsg.esc{border-color:rgba(87,224,141,.55)} #hMsg.esc b{color:var(--good)}
+  #holeBtn{margin-top:8px}
 
   @media (max-width:760px){
     #telemetry{display:none}
@@ -298,6 +320,7 @@
   <button class="bigbtn" id="startBtn">START TRAINING</button>
   <button class="ghostbtn" id="basicsBtn" style="margin-top:14px">🍎 NEW TO ORBITS? START WITH GRAVITY</button>
   <button class="ghostbtn" id="wellBtn">◍ ENERGY WELL LAB</button>
+  <button class="ghostbtn" id="holeBtn">● EVENT HORIZON LAB</button>
   <div class="cred">every trajectory integrates real gravity · RK4 · μ⊕ = 398,600 km³/s²</div>
 </div>
 
@@ -309,6 +332,7 @@
     <div class="foot"><span class="meta" id="progressNote"></span>
       <span style="display:flex;gap:10px">
         <button class="ghostbtn" id="wellBtn2">◍ ENERGY WELL LAB</button>
+        <button class="ghostbtn" id="holeBtn2">● EVENT HORIZON LAB</button>
         <button class="ghostbtn" id="backTitleBtn">TITLE</button></span></div>
   </div>
 </div>
@@ -423,6 +447,59 @@
       <button class="kbtn" id="wSpin">SPIN<small>DRAG = LOOK</small></button>
       <button class="kbtn" id="wReset">↺<small>R</small></button>
       <button class="kbtn" id="wExit">EXIT<small>ESC</small></button>
+    </div>
+  </div>
+</div>
+
+<div class="screen hidden" id="holeScreen">
+  <canvas id="holeCv"></canvas>
+
+  <div class="wpanel" id="hLesson">
+    <div class="weyebrow"><span class="wact" id="hLessonTag"></span><span class="wof" id="hStep"></span></div>
+    <div id="hActBar"></div>
+    <h4 id="hLessonName"></h4>
+    <p id="hLessonBody"></p>
+    <p class="whint" id="hLessonHint"></p>
+    <div id="hPredict">
+      <div class="plabel">🔮 PREDICT FIRST</div>
+      <p class="pq" id="hPredictQ"></p>
+      <div id="hChoices"></div>
+      <div id="hReveal"><span class="verdict" id="hVerdict"></span> <span id="hRevealTxt"></span></div>
+    </div>
+    <div class="wnav">
+      <button id="hPrev">◀ BACK</button>
+      <button id="hNext">NEXT ▶</button>
+    </div>
+  </div>
+
+  <div class="wpanel" id="hSide">
+    <div class="tsec">PROBE TELEMETRY</div>
+    <div class="tsub">distances in Schwarzschild radii (r<sub>s</sub>)</div>
+    <div id="hRbig">— <small>r / r_s</small></div>
+    <table id="hTable"></table>
+    <div id="hClocks">
+      <div class="cl you"><span>YOUR CLOCK</span><b id="hClockYou">—</b></div>
+      <div class="cl far"><span>FAR-AWAY CLOCK</span><b id="hClockFar">—</b></div>
+      <div class="cl"><span>YOUR TIME RUNS AT</span><b class="rate" id="hClockRate">—</b></div>
+    </div>
+  </div>
+
+  <div id="hMsg"></div>
+
+  <div id="hBar">
+    <div class="pod">
+      <button class="kbtn" id="hRetro">RETRO<small>S</small></button>
+      <button class="kbtn hold" id="hPro">PROGRADE<small>W / SPACE</small></button>
+      <div><div class="lab" style="text-align:center">Δv SPENT</div><div id="hDv">0 km/s</div></div>
+    </div>
+    <div class="pod">
+      <button class="kbtn" id="hSlow">−<small>,</small></button>
+      <div><div class="lab" style="text-align:center">SPEED</div><div id="hSpeedVal">60×</div></div>
+      <button class="kbtn" id="hFast">+<small>.</small></button>
+    </div>
+    <div class="pod">
+      <button class="kbtn" id="hReset">↺<small>R</small></button>
+      <button class="kbtn" id="hExit">EXIT<small>ESC</small></button>
     </div>
   </div>
 </div>
@@ -1870,7 +1947,7 @@ const UI={
       else tp.style.display='none';
     } else tp.style.display='none';
   },
-  showScreen(id){ ['titleScreen','levelScreen','briefScreen','resultScreen','pauseScreen','wellScreen'].forEach(s=>
+  showScreen(id){ ['titleScreen','levelScreen','briefScreen','resultScreen','pauseScreen','wellScreen','holeScreen'].forEach(s=>
     $(s).classList.toggle('hidden',s!==id)); if(!id) return; },
   hideScreens(){ this.showScreen('___'); },
   buildLevels(){
@@ -2771,6 +2848,399 @@ const MONOF='"SF Mono","Cascadia Code",ui-monospace,Menlo,Consolas,monospace';
 $('wellBtn').onclick=()=>{ AUD.init(); AUD.click(); WELL.open(); };
 $('wellBtn2').onclick=()=>{ AUD.init(); AUD.click(); WELL.open(); };
 
+/* ============================== EVENT HORIZON LAB ==============================
+   A standalone black-hole teaching mode. Gravity is the Paczyński–Wiita potential
+   Φ = −μ/(r−r_s): the standard pedagogical stand-in for the Schwarzschild metric.
+   It reproduces the real signatures Newtonian gravity cannot — an innermost stable
+   circular orbit at exactly 3 r_s, plunge inside it, and orbit precession — while
+   staying an honest integrated dynamical system (own RK4, nothing scripted).
+   The hole is Sagittarius A*: μ = 4.15e6 solar, r_s ≈ 12.3 million km.
+   Clock rates use the exact static Schwarzschild factor √(1−r_s/r) as a display.
+   NOT full GR (no light bending, no frame dragging) — the sim-note says so. */
+const HOLE={
+  C:299792.458,
+  MU:4.15e6*1.32712440018e11,
+  RS:0, ACC:1500,                     // "physicist's impossible probe": 1500 km/s² — engineering is not the lesson
+  SPEEDS:[1,10,60,300,1500,8000],
+  cv:null,g:null,W:0,H:0,DPR:1,
+  S:null,trail:[],dvUsed:0,thrust:0,speedIdx:2,lesson:0,
+  running:false,fell:false,escaped:false,msgAt:0,view:0,userZoom:1,
+  pred:null,predAt:-1e9,stars:null,streaks:null,hudAt:0,
+
+  /* ---------- physics ---------- */
+  acc(x,y,tv){ const r=Math.max(hyp(x,y),this.RS*1.0001);
+    const f=-this.MU/((r-this.RS)*(r-this.RS));
+    return [f*x/r+(tv?tv[0]:0), f*y/r+(tv?tv[1]:0)]; },
+  rk4h(s,dt,tv){
+    const d=(v)=>{ const a=this.acc(v[0],v[1],tv); return [v[2],v[3],a[0],a[1]]; };
+    const k1=d(s), s2=s.map((v,i)=>v+k1[i]*dt/2), k2=d(s2),
+          s3=s.map((v,i)=>v+k2[i]*dt/2), k3=d(s3),
+          s4=s.map((v,i)=>v+k3[i]*dt), k4=d(s4);
+    return s.map((v,i)=>v+dt/6*(k1[i]+2*k2[i]+2*k3[i]+k4[i])); },
+  hdt(r){ const f=1-this.RS/r; return clamp(0.02*Math.sqrt(r*r*r/this.MU)*f*f,0.002,400); },
+  vCirc(r){ return Math.sqrt(this.MU*r)/(r-this.RS); },
+  vEsc(r){ return Math.sqrt(2*this.MU/(r-this.RS)); },
+  eOf(S){ const r=hyp(S.x,S.y); return 0.5*(S.vx*S.vx+S.vy*S.vy)-this.MU/(r-this.RS); },
+  circState(r){ return {x:r,y:0,vx:0,vy:this.vCirc(r)}; },
+  orbState(rp,ra,at){                  // PW ellipse-analogue from its two turning radii
+    const L=Math.sqrt(2*this.MU*(1/(rp-this.RS)-1/(ra-this.RS))/(1/(rp*rp)-1/(ra*ra)));
+    if(at==='ap') return {x:-ra,y:0,vx:0,vy:-L/ra};
+    return {x:rp,y:0,vx:0,vy:L/rp}; },
+  // static-observer clock rate; the number every "time runs slow" claim comes from
+  dilate(r){ return Math.sqrt(Math.max(0,1-this.RS/r)); },
+  tideAt(mu,rs,rOverRs){ const r=rOverRs*rs; return 2*mu*0.03/(r*r*r); }, // across a 30 m probe, km/s²
+
+  /* ---------- lessons ---------- */
+  LESSONS:[
+    { tag:'JOHN MICHELL · 1783', name:'The dark star',
+      body:'Long before Einstein, a country parson asked a simple question: escape speed grows as a '+
+        'star gets heavier and smaller — <b class="hot">could it ever beat light?</b> Michell did the '+
+        'arithmetic and answered yes: there could be stars whose light "would return towards them… '+
+        'rendering them invisible."<br><br>You are orbiting one. The telemetry on the right shows the '+
+        '<b>escape speed</b> where you are now. Sink lower and watch it climb toward c — the speed of light.',
+      hint:'Tap RETRO a few times to sink, and watch ESCAPE SPEED climb. (↺ resets you; you cannot break this probe permanently.)',
+      predict:{ q:'As you sink toward the hole, how far can <b>escape speed</b> grow?',
+        choices:[{t:'It tops out at the speed of light — nothing exceeds c'},
+                 {t:'Without limit — at some depth even light is too slow to leave',ok:true},
+                 {t:'It shrinks — most of the mass ends up "above" you'}],
+        good:'Yes. At the horizon the escape speed reaches c — and light itself is trapped. Michell saw it in 1783 with nothing but Newton and courage.',
+        bad:'Watch the ESCAPE SPEED row as you sink: it passes 30%, 50%, 70% of c… at the horizon it reaches c, and light itself can no longer leave.' },
+      setup(){ return HOLE.circState(25*HOLE.RS); } },
+
+    { tag:'KARL SCHWARZSCHILD · 1916', name:'The point of no return',
+      body:'Weeks after Einstein published general relativity, Karl Schwarzschild solved its equations '+
+        'exactly — <b class="hot">while serving on the Russian front</b>. He mailed the solution to '+
+        'Einstein, who was astonished. Schwarzschild died months later; the radius he found carries his name.<br><br>'+
+        'The red ring is that radius, r<sub>s</sub>. It is not a surface — nothing is there. It is a '+
+        '<b>one-way line</b>: outside it, an engine can always claw you back. Inside, every direction '+
+        'points inward. Go and see. This is a simulator; you get to come back from the one trip nothing returns from.',
+      hint:'Burn RETRO and let yourself fall. Watch your clock as you dive — then the reset has you back.',
+      setup(){ return HOLE.circState(10*HOLE.RS); } },
+
+    { tag:'EHT COLLABORATION · 2019', name:'Light’s last orbit',
+      body:'The gold ring at 1.5 r<sub>s</sub> is the <b>photon sphere</b> — the only distance where '+
+        'light itself can circle the hole. A beam fired sideways there orbits forever; in principle you '+
+        'could look straight ahead and see <b class="hot">the back of your own head</b>.<br><br>'+
+        'You have already seen this place. The orange ring in the 2019 Event Horizon Telescope photograph '+
+        'of M87 — the first picture of a black hole — is light from just outside the photon sphere, '+
+        'bent around the shadow. Humanity photographed the thing you are flying past.',
+      hint:'Zoom in (scroll) and sink close to the gold ring — but remember what lives 0.5 r_s below it.',
+      predict:{ q:'Could your probe fly a <b>circular orbit</b> at the photon sphere?',
+        choices:[{t:'Yes — with a strong enough engine, any circle is flyable'},
+                 {t:'No — a circular orbit there means moving at the speed of light',ok:true},
+                 {t:'No — gravity points outward there'}],
+        good:'Right. Circular orbit speed reaches c at the photon sphere — that is exactly why it is light’s last orbit, not yours.',
+        bad:'The circular-orbit speed at 1.5 r_s is the speed of light itself. Only photons qualify — massive probes need not apply.' },
+      setup(){ return HOLE.circState(6*HOLE.RS); } },
+
+    { tag:'THE ACCRETION DISK', name:'The last stable circle',
+      body:'Around a planet, every circular orbit is stable: nudge it and it just becomes a gentle oval. '+
+        'A black hole breaks that rule. Inside <b>3 r<sub>s</sub></b> — the white ring, the '+
+        '<b class="hot">innermost stable circular orbit</b> — there are no stable circles at all. '+
+        'The slightest touch and you spiral in, engine or no engine.<br><br>'+
+        'That is why the glowing disk has an inner edge: gas grinds inward, heats to millions of degrees, '+
+        'and at the ISCO simply <b>falls off the edge</b>. The light of quasars — the brightest steady '+
+        'objects in the universe — is the scream of matter crossing this line.',
+      hint:'You are parked just outside the ISCO. Give the shortest RETRO tap you can manage — then watch the cyan prediction line.',
+      predict:{ q:'You are circling just <b>inside</b> 3 r<sub>s</sub> and get bumped a tiny bit backwards. What happens?',
+        choices:[{t:'The orbit becomes a slightly smaller circle'},
+                 {t:'It becomes a gentle oval, like around Earth'},
+                 {t:'You spiral all the way in — no stable orbit exists there',ok:true}],
+        good:'Exactly — inside the ISCO a nudge does not make an oval, it makes a death spiral. Stability itself has an innermost edge.',
+        bad:'Around Earth you’d get an oval. Here, inside 3 r_s, the pull steepens faster than sideways motion can fight: any nudge becomes a spiral in.' },
+      setup(){ return HOLE.circState(3.4*HOLE.RS); } },
+
+    { tag:'ALBERT EINSTEIN · 1915', name:'The rosette',
+      body:'Kepler promised you closed ellipses: the same oval, forever. Watch your trail here — the oval '+
+        '<b class="hot">itself swings around</b>, drawing rose petals. Near a black hole, orbits refuse to close.<br><br>'+
+        'This is the effect that made Einstein’s reputation. Mercury’s orbit creeps around the Sun by a '+
+        'stray 43 arcseconds per century that Newton could not explain. In November 1915 Einstein computed it '+
+        'from general relativity, got exactly 43 — and wrote that he had <i>palpitations of the heart</i>. '+
+        'Your rosette is Mercury’s whisper, turned up to a shout.',
+      hint:'Let it coast a few laps and watch the petals bloom. Then ↺ and try a wider orbit — the petals nearly close. Distance tames relativity.',
+      predict:{ q:'After one full lap of this stretched orbit, its <b>low point</b> will be…',
+        choices:[{t:'Exactly where it was — ellipses repeat'},
+                 {t:'Swung around to a new direction',ok:true},
+                 {t:'Gone — orbits circularize near a hole'}],
+        good:'Right — the whole ellipse precesses, petal by petal. Newton’s closed orbits were an approximation all along.',
+        bad:'Watch the trail: each lap the low point arrives somewhere new. The ellipse itself is orbiting. Newton blushes; Einstein nods.' },
+      setup(){ return HOLE.orbState(4*HOLE.RS,13*HOLE.RS); } },
+
+    { tag:'GRAVITY BENDS TIME', name:'Time runs slow',
+      body:'The purple panel is now the main event. Two clocks started together: yours, and one far from '+
+        'the hole. Deep in gravity, <b class="hot">yours falls behind</b> — not the mechanism, time itself.<br><br>'+
+        'This is not science fiction bookkeeping. GPS satellites run fast by 45 microseconds a day for '+
+        'exactly this reason, and your phone corrects for it before it can find you. In the film '+
+        '<i>Interstellar</i>, one hour on Miller’s planet cost seven years — that needs a skimming orbit '+
+        'over a huge, fast-spinning hole, but the physics is this physics.',
+      hint:'Sink low and hold there a while, then compare the clocks. YOUR TIME RUNS AT shows the live rate — watch it dive as r → r_s.',
+      predict:{ q:'You hover deep near the hole for what feels like an hour, then climb back out. Your far-away twin has aged…',
+        choices:[{t:'Less than an hour — motion is what slows time'},
+                 {t:'Exactly an hour — time is time'},
+                 {t:'More than an hour — deep in gravity, your clock ran slow',ok:true}],
+        good:'Yes — you return younger than your twin. Gravity does not just bend paths; it bends duration itself.',
+        bad:'Check the clocks after your dive: the far clock raced ahead of yours. Sitting deep in gravity, you genuinely aged less.' },
+      setup(){ return HOLE.circState(4*HOLE.RS); } },
+
+    { tag:'OBERTH · PENROSE · HAWKING', name:'Rob the pit — and leave',
+      body:'Last exercise: <b class="hot">steal from the black hole</b>. You are on a long dive. Wait for '+
+        'the low point, where you are moving fastest — then fire PROGRADE hard. Every second of burn is '+
+        'worth more there than anywhere else in the universe (that is Oberth’s rule from the Energy Well '+
+        'Lab, sharpened to a knife). If your TOTAL energy goes positive, you coast out with speed the '+
+        'hole can never reclaim.<br><br>Roger Penrose showed a spinning hole can be robbed of its very '+
+        'spin; Stephen Hawking showed that, given eons, holes evaporate entirely. Nothing in physics is '+
+        'forever — not even this.',
+      hint:'Coast to the bottom of the dive, then hold PROGRADE. Watch ORBIT ENERGY flip to ESCAPING and ride out with your loot.',
+      setup(){ return HOLE.orbState(2.6*HOLE.RS,40*HOLE.RS,'ap'); } },
+  ],
+
+  /* ---------- lifecycle ---------- */
+  open(){ if(!this.cv) this.build();
+    G.mode='hole'; INPUT.thrust=false; AUD.thrust(false);
+    UI.showHud(false); UI.showScreen('holeScreen');
+    this.resize(); this.setLesson(this.lesson); this.running=true; },
+  close(){ this.running=false; this.thrust=0; G.mode='title'; UI.showScreen('titleScreen'); if(!G.demo) startDemo(); },
+  reset(){ const L=this.LESSONS[this.lesson];
+    this.S={...L.setup(),t:0,tau:0};
+    this.trail.length=0; this.dvUsed=0; this.thrust=0; this.fell=false; this.escaped=false;
+    this.pred=null; this.predAt=-1e9; this.userZoom=1;
+    this.view=Math.max(hyp(this.S.x,this.S.y)*2.6,8*this.RS);
+    $('hMsg').className=''; this.setThrustBtns(); },
+  setLesson(i){
+    this.lesson=clamp(i,0,this.LESSONS.length-1);
+    const L=this.LESSONS[this.lesson],N=this.LESSONS.length;
+    $('hLessonTag').textContent=L.tag;
+    $('hStep').textContent='LESSON '+(this.lesson+1)+' OF '+N;
+    $('hLessonName').textContent=L.name;
+    $('hLessonBody').innerHTML=L.body;
+    $('hLessonHint').innerHTML='<b>TRY IT — </b>'+L.hint;
+    $('hActBar').innerHTML=this.LESSONS.map((l,k)=>
+      '<i class="'+(k===this.lesson?'on':k<this.lesson?'done':'')+'"></i>').join('');
+    $('hPrev').disabled=this.lesson===0;
+    $('hNext').textContent=this.lesson===N-1?'FINISH ✓':'NEXT ▶';
+    this.buildPredict(L); this.reset(); },
+  buildPredict(L){
+    const box=$('hPredict');
+    if(!L.predict){ box.classList.remove('on'); return; }
+    box.classList.add('on');
+    $('hPredictQ').innerHTML=L.predict.q;
+    const rv=$('hReveal'); rv.className=''; rv.classList.remove('on');
+    const wrap=$('hChoices'); wrap.innerHTML='';
+    L.predict.choices.forEach(c=>{
+      const b=document.createElement('button'); b.innerHTML=c.t;
+      b.onclick=()=>{ AUD.click();
+        for(const k of wrap.children){ k.disabled=true; }
+        b.classList.add(c.ok?'right':'wrong');
+        rv.classList.add('on',c.ok?'good':'bad');
+        $('hVerdict').textContent=c.ok?'CALLED IT.':'BETTER:';
+        $('hRevealTxt').innerHTML=c.ok?L.predict.good:L.predict.bad; };
+      wrap.appendChild(b); }); },
+
+  /* ---------- per-frame ---------- */
+  frame(realDt){
+    if(!this.running) return;
+    const S=this.S;
+    const nowMs=performance.now();
+    if(this.fell||this.escaped){
+      if(nowMs-this.msgAt>3000) this.reset();
+      this.render(); return;
+    }
+    let remain=this.SPEEDS[this.speedIdx]*Math.min(realDt,0.08), steps=0;
+    while(remain>1e-6&&steps<6000){
+      const r=hyp(S.x,S.y);
+      let dt=Math.min(this.hdt(r),remain);
+      let tv=null;
+      if(this.thrust){
+        dt=Math.min(dt,0.25);
+        const v=hyp(S.vx,S.vy)||1e-9, sg=this.thrust;
+        tv=[sg*this.ACC*S.vx/v, sg*this.ACC*S.vy/v];
+        this.dvUsed+=this.ACC*dt;
+      }
+      const ns=this.rk4h([S.x,S.y,S.vx,S.vy],dt,tv);
+      S.x=ns[0];S.y=ns[1];S.vx=ns[2];S.vy=ns[3];
+      S.t+=dt; S.tau+=this.dilate(hyp(S.x,S.y))*dt;
+      remain-=dt; steps++;
+      const r2=hyp(S.x,S.y);
+      this.trail.push(S.x,S.y);
+      if(this.trail.length>7000) this.trail.splice(0,3000);
+      if(r2<this.RS*1.02){ this.fall(); break; }
+      if(r2>120*this.RS&&this.eOf(S)>0){ this.escape(); break; }
+    }
+    if(nowMs-this.predAt>(this.thrust?120:400)){ this.pred=this.predict(); this.predAt=nowMs; }
+    if(nowMs-this.hudAt>120){ this.hud(); this.hudAt=nowMs; }
+    this.render();
+  },
+  fall(){ this.fell=true; this.msgAt=performance.now(); this.thrust=0; this.setThrustBtns();
+    $('hMsg').className='on';
+    $('hMsg').innerHTML='<b>Beyond the horizon.</b> Inside r<sub>s</sub> there is no "outward" left to point an '+
+      'engine at — every path, at any thrust, leads inward. Nothing you saw or signalled from inside will ever '+
+      'reach the outside. Resetting the probe…'; },
+  escape(){ this.escaped=true; this.msgAt=performance.now(); this.thrust=0; this.setThrustBtns();
+    const v=hyp(this.S.vx,this.S.vy);
+    $('hMsg').className='on esc';
+    $('hMsg').innerHTML='<b>You broke free.</b> Total energy positive — the hole can never call you back. '+
+      'You leave carrying '+Math.round(v).toLocaleString('en-US')+' km/s ('+(v/this.C*100).toFixed(1)+'% of light speed), '+
+      'much of it stolen from the deepest part of the dive. Resetting…'; },
+  predict(){
+    const s=[this.S.x,this.S.y,this.S.vx,this.S.vy], pts=[];
+    let r=hyp(s[0],s[1]);
+    for(let i=0;i<1500;i++){
+      const ns=this.rk4h(s,this.hdt(r)*2,null);
+      s[0]=ns[0];s[1]=ns[1];s[2]=ns[2];s[3]=ns[3];
+      r=hyp(s[0],s[1]);
+      pts.push(s[0],s[1]);
+      if(r<this.RS*1.01||r>200*this.RS) break;
+    }
+    return pts; },
+  hud(){
+    const S=this.S, r=hyp(S.x,S.y), v=hyp(S.vx,S.vy), E=this.eOf(S);
+    $('hRbig').innerHTML=(r/this.RS).toFixed(2)+' <small>× r_s</small>';
+    const tHere=this.tideAt(this.MU,this.RS,r/this.RS)/9.81e-3;
+    const tStar=this.tideAt(10*1.32712440018e11,10*2*1.32712440018e11/(this.C*this.C),r/this.RS)/9.81e-3;
+    const rows=[
+      ['RADIUS',fmtKm(r)],
+      ['SPEED',Math.round(v).toLocaleString('en-US')+' km/s'],
+      ['— AS % OF c',(v/this.C*100).toFixed(1)+'%'],
+      ['ESCAPE SPEED',(this.vEsc(r)/this.C*100).toFixed(1)+'% of c'],
+      ['ORBIT ENERGY',E<0?'BOUND':'ESCAPING','rule'],
+      ['TIDE ACROSS PROBE',tHere<0.01?'~0 g — gentle giant':tHere.toFixed(2)+' g','rule'],
+      ['SAME SPOT, 10 M☉ HOLE',tStar>1e6?(tStar/1e6).toFixed(0)+' MILLION g':Math.round(tStar).toLocaleString('en-US')+' g'],
+    ];
+    $('hTable').innerHTML=rows.map(q=>'<tr class="'+(q[2]||'')+'"><td>'+q[0]+'</td><td>'+q[1]+'</td></tr>').join('');
+    $('hClockYou').textContent=fmtDur(S.tau);
+    $('hClockFar').textContent=fmtDur(S.t);
+    $('hClockRate').textContent=(this.dilate(r)*100).toFixed(1)+'%';
+    $('hDv').textContent=Math.round(this.dvUsed).toLocaleString('en-US')+' km/s'; },
+
+  /* ---------- render ---------- */
+  render(){
+    const g=this.g; if(!g) return;
+    const S=this.S, W=this.W, H=this.H;
+    g.setTransform(this.DPR,0,0,this.DPR,0,0);
+    g.fillStyle='#010207'; g.fillRect(0,0,W,H);
+    // starfield
+    if(!this.stars){ this.stars=[]; let sd=7;
+      const rnd=()=>{ sd=(sd*16807)%2147483647; return sd/2147483647; };
+      for(let i=0;i<240;i++) this.stars.push([rnd(),rnd(),0.25+rnd()*0.75]); }
+    for(const st of this.stars){ g.globalAlpha=st[2]*0.55;
+      g.fillStyle='#cfe0f5'; g.fillRect(st[0]*W,st[1]*H,1.1,1.1); }
+    g.globalAlpha=1;
+    // camera: keep the probe in view
+    const r=hyp(S.x,S.y);
+    const want=Math.max(8*this.RS,r*1.25)*this.userZoom;
+    this.view+=(want-this.view)*0.06;
+    const sc=Math.min(W,H)/(2*this.view);
+    const cx=W/2, cy=H/2;
+    const px=x=>cx+x*sc, py=y=>cy-y*sc;
+    const RSp=this.RS*sc;
+    // accretion disk: hot annulus, ISCO inner edge, slow keplerian shimmer
+    const din=3*RSp, dout=6.4*RSp;
+    if(dout>4){
+      const dg=g.createRadialGradient(cx,cy,din,cx,cy,dout);
+      dg.addColorStop(0,'rgba(255,236,200,0.50)'); dg.addColorStop(0.18,'rgba(255,185,110,0.34)');
+      dg.addColorStop(0.55,'rgba(255,120,60,0.16)'); dg.addColorStop(1,'rgba(255,90,40,0)');
+      g.fillStyle=dg; g.beginPath(); g.arc(cx,cy,dout,0,Math.PI*2); g.arc(cx,cy,din,0,Math.PI*2,true); g.fill();
+      if(!this.streaks){ this.streaks=[]; let sd=13;
+        const rnd=()=>{ sd=(sd*16807)%2147483647; return sd/2147483647; };
+        for(let i=0;i<30;i++) this.streaks.push([3.05+rnd()*3.1, rnd()*Math.PI*2, 0.25+rnd()*0.8, 0.10+rnd()*0.22]); }
+      g.save(); g.globalCompositeOperation='lighter';
+      for(const q of this.streaks){
+        const rr=q[0]*this.RS, w=Math.sqrt(this.MU/(rr*rr*rr))*0.35;
+        const a=q[1]+S.t*w;
+        g.strokeStyle='rgba(255,200,140,'+q[3]+')'; g.lineWidth=Math.max(1,RSp*0.05);
+        g.beginPath(); g.arc(cx,cy,rr*sc,a,a+q[2]); g.stroke(); }
+      g.restore();
+    }
+    // marker rings
+    const ring=(mult,style,dash,label)=>{
+      g.strokeStyle=style; g.lineWidth=1; g.setLineDash(dash);
+      g.beginPath(); g.arc(cx,cy,mult*RSp,0,Math.PI*2); g.stroke(); g.setLineDash([]);
+      if(label&&mult*RSp>34){ g.fillStyle=style; g.font='9px monospace';
+        g.fillText(label,cx+4,cy-mult*RSp-5); } };
+    ring(3,'rgba(235,245,255,0.5)',[5,5],'ISCO — LAST STABLE CIRCLE');
+    ring(1.5,'rgba(255,215,106,0.8)',[],'PHOTON SPHERE');
+    // the hole: photon-ring glow, then true black, then the horizon line
+    const hg=g.createRadialGradient(cx,cy,RSp*0.9,cx,cy,RSp*1.9);
+    hg.addColorStop(0,'rgba(255,220,150,0.25)'); hg.addColorStop(0.4,'rgba(255,180,90,0.07)'); hg.addColorStop(1,'rgba(0,0,0,0)');
+    g.fillStyle=hg; g.beginPath(); g.arc(cx,cy,RSp*1.9,0,Math.PI*2); g.fill();
+    g.fillStyle='#000'; g.beginPath(); g.arc(cx,cy,RSp,0,Math.PI*2); g.fill();
+    ring(1,'rgba(255,90,80,0.75)',[2,4],'EVENT HORIZON  r_s');
+    // prediction
+    if(this.pred&&this.pred.length>3){
+      g.strokeStyle='rgba(95,208,255,0.4)'; g.lineWidth=1;
+      g.beginPath(); g.moveTo(px(this.pred[0]),py(this.pred[1]));
+      for(let i=2;i<this.pred.length;i+=2) g.lineTo(px(this.pred[i]),py(this.pred[i+1]));
+      g.stroke(); }
+    // trail: the rosette
+    if(this.trail.length>3){
+      g.strokeStyle='rgba(120,210,255,0.55)'; g.lineWidth=1.2;
+      g.beginPath(); g.moveTo(px(this.trail[0]),py(this.trail[1]));
+      for(let i=2;i<this.trail.length;i+=2) g.lineTo(px(this.trail[i]),py(this.trail[i+1]));
+      g.stroke(); }
+    // probe
+    if(!this.fell){
+      const a=Math.atan2(-(this.thrust<0?-S.vy:S.vy),(this.thrust<0?-S.vx:S.vx));
+      g.save(); g.translate(px(S.x),py(S.y)); g.rotate(a);
+      if(this.thrust){ g.fillStyle='rgba(255,170,80,0.9)';
+        const fl=6+Math.random()*6;
+        g.beginPath(); g.moveTo(-6,-2.5); g.lineTo(-6-fl,0); g.lineTo(-6,2.5); g.closePath(); g.fill(); }
+      g.fillStyle='#e8f0fc'; g.strokeStyle='#8fa8cc'; g.lineWidth=1;
+      g.beginPath(); g.moveTo(8,0); g.lineTo(-6,-4.5); g.lineTo(-3.5,0); g.lineTo(-6,4.5); g.closePath();
+      g.fill(); g.stroke(); g.restore();
+    }
+    // scale note
+    g.fillStyle='rgba(128,149,179,0.8)'; g.font='10px monospace';
+    g.fillText('SGR A*  ·  μ = 4.15 MILLION SUNS  ·  r_s = '+fmtKm(this.RS),14,H-64);
+    g.fillStyle='rgba(128,149,179,0.55)';
+    g.fillText('PACZYŃSKI–WIITA MODEL — REAL ISCO, PLUNGE & PRECESSION · NOT FULL GR (NO LIGHT BENDING)',14,H-50);
+  },
+
+  /* ---------- setup ---------- */
+  setThrustBtns(){ $('hPro').classList.toggle('on',this.thrust>0); $('hRetro').classList.toggle('on',this.thrust<0); },
+  syncSpeed(){ $('hSpeedVal').textContent=this.SPEEDS[this.speedIdx].toLocaleString('en-US')+'×'; },
+  resize(){ if(!this.cv) return;
+    this.DPR=Math.min(window.devicePixelRatio||1,2);
+    this.W=window.innerWidth; this.H=window.innerHeight;
+    this.cv.width=this.W*this.DPR; this.cv.height=this.H*this.DPR; },
+  build(){
+    this.RS=2*this.MU/(this.C*this.C);
+    this.cv=$('holeCv'); this.g=this.cv.getContext('2d');
+    window.addEventListener('resize',()=>this.resize());
+    const setThr=v=>{ if(this.fell||this.escaped) return; this.thrust=v; this.setThrustBtns(); AUD.init(); };
+    bindHold($('hPro'),()=>setThr(1),()=>setThr(0));
+    bindHold($('hRetro'),()=>setThr(-1),()=>setThr(0));
+    $('hSlow').onclick=()=>{ AUD.click(); this.speedIdx=Math.max(0,this.speedIdx-1); this.syncSpeed(); };
+    $('hFast').onclick=()=>{ AUD.click(); this.speedIdx=Math.min(this.SPEEDS.length-1,this.speedIdx+1); this.syncSpeed(); };
+    $('hReset').onclick=()=>{ AUD.click(); this.reset(); };
+    $('hExit').onclick=()=>{ AUD.click(); this.close(); };
+    $('hPrev').onclick=()=>{ AUD.click(); this.setLesson(this.lesson-1); };
+    $('hNext').onclick=()=>{ AUD.click(); this.setLesson(this.lesson+1); };
+    this.cv.addEventListener('wheel',e=>{ e.preventDefault();
+      this.userZoom=clamp(this.userZoom*Math.exp(e.deltaY*0.0014),0.15,6); },{passive:false});
+    window.addEventListener('keydown',e=>{
+      if(G.mode!=='hole'||e.repeat) return;
+      const k=e.key.toLowerCase();
+      if(k==='escape'){ this.close(); return; }
+      if(k==='w'||k===' '||k==='arrowup'){ e.preventDefault(); setThr(1); }
+      if(k==='s'||k==='arrowdown'){ e.preventDefault(); setThr(-1); }
+      if(k==='.') $('hFast').onclick();
+      if(k===',') $('hSlow').onclick();
+      if(k==='r') $('hReset').onclick();
+      if(k==='n') $('hNext').onclick();
+      if(k==='p') $('hPrev').onclick();
+    });
+    window.addEventListener('keyup',e=>{
+      if(G.mode!=='hole') return;
+      const k=e.key.toLowerCase();
+      if(k==='w'||k===' '||k==='arrowup'||k==='s'||k==='arrowdown') setThr(0);
+    });
+    this.syncSpeed();
+  },
+};
+HOLE.RS=2*HOLE.MU/(HOLE.C*HOLE.C);
+$('holeBtn').onclick=()=>{ AUD.init(); AUD.click(); HOLE.open(); };
+$('holeBtn2').onclick=()=>{ AUD.init(); AUD.click(); HOLE.open(); };
+
 /* ============================== MAIN LOOP ============================== */
 AUD.muted=!!SAVE.data.muted; if(AUD.muted)$('muteBtn').textContent='🔇';
 startDemo();
@@ -2779,6 +3249,7 @@ function frame(now){
   const realDt=Math.min((now-(G.lastFrame||now))/1000,0.1);
   G.lastFrame=now;
   if(G.mode==='well'){ WELL.frame(realDt); requestAnimationFrame(frame); return; }
+  if(G.mode==='hole'){ HOLE.frame(realDt); requestAnimationFrame(frame); return; }
   if(G.mode==='run'||G.demo&&(G.mode==='title'||G.mode==='levels'||G.mode==='brief')){
     // manual rotation (real-time)
     if(G.mode==='run'&&!G.demo){
