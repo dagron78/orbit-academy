@@ -72,6 +72,23 @@
   #warpVal{min-width:64px;text-align:center;font-size:13px;color:var(--cyan);font-variant-numeric:tabular-nums}
   #met{font-size:11.5px;color:var(--dim);font-variant-numeric:tabular-nums;min-width:96px;text-align:center}
 
+  /* ---------- explain mode (affordance + tooltip; only live under body.explain) ---------- */
+  body.explain [data-explain]{pointer-events:auto;cursor:help;
+    text-decoration:underline dotted rgba(95,208,255,.6);text-underline-offset:3px}
+  body.explain .kbtn[data-explain],body.explain #dvPod[data-explain],
+  body.explain [data-explain].warpx{text-decoration:none;box-shadow:0 0 0 1px rgba(95,208,255,.32) inset}
+  #explainBtn[aria-pressed="true"],#explainBtn.on{background:#22314e;border-color:var(--cyan);color:var(--cyan)}
+  #explainTip{position:fixed;left:0;top:0;z-index:30;max-width:264px;pointer-events:none;opacity:0;
+    background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:9px 11px;
+    box-shadow:0 6px 24px rgba(0,0,0,.5);backdrop-filter:blur(6px);
+    font-family:var(--sans);font-size:12.5px;line-height:1.5;color:var(--ink);transition:opacity .12s}
+  #explainTip.on{opacity:1;pointer-events:auto}
+  #explainTip .etTerm{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--cyan);margin-bottom:4px}
+  #explainTip a{display:inline-block;margin-top:7px;font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;
+    color:var(--amber);text-decoration:none;border-bottom:1px solid rgba(255,180,87,.42)}
+  #explainTip a:hover{color:var(--gold);border-bottom-color:var(--gold)}
+
   /* ---------- modals & screens ---------- */
   .screen{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;
     background:rgba(3,6,12,.55);backdrop-filter:blur(3px)}
@@ -237,7 +254,7 @@
 </div>
 
 <div class="hud" id="telemetry" style="display:none">
-  <div class="tsec" id="telTitle">ORBIT · EARTH</div>
+  <div class="tsec" id="telTitle" data-explain="soi">ORBIT · EARTH</div>
   <table id="telTable"></table>
 </div>
 
@@ -245,31 +262,34 @@
 <div class="hud" id="tutPrompt"></div>
 
 <div class="hud" id="bottomBar" style="display:none">
-  <div class="pod" id="dvPod">
+  <div class="pod" id="dvPod" data-explain="dv">
     <div class="lab">Δv REMAINING</div>
     <div id="dvBar"><div id="dvFill"></div></div>
     <div id="dvNum">0 m/s</div>
   </div>
   <div class="pod">
     <button class="kbtn" id="rotL">⟲<small>A / ←</small></button>
-    <button class="kbtn" id="proBtn">PRO<small>Q</small></button>
-    <button class="kbtn hold" id="thrustBtn">THRUST<small>W / SPACE</small></button>
-    <button class="kbtn" id="retBtn">RET<small>E</small></button>
+    <button class="kbtn" id="proBtn" data-explain="prograde">PRO<small>Q</small></button>
+    <button class="kbtn hold" id="thrustBtn" data-explain="thrust">THRUST<small>W / SPACE</small></button>
+    <button class="kbtn" id="retBtn" data-explain="retrograde">RET<small>E</small></button>
     <button class="kbtn" id="rotR">⟳<small>D / →</small></button>
-    <button class="kbtn" id="fineBtn">FINE<small>SHIFT</small></button>
+    <button class="kbtn" id="fineBtn" data-explain="fine">FINE<small>SHIFT</small></button>
   </div>
   <div class="pod">
     <button class="kbtn" id="warpDn">−<small>,</small></button>
-    <div><div class="lab" style="text-align:center">WARP</div><div id="warpVal">1×</div></div>
+    <div class="warpx" data-explain="warp"><div class="lab" style="text-align:center">WARP</div><div id="warpVal">1×</div></div>
     <button class="kbtn" id="warpUp">+<small>.</small></button>
     <div id="met">T+ 00:00:00</div>
-    <button class="kbtn" id="focusBtn">⌖<small>F</small></button>
+    <button class="kbtn" id="focusBtn" data-explain="focus">⌖<small>F</small></button>
     <button class="kbtn" id="pauseBtn">⏸<small>ESC</small></button>
     <button class="kbtn" id="muteBtn">🔊</button>
+    <button class="kbtn" id="explainBtn" aria-pressed="false" title="Explain mode (?)">?</button>
     <button class="kbtn" id="restartBtn">↺<small>R</small></button>
     <button class="kbtn" id="menuBtn">☰</button>
   </div>
 </div>
+
+<div id="explainTip" role="tooltip" aria-hidden="true"></div>
 
 <div class="screen" id="titleScreen">
   <div class="sup">REAL GRAVITY · REAL MISSIONS</div>
@@ -457,10 +477,79 @@ const AUD={ctx:null,thr:null,thrGain:null,muted:false,
 };
 
 /* ============================== SAVE ============================== */
-const SAVE={data:{unlocked:1,stars:{},best:{},muted:false},
+const SAVE={data:{unlocked:1,stars:{},best:{},muted:false,explain:false},
   load(){ try{ const s=localStorage.getItem('orbit-academy-v1'); if(s) Object.assign(this.data,JSON.parse(s)); }catch(e){} },
   store(){ try{ localStorage.setItem('orbit-academy-v1',JSON.stringify(this.data)); }catch(e){} }};
 SAVE.load();
+
+/* ============================== EXPLAIN ============================== */
+/* Single source of truth for hover tooltips AND the Field Guide (field-guide.html).
+   `anchor` is the Field Guide section id this term links to; several terms may share one
+   (AP/PE/APOGEE/EARTH PE all → 'apsides'). `row` (where present) is the HUD telemetry
+   label this term explains — UI.updateHud() keys off it, so the tag never drifts from the
+   readout. Pure data, no DOM. build-field-guide.py reads these anchors and verifies every
+   one has a section, so the tip's link target and the doc's ids cannot disagree. */
+const EXPLAIN = {
+  // ---- bottom-bar controls ----
+  thrust:    { term:'Thrust',            anchor:'thrust',
+               tip:'Fires the engine along the way the ship points. Hold SHIFT (FINE) for 10% thrust when you need a gentle trim.' },
+  fine:      { term:'Fine control',      anchor:'thrust',
+               tip:'Drops the engine to 10% power so you can shave off a few m/s without overshooting your target.' },
+  prograde:  { term:'Prograde lock',     anchor:'prograde-retrograde',
+               tip:'Points the ship along its velocity, so a burn speeds you up and raises the far side of the orbit.' },
+  retrograde:{ term:'Retrograde lock',   anchor:'prograde-retrograde',
+               tip:'Points the ship against its velocity, so a burn slows you down and lowers the far side of the orbit.' },
+  warp:      { term:'Time warp',         anchor:'time-warp',
+               tip:'Fast-forwards the clock so long coasts don’t take real hours. It auto-slows near a burn so you keep control.' },
+  focus:     { term:'Camera focus',      anchor:'focus',
+               tip:'Chooses what the view is centred on — your ship, the planet, or a body you’re flying out to meet.' },
+  dv:        { term:'Delta-v (Δv)', anchor:'delta-v',
+               tip:'Your fuel budget, measured as the total change in velocity you can still make. Every burn spends some.' },
+  // ---- core telemetry rows ----
+  soi:       { term:'Sphere of influence', anchor:'soi',
+               tip:'The bubble around a body where its gravity wins. Cross it and this panel re-centres on that body.' },
+  alt:       { term:'Altitude',          anchor:'altitude', row:'ALT',
+               tip:'Your height above the surface of the body you’re orbiting — not your distance from its centre.' },
+  vel:       { term:'Orbital speed',     anchor:'velocity', row:'VEL',
+               tip:'How fast you’re moving relative to the body you orbit. It climbs as you fall closer and eases as you rise.' },
+  ap:        { term:'Apoapsis',          anchor:'apsides', row:'AP',
+               tip:'The high point of your orbit. Raise it by burning prograde at the opposite (low) side.' },
+  pe:        { term:'Periapsis',         anchor:'apsides', row:'PE',
+               tip:'The low point of your orbit. If it dips into the atmosphere, you come down.' },
+  ecc:       { term:'Eccentricity',      anchor:'eccentricity', row:'ECC',
+               tip:'How stretched the orbit is. 0 is a perfect circle; nearing 1 is a long ellipse; 1 or more escapes.' },
+  period:    { term:'Orbital period',    anchor:'period', row:'PERIOD',
+               tip:'How long one full lap takes. A higher orbit means a longer, slower period.' },
+  // ---- per-level HUD rows ----
+  tgtdist:   { term:'Target distance',   anchor:'rendezvous', row:'TGT DIST',
+               tip:'How far you are from the craft you’re meeting. Close it slowly — speed here is what turns a dock into a crash.' },
+  relvel:    { term:'Relative velocity', anchor:'rendezvous', row:'REL VEL',
+               tip:'Your speed as seen from the target. For a safe dock this needs to fall almost to zero.' },
+  phase:     { term:'Phase angle',       anchor:'rendezvous', row:'PHASE',
+               tip:'The angle between you and your target around the planet. Timing a transfer is really about setting this up.' },
+  entrype:   { term:'Entry periapsis',   anchor:'reentry', row:'ENTRY PE',
+               tip:'Where your low point sits against the atmosphere. Too high and you skip off; too low and you burn up.' },
+  moondist:  { term:'Moon distance',     anchor:'soi', row:'MOON DIST',
+               tip:'Straight-line distance to the Moon. Watch it against the Moon’s sphere of influence as you approach.' },
+  earthpe:   { term:'Earth periapsis',   anchor:'apsides', row:'EARTH PE',
+               tip:'Your low point back at Earth. On a free return a small burn nudges this into the safe re-entry band.' },
+  moonlead:  { term:'Moon lead angle',   anchor:'lead-angle', row:'MOON LEAD',
+               tip:'How far ahead of you the Moon sits. You aim for where it will be, not where it is now.' },
+  energy:    { term:'Specific orbital energy', anchor:'energy', row:'ENERGY ε',
+               tip:'One number for the whole orbit: negative is bound, zero is exactly escape, positive flies away for good.' },
+  apogee:    { term:'Apogee',            anchor:'apsides', row:'APOGEE',
+               tip:'Your orbit’s far point around Earth. “ESCAPE” means the slingshot flung you free of it entirely.' },
+  marsdist:  { term:'Mars distance',     anchor:'soi', row:'MARS DIST',
+               tip:'Straight-line distance to Mars. Trim your aim so this closes inside Mars’s sphere of influence at arrival.' },
+  marslead:  { term:'Mars lead angle',   anchor:'lead-angle', row:'MARS LEAD',
+               tip:'How far ahead of you Mars sits along its orbit. The transfer is timed to arrive where Mars will be.' },
+};
+// label -> key, built from the registry so the HUD row builder stays in sync automatically.
+const EXPLAIN_ROW = {};
+for(const k in EXPLAIN){ if(EXPLAIN[k].row) EXPLAIN_ROW[EXPLAIN[k].row]=k; }
+// Where "Learn more" points. Local play: a relative file works and opens alongside the game.
+// Hosted: swap this for the published Field Guide artifact URL (see README · Explain Mode).
+const DOCS_URL = 'field-guide.html';
 
 /* ============================== PHYSICS ============================== */
 // rails body: {key,name,mu,R,orbitR,omega,theta0,soi,crash,draw,target}
@@ -1628,7 +1717,8 @@ const UI={
       ['ECC',o.e.toFixed(3)],['PERIOD',o.T?fmtDur(o.T):'—'],
     ];
     if(L.hud) rows.push(...L.hud(S,L));
-    $('telTable').innerHTML=rows.map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('');
+    $('telTable').innerHTML=rows.map(r=>{ const k=EXPLAIN_ROW[r[0]];
+      return '<tr><td'+(k?' data-explain="'+k+'"':'')+'>'+r[0]+'</td><td>'+r[1]+'</td></tr>'; }).join('');
     const frac=S.dvLeft/(L.dv/1000);
     $('dvFill').style.width=Math.max(frac*100,0)+'%';
     $('dvFill').style.background=frac<0.15?'var(--bad)':'';
@@ -1727,6 +1817,55 @@ $('focusBtn').onclick=()=>{ AUD.click(); const l=focusList(); G.cam.focus=l[(l.i
 $('pauseBtn').onclick=()=>togglePause();
 $('muteBtn').onclick=()=>{ AUD.init(); AUD.muted=!AUD.muted; SAVE.data.muted=AUD.muted; SAVE.store();
   $('muteBtn').textContent=AUD.muted?'🔇':'🔊'; if(AUD.muted)AUD.thrust(false); };
+$('explainBtn').onclick=()=>{ AUD.click(); EXP.toggle(); };
+
+/* Explain mode: hover/focus/tap tooltips over any [data-explain], gated behind body.explain.
+   Purely event-driven — nothing here runs per frame or per substep. */
+function escHtml(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+const EXP={
+  tip:null, hideT:0,
+  on(){ return document.body.classList.contains('explain'); },
+  init(){
+    this.tip=$('explainTip');
+    if(this.tip.addEventListener){
+      this.tip.addEventListener('pointerenter',()=>clearTimeout(this.hideT));
+      this.tip.addEventListener('pointerleave',()=>this.schedHide());
+    }
+    document.addEventListener('mouseover',e=>{ if(!this.on())return; const t=this.hit(e); if(t){ clearTimeout(this.hideT); this.show(t); } });
+    document.addEventListener('mouseout', e=>{ if(!this.on())return; if(this.hit(e)) this.schedHide(); });
+    document.addEventListener('focusin', e=>{ if(!this.on())return; const t=this.hit(e); if(t){ clearTimeout(this.hideT); this.show(t); } });
+    document.addEventListener('focusout',e=>{ if(!this.on())return; if(this.hit(e)) this.schedHide(); });
+    document.addEventListener('pointerdown',e=>{ if(!this.on()||e.pointerType!=='touch')return;
+      const t=this.hit(e); if(t){ clearTimeout(this.hideT); this.show(t); }
+      else if(!(e.target.closest&&e.target.closest('#explainTip'))) this.hide(); },true);
+    document.addEventListener('keydown',e=>{ if(e.key==='Escape') this.hide(); });
+    this.apply();
+  },
+  hit(e){ return e.target&&e.target.closest?e.target.closest('[data-explain]'):null; },
+  apply(){ document.body.classList.toggle('explain',!!SAVE.data.explain);
+    const b=$('explainBtn'); if(b){ b.classList.toggle('on',!!SAVE.data.explain);
+      if(b.setAttribute) b.setAttribute('aria-pressed',SAVE.data.explain?'true':'false'); }
+    if(!SAVE.data.explain) this.hide(); },
+  toggle(){ SAVE.data.explain=!SAVE.data.explain; SAVE.store(); this.apply(); },
+  schedHide(){ clearTimeout(this.hideT); this.hideT=setTimeout(()=>this.hide(),160); },
+  show(el){
+    const key=el.getAttribute?el.getAttribute('data-explain'):(el.dataset&&el.dataset.explain);
+    const d=EXPLAIN[key]; if(!d||!this.tip) return;
+    this.tip.innerHTML='<div class="etTerm">'+escHtml(d.term)+'</div><div>'+escHtml(d.tip)+'</div>'+
+      '<a href="'+DOCS_URL+'#'+d.anchor+'" target="_blank" rel="noopener">Learn more →</a>';
+    this.tip.classList.add('on'); if(this.tip.setAttribute) this.tip.setAttribute('aria-hidden','false');
+    this.place(el);
+  },
+  place(el){ const t=this.tip; if(!el.getBoundingClientRect) return;
+    const r=el.getBoundingClientRect(), tw=t.offsetWidth||248, th=t.offsetHeight||96;
+    let x=r.left, y=r.bottom+8;
+    if(y+th>window.innerHeight-8) y=r.top-th-8;
+    x=Math.min(Math.max(8,x),window.innerWidth-tw-8); y=Math.max(8,y);
+    t.style.left=x+'px'; t.style.top=y+'px'; },
+  hide(){ clearTimeout(this.hideT); if(!this.tip) return;
+    this.tip.classList.remove('on'); if(this.tip.setAttribute) this.tip.setAttribute('aria-hidden','true'); },
+};
+EXP.init();
 $('restartBtn').onclick=()=>{ AUD.click(); if(G.L&&!G.demo) startLevel(G.L); };
 $('menuBtn').onclick=()=>{ AUD.click(); goLevels(); };
 $('briefBtn').onclick=()=>{ AUD.click(); if(G.mode==='run'){ G.mode='paused'; } UI.openBriefing(G.L); G.resumeAfterBrief=true; };
@@ -1760,6 +1899,7 @@ window.addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
   if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase())||k===' ') e.preventDefault();
   if(k==='escape'){ if(G.mode==='run'||G.mode==='paused') togglePause(); return; }
+  if(k==='?'){ AUD.init(); EXP.toggle(); return; }
   if(G.mode!=='run') return;
   AUD.init();
   if(k==='w'||k==='arrowup'||k===' '){ INPUT.thrust=true; $('thrustBtn').classList.add('on'); }

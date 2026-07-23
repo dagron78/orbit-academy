@@ -1,0 +1,386 @@
+#!/usr/bin/env python3
+"""Build ../field-guide.html — the Explain Mode reference document ("Field Guide").
+
+Single source of truth: the EXPLAIN registry lives in orbit-academy.html. The game's
+hover tooltips link to `field-guide.html#<anchor>`; this script emits one
+<section id="<anchor>"> per anchor, so the tooltip's link target and the doc's section
+ids come from the same values and cannot drift. The long-form prose lives here (mirroring
+how dev/build-vehicles.py holds the vehicle prose); each entry extends its registry term.
+
+The build FAILS if any registry anchor is missing a section, so a tip can never point at a
+section that doesn't exist. Extra sections (e.g. 'oberth', cross-referenced but not directly
+tagged in the HUD) are allowed and just noted.
+
+Usage:  cd Games/dev && python3 build-field-guide.py    ->  writes ../field-guide.html
+"""
+import re, pathlib
+
+here = pathlib.Path(__file__).parent
+game = (here.parent / 'orbit-academy.html').read_text()
+
+# ---- pull the registry out of the game: term + anchor for every entry ----
+m = re.search(r"/\* =+ EXPLAIN =+ \*/(.*?)/\* =+ PHYSICS", game, re.S)
+if not m:
+    raise SystemExit("EXPLAIN section not found — did the banner comment change?")
+pairs = re.findall(r"term:'([^']*)',\s*anchor:'([^']*)'", m.group(1))
+if not pairs:
+    raise SystemExit("no term/anchor pairs parsed from EXPLAIN — check the registry format")
+
+anchor_terms = {}          # anchor -> ordered, de-duplicated list of cockpit terms
+for term, anchor in pairs:
+    anchor_terms.setdefault(anchor, [])
+    if term not in anchor_terms[anchor]:
+        anchor_terms[anchor].append(term)
+registry_anchors = set(anchor_terms)
+
+# ---- the prose. Sections are ordered pedagogically, not alphabetically. Every physics
+#      claim matches the game's own model (see README · Physics model & conventions). ----
+SECTIONS = [
+{"id":"altitude", "title":"Altitude",
+ "body":[
+   "Altitude is your height above the <em>surface</em> of the body you are orbiting — not "
+   "your distance from its centre. The telemetry shows altitude, but gravity actually cares "
+   "about the distance to the centre, which is your altitude plus the body's radius.",
+   "That distinction matters more than it looks. Earth's radius is about 6,371 km, so a "
+   "“low” 400 km orbit like the Space Station's is really 6,771 km from the "
+   "centre — the station is skimming, in relative terms, right along the top of the planet.",
+   "When you cross into another body's sphere of influence, the readout switches to <b>your "
+   "altitude above that body</b> instead, so “ALT” always means height above "
+   "whatever you are currently orbiting.",
+ ]},
+{"id":"velocity", "title":"Orbital speed",
+ "body":[
+   "Orbital speed is how fast you are moving relative to the body you orbit. In a circle it "
+   "stays constant; in an ellipse it does not. You move fastest at the low point and slowest "
+   "at the high point, trading height for speed and back again on every lap.",
+   "This is the same trade a marble makes rolling in a bowl: dropping lower converts height "
+   "into speed, climbing higher spends speed to buy height. Nothing is lost — the sum stays "
+   "put — which is exactly what <a href=\"#energy\">orbital energy</a> measures.",
+   "A useful gut-check: a lower circular orbit is always <em>faster</em> than a higher one. "
+   "That is the root of the counter-intuitive rules you meet at <a href=\"#rendezvous\">"
+   "rendezvous</a>.",
+ ]},
+{"id":"apsides", "title":"Apoapsis &amp; periapsis",
+ "body":[
+   "Every closed orbit is an ellipse with a high point and a low point. The high point is the "
+   "<b>apoapsis</b> (shown as <span class=\"tt\">AP</span>, or <span class=\"tt\">APOGEE</span> "
+   "around Earth); the low point is the <b>periapsis</b> (<span class=\"tt\">PE</span>). The "
+   "prefixes change with the body — <em>apogee/perigee</em> at Earth, <em>apolune/perilune</em> "
+   "at the Moon — but the idea is identical.",
+   "The key lever: <b>a burn changes the opposite side of the orbit</b>. Fire prograde at "
+   "periapsis and it is the apoapsis on the far side that rises; fire at apoapsis and the "
+   "periapsis moves. To reshape one end, you go to the other end and burn there. That single "
+   "fact is the whole of the <a href=\"#delta-v\">Hohmann transfer</a>.",
+   "Periapsis has a hard floor: if it drops into the atmosphere or below the surface, you "
+   "re-enter or crash. Raising a periapsis you have let sink too low is what <span "
+   "class=\"tt\">EARTH PE</span> is warning you about on the way home from the Moon.",
+ ]},
+{"id":"eccentricity", "title":"Eccentricity",
+ "body":[
+   "Eccentricity is one number for how stretched an orbit is. <b>0</b> is a perfect circle. "
+   "Between 0 and 1 is an ellipse — the closer to 1, the longer and thinner. Exactly <b>1</b> "
+   "is a parabola, the knife-edge of escape, and <b>above 1</b> is a hyperbola: you are "
+   "leaving and never coming back.",
+   "You can read it straight off the apsides. When apoapsis and periapsis are equal the orbit "
+   "is circular and eccentricity is 0; the bigger the gap between them, the higher the "
+   "eccentricity. A slingshot or an escape burn is really just pushing eccentricity up past 1.",
+ ]},
+{"id":"period", "title":"Orbital period",
+ "body":[
+   "The period is how long one complete lap takes. It depends only on the size of the orbit — "
+   "specifically on the average of the high and low points — and not at all on how stretched "
+   "it is. Two orbits with the same average radius share the same period, however different "
+   "their shapes.",
+   "Higher means slower, and steeply so: the Space Station laps Earth every ~90 minutes, while "
+   "a geostationary satellite three times as far out takes a full 24 hours — which is exactly "
+   "why it hangs over one spot on the ground. Lining up two craft for a "
+   "<a href=\"#rendezvous\">rendezvous</a> is a game of playing their periods against each "
+   "other.",
+ ]},
+{"id":"energy", "title":"Orbital energy",
+ "body":[
+   "An orbit's <b>specific orbital energy</b> (shown as <span class=\"tt\">ENERGY ε</span>) "
+   "is its kinetic energy of motion plus its potential energy of height, added together per "
+   "kilogram. As you coast, the two trade back and forth — faster and lower, or slower and "
+   "higher — but their sum never changes.",
+   "The sign tells you the whole story. <b>Negative</b> energy is a bound orbit that comes "
+   "back around. <b>Zero</b> is the exact threshold of escape. <b>Positive</b> is a hyperbolic "
+   "path that never returns. Every prograde burn nudges this number up; every retrograde burn "
+   "nudges it down. Escape is simply the moment it reaches zero.",
+   "The Energy Well Lab, reachable from the title screen, is this idea made visible — the "
+   "funnel's depth is potential energy and the glowing plane is the total. If tooltips are the "
+   "quick reference, the Lab is the long lesson.",
+ ]},
+{"id":"delta-v", "title":"Delta-v: your fuel budget",
+ "body":[
+   "Delta-v (Δv, “change in velocity”) is the currency of spaceflight. It is the "
+   "total change in velocity your remaining fuel can still produce, and every manoeuvre is "
+   "priced in it. The <span class=\"tt\">Δv REMAINING</span> bar is your wallet; when it "
+   "hits zero you are a passenger, wherever you happen to be.",
+   "Crucially, Δv is independent of direction and of how you spend it — 100 m/s is 100 m/s "
+   "whether you burn it all at once or in a dozen little taps. That lets you plan a mission as "
+   "a budget: a <b>Hohmann transfer</b>, the cheapest way between two circular orbits, is two "
+   "burns — one to raise the far side, one to circularise when you arrive — and you can add up "
+   "their costs before you light the engine.",
+   "Spend it wisely. Real missions are shaped by their Δv budget more than by anything "
+   "else, and so are the missions here: reaching geostationary orbit costs about 3,900 m/s, "
+   "while a well-timed slingshot can turn just a few m/s into an escape.",
+ ]},
+{"id":"thrust", "title":"Thrust &amp; fine control",
+ "body":[
+   "<span class=\"tt\">THRUST</span> fires the engine along the way the ship is pointing, "
+   "adding velocity in that direction and spending <a href=\"#delta-v\">Δv</a> as it goes. "
+   "Where the nose points when you burn decides everything — see "
+   "<a href=\"#prograde-retrograde\">prograde and retrograde</a>.",
+   "<b>FINE</b> control (hold SHIFT) drops the engine to 10% power. Near a target — closing on "
+   "the Station, trimming a Mars aim point, nudging a re-entry corridor — a full-power tap can "
+   "overshoot by more than you meant to spend. Fine mode lets you shave off single-digit m/s "
+   "and stop exactly where you want.",
+   "Time warp automatically clamps to a low multiple while the engine is lit, so a burn always "
+   "happens at a speed you can actually steer.",
+ ]},
+{"id":"prograde-retrograde", "title":"Prograde &amp; retrograde",
+ "body":[
+   "<b>Prograde</b> means along your velocity; <b>retrograde</b> means directly against it. The "
+   "<span class=\"tt\">PRO</span> and <span class=\"tt\">RET</span> locks hold the nose on "
+   "those directions for you, so a held burn stays pure instead of drifting.",
+   "Burn <b>prograde</b> and you speed up, which raises the <a href=\"#apsides\">opposite side "
+   "of the orbit</a>. Burn <b>retrograde</b> and you slow down, lowering it. These two, fired "
+   "at the right point, are the entire toolkit: raise an orbit, lower it, circularise it, drop "
+   "a periapsis into the atmosphere to come home.",
+   "The counter-intuitive part — that speeding up can leave you moving <em>slower</em> once you "
+   "coast out to the new, higher far side — is real, and it is the punchline of the "
+   "<a href=\"#oberth\">energy</a> story and of every <a href=\"#rendezvous\">rendezvous</a>.",
+ ]},
+{"id":"oberth", "title":"The Oberth effect",
+ "body":[
+   "A burn buys more orbital <a href=\"#energy\">energy</a> when you are moving fast — which "
+   "means <b>low in the well, near periapsis</b>. The same Δv spent deep and fast raises "
+   "your far side higher than it would if spent high and slow. This is the <b>Oberth effect</b>, "
+   "and it is why departures for the Moon or Mars are made from low orbit with a single hard "
+   "burn rather than a lazy series of small ones.",
+   "It falls straight out of the bookkeeping: the energy a burn adds depends on the speed you "
+   "already have, so the faster you are going when you light the engine, the more each metre "
+   "per second of Δv is worth. There is no free fuel here — only good timing.",
+ ]},
+{"id":"time-warp", "title":"Time warp",
+ "body":[
+   "Orbits run on real clocks. A coast to the Moon is days; a Mars transfer is months. "
+   "<span class=\"tt\">WARP</span> fast-forwards time by a chosen multiple so those coasts take "
+   "seconds, without altering the physics one bit — the same trajectory is simply computed "
+   "faster.",
+   "It steps up and down a fixed ladder, and each mission caps how high it will go. Two safety "
+   "rails keep you out of trouble: warp <b>auto-slows near a burn</b> so you never fire the "
+   "engine at a speed you cannot steer, and you can drop straight back to 1× at any time to "
+   "take manual control.",
+ ]},
+{"id":"focus", "title":"Camera focus",
+ "body":[
+   "<span class=\"tt\">FOCUS</span> chooses what the view is centred on — your ship, the planet "
+   "you are orbiting, or a body you are travelling out to meet. It changes only the camera; "
+   "your trajectory is unaffected.",
+   "The right choice depends on the scale of the moment. Centre on the ship for close work like "
+   "docking; centre on the planet to see the whole shape of an orbit; centre on the Moon or "
+   "Mars to watch an approach close in against that body's "
+   "<a href=\"#soi\">sphere of influence</a>.",
+ ]},
+{"id":"soi", "title":"Sphere of influence",
+ "body":[
+   "Real gravity never truly switches off, but near any body its pull dominates everything "
+   "else. That region is the body's <b>sphere of influence</b> (SOI). The telemetry panel "
+   "picks the innermost body whose SOI you are inside and reports your orbit relative to "
+   "<em>that</em> body — which is why the heading flips from ORBIT · EARTH to ORBIT · "
+   "MOON as you arrive.",
+   "The spheres are large: the Moon's reaches about 66,100 km, Mars's about 577,000 km. The "
+   "<span class=\"tt\">MOON DIST</span> and <span class=\"tt\">MARS DIST</span> readouts are "
+   "there so you can see yourself crossing that boundary, the moment the encounter really "
+   "begins.",
+   "In this simulator the switch is a display convenience — under the hood the ship always "
+   "feels every body at once, including the subtle tidal tug that makes free returns and "
+   "slingshots work. The SOI just decides which orbit is the useful one to <em>show</em> you.",
+ ]},
+{"id":"lead-angle", "title":"Lead angle",
+ "body":[
+   "You never aim a transfer at where the Moon or Mars is now — by the time you coast out "
+   "there, it has moved on. You aim for where it <em>will be</em>. The <b>lead angle</b> is "
+   "how far ahead of you the target sits along its orbit at the moment you depart, and hitting "
+   "the right one is the whole trick of an interplanetary shot.",
+   "The margins are unforgiving because the distances are enormous. On the Mars transfer, half "
+   "a degree of lead at departure is roughly 400,000 km of miss at arrival — more than the "
+   "Earth-to-Moon distance. That is what the closest-approach marker and fine trims are for: "
+   "small corrections mid-coast, watching <span class=\"tt\">MARS DIST</span> close.",
+ ]},
+{"id":"rendezvous", "title":"Rendezvous",
+ "body":[
+   "Meeting another craft in orbit is less about chasing and more about timing. Three readouts "
+   "run the show: <span class=\"tt\">TGT DIST</span> (how far apart you are), <span "
+   "class=\"tt\">REL VEL</span> (how fast you are closing, seen from the target), and <span "
+   "class=\"tt\">PHASE</span> (the angle between you around the planet).",
+   "Here is the catch that trips up everyone: <b>to catch something ahead of you, you slow "
+   "down</b>. Burning retrograde drops you into a lower, <a href=\"#period\">shorter-period</a> "
+   "orbit that laps faster, so you gain on the target from below and rise to meet it. Speeding "
+   "up does the opposite and sends you falling behind. Chasing directly just pushes the "
+   "encounter out of reach.",
+   "The last hundred metres are pure patience. Kill your relative velocity with gentle "
+   "<a href=\"#thrust\">fine-control</a> taps until <span class=\"tt\">REL VEL</span> is almost "
+   "nothing — a dock is a rendezvous where the closing speed reached zero at zero distance.",
+ ]},
+{"id":"reentry", "title":"Re-entry corridor",
+ "body":[
+   "Coming home means dropping your <a href=\"#apsides\">periapsis</a> into the atmosphere on "
+   "purpose. But there is a corridor, and it is narrow: aim <b>too shallow</b> and you skip off "
+   "the top like a stone on a pond; aim <b>too steep</b> and you arrive too fast and too low "
+   "and burn up. <span class=\"tt\">ENTRY PE</span> is where that low point currently sits "
+   "against the atmosphere.",
+   "The deorbit burn itself is small — a few hundred m/s — but its <em>timing</em> decides "
+   "where on the planet you come down, half a world away. Trim it with "
+   "<a href=\"#thrust\">fine control</a>, put your entry point in the corridor, and let the "
+   "atmosphere do the rest of the braking that fuel would otherwise have to.",
+ ]},
+]
+
+section_ids = {s["id"] for s in SECTIONS}
+
+# ---- anti-drift guarantee: every registry anchor must have a section ----
+missing = sorted(registry_anchors - section_ids)
+if missing:
+    raise SystemExit("Field Guide is missing a section for these registry anchors: "
+                     + ", ".join(missing) + "\nAdd a SECTIONS entry with id=<anchor>.")
+extra = sorted(section_ids - registry_anchors)   # allowed (e.g. cross-referenced 'oberth')
+
+def chips(anchor):
+    terms = anchor_terms.get(anchor, [])
+    if not terms:
+        return ""
+    items = "".join(f"<span class=\"chip\">{t}</span>" for t in terms)
+    return f'<p class="incockpit"><span class="ck">In the cockpit</span>{items}</p>'
+
+toc = "\n".join(
+    f'    <li><a href="#{s["id"]}">{s["title"]}</a></li>' for s in SECTIONS)
+
+sections_html = "\n".join(
+    f'  <section id="{s["id"]}">\n'
+    f'    <h2>{s["title"]}</h2>\n'
+    f'    {chips(s["id"])}\n'
+    + "\n".join(f'    <p>{p}</p>' for p in s["body"])
+    + '\n  </section>'
+    for s in SECTIONS)
+
+PAGE = """<meta charset="utf-8">
+<title>Orbit Academy · Field Guide</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{
+  --bg:#04070e; --panel:rgba(10,16,28,.82); --panel2:rgba(13,20,34,.94);
+  --line:#20304a; --edge:rgba(95,208,255,.14); --ink:#d9e4f5; --dim:#8095b3; --faint:#5c6f8c;
+  --amber:#ffb457; --cyan:#5fd0ff; --good:#57e08d; --gold:#ffd76a;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --pad:clamp(16px,3vw,30px);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0; background:var(--bg); color:var(--ink); font-family:var(--sans);
+  font-size:16px; line-height:1.65; -webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(ellipse 80% 50% at 50% -10%,rgba(95,208,255,.07),transparent 70%);}
+.wrap{max-width:820px; margin:0 auto; padding:var(--pad)}
+header{padding:clamp(28px,6vw,64px) 0 clamp(20px,3vw,32px); border-bottom:1px solid var(--edge)}
+.eyebrow{font-family:var(--mono); font-size:11px; letter-spacing:.22em; text-transform:uppercase;
+  color:var(--amber); margin:0 0 16px}
+h1{font-family:var(--mono); font-weight:600; font-size:clamp(28px,5.2vw,46px);
+  letter-spacing:-.01em; line-height:1.1; margin:0 0 16px; text-wrap:balance}
+h1 em{font-style:normal; color:var(--cyan)}
+.lede{max-width:64ch; color:var(--dim); margin:0; font-size:clamp(15px,1.6vw,17px)}
+.lede strong{color:var(--ink); font-weight:600}
+.backlink{display:inline-block; margin-top:22px; font-family:var(--mono); font-size:11px;
+  letter-spacing:.14em; text-transform:uppercase; color:var(--dim); text-decoration:none;
+  border:1px solid var(--edge); padding:8px 14px; border-radius:4px}
+.backlink:hover{color:var(--ink); border-color:rgba(95,208,255,.4)}
+
+/* table of contents */
+nav.toc{margin:clamp(26px,4vw,40px) 0; padding:clamp(16px,2.4vw,22px) clamp(18px,3vw,26px);
+  background:var(--panel); border:1px solid var(--edge); border-radius:6px}
+nav.toc .tk{font-family:var(--mono); font-size:10px; letter-spacing:.2em; text-transform:uppercase;
+  color:var(--faint); display:block; margin-bottom:12px}
+nav.toc ol{margin:0; padding:0; list-style:none; counter-reset:s;
+  columns:2; column-gap:28px}
+@media(max-width:560px){nav.toc ol{columns:1}}
+nav.toc li{counter-increment:s; break-inside:avoid; margin:0 0 7px}
+nav.toc li::before{content:counter(s,decimal-leading-zero); font-family:var(--mono); font-size:10px;
+  color:var(--faint); margin-right:9px}
+nav.toc a{color:var(--dim); text-decoration:none; font-size:14px}
+nav.toc a:hover{color:var(--cyan)}
+
+/* sections */
+main{padding:8px 0 24px}
+section{padding:clamp(20px,3vw,30px) 0; border-top:1px solid var(--edge); scroll-margin-top:20px}
+section h2{font-family:var(--mono); font-size:clamp(19px,2.6vw,25px); font-weight:600;
+  letter-spacing:-.005em; margin:0 0 14px; text-wrap:balance}
+section p{margin:0 0 12px; max-width:70ch}
+section p:last-child{margin-bottom:0}
+section b{color:var(--ink); font-weight:600}
+section em{color:var(--cyan); font-style:italic}
+a[href^="#"]{color:var(--amber); text-decoration:none; border-bottom:1px solid rgba(255,180,87,.35)}
+a[href^="#"]:hover{color:var(--gold); border-bottom-color:var(--gold)}
+.tt{font-family:var(--mono); font-size:.86em; letter-spacing:.04em; color:var(--cyan);
+  background:rgba(95,208,255,.09); border:1px solid var(--edge); border-radius:3px; padding:1px 5px}
+.incockpit{display:flex; flex-wrap:wrap; align-items:center; gap:7px; margin:0 0 16px !important}
+.incockpit .ck{font-family:var(--mono); font-size:9px; letter-spacing:.18em; text-transform:uppercase;
+  color:var(--faint); margin-right:2px}
+.chip{font-family:var(--mono); font-size:10.5px; letter-spacing:.06em; color:var(--amber);
+  background:rgba(255,180,87,.08); border:1px solid rgba(255,180,87,.28); border-radius:3px; padding:2px 8px}
+
+/* the section you arrived at via #anchor lights up */
+section:target{border-top-color:rgba(95,208,255,.5)}
+section:target h2{color:var(--cyan)}
+section:target h2::before{content:"▸ "; color:var(--amber)}
+
+footer{border-top:1px solid var(--edge); padding:24px 0 48px; color:var(--faint);
+  font-size:13px; line-height:1.6}
+footer .fk{font-family:var(--mono); font-size:9.5px; letter-spacing:.2em; text-transform:uppercase;
+  color:var(--faint); display:block; margin-bottom:8px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+<header>
+  <p class="eyebrow">Orbit Academy · Field Guide</p>
+  <h1>Every readout and control,<br><em>in plain language</em></h1>
+  <p class="lede">This is the long-form companion to <strong>Explain Mode</strong>. Turn Explain
+  Mode on in the game (the <strong>?</strong> button, or press <strong>?</strong>) and hover any
+  labelled control or telemetry readout for a one-line explanation; its <strong>Learn more</strong>
+  link brings you here, to the matching section. Read start to finish and it is a short course in
+  orbital mechanics, ordered the way the ideas build.</p>
+  <a class="backlink" href="orbit-academy.html">← Back to the game</a>
+</header>
+
+<nav class="toc">
+  <span class="tk">Contents</span>
+  <ol>
+%TOC%
+  </ol>
+</nav>
+
+<main>
+%SECTIONS%
+</main>
+
+<footer>
+  <span class="fk">About this page</span>
+  Generated by <code>dev/build-field-guide.py</code> from the <code>EXPLAIN</code> registry in
+  <code>orbit-academy.html</code>: every section id here is a registry anchor, so the game's
+  tooltips and this guide cannot fall out of step. Physics follows the game's own model — real
+  Newtonian gravity, RK4 integration — described in the project README.
+</footer>
+</div>
+"""
+
+out = PAGE.replace("%TOC%", toc).replace("%SECTIONS%", sections_html)
+dest = here.parent / 'field-guide.html'
+dest.write_text(out)
+note = f"  (extra sections, not directly tagged: {', '.join(extra)})" if extra else ""
+print(f"field-guide.html written — {len(SECTIONS)} sections, "
+      f"{len(registry_anchors)} registry anchors all matched, {len(out):,} chars")
+if note:
+    print(note)
