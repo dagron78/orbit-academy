@@ -232,6 +232,23 @@
   #wRetro.on,#hRetro.on{background:#3a2a14;border-color:var(--amber);color:var(--amber)}
   #wellBtn{margin-top:14px}
   #kepBtn.on{background:#14283a;border-color:var(--cyan);color:var(--cyan)}
+  /* academy journal */
+  #jGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:10px;margin-top:14px;
+    max-height:min(62vh,560px);overflow-y:auto;padding-right:4px}
+  .jcard{border:1px solid var(--line);border-radius:9px;padding:11px 12px;background:rgba(10,16,28,.6);
+    text-align:left;font-family:var(--sans)}
+  .jcard .jhead{display:flex;gap:9px;align-items:center;margin-bottom:7px}
+  .jmed{width:34px;height:34px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;
+    border:1.5px solid var(--gold);color:var(--gold);font-family:var(--mono);font-size:12px;letter-spacing:.04em}
+  .jcard h5{margin:0;font-size:12.5px;color:var(--ink);font-weight:650;line-height:1.2}
+  .jcard .jyrs{font-size:9.5px;color:var(--dim);font-family:var(--mono);letter-spacing:.06em}
+  .jcard .jnote{font-size:11px;line-height:1.5;color:var(--ink);margin:0 0 7px}
+  .jcard .jq{font-size:10.5px;line-height:1.45;color:var(--dim);font-style:italic;margin:0;
+    border-left:2px solid var(--gold);padding-left:8px}
+  .jcard.locked{opacity:.55}
+  .jcard.locked .jmed{border-color:var(--faint);color:var(--faint)}
+  .jcard.locked .jhint{font-size:10.5px;color:var(--dim);margin:0}
+  #journalBtn{margin-top:8px}
   /* event horizon lab */
   #holeScreen{display:block;background:#010207;backdrop-filter:none}
   #holeScreen.hidden{display:none}
@@ -323,6 +340,7 @@
   <button class="ghostbtn" id="basicsBtn" style="margin-top:14px">🍎 NEW TO ORBITS? START WITH GRAVITY</button>
   <button class="ghostbtn" id="wellBtn">◍ ENERGY WELL LAB</button>
   <button class="ghostbtn" id="holeBtn">● EVENT HORIZON LAB</button>
+  <button class="ghostbtn" id="journalBtn">📖 JOURNAL</button>
   <div class="cred">every trajectory integrates real gravity · RK4 · μ⊕ = 398,600 km³/s²</div>
 </div>
 
@@ -335,7 +353,18 @@
       <span style="display:flex;gap:10px">
         <button class="ghostbtn" id="wellBtn2">◍ ENERGY WELL LAB</button>
         <button class="ghostbtn" id="holeBtn2">● EVENT HORIZON LAB</button>
+        <button class="ghostbtn" id="journalBtn2">📖</button>
         <button class="ghostbtn" id="backTitleBtn">TITLE</button></span></div>
+  </div>
+</div>
+
+<div class="screen hidden" id="journalScreen">
+  <div class="card" style="max-width:980px">
+    <div class="eyebrow">ACADEMY JOURNAL</div>
+    <h2>The Minds Behind the Missions</h2>
+    <div id="jGrid"></div>
+    <div class="foot"><span class="meta" id="jCount"></span>
+      <button class="ghostbtn" id="jBackBtn">BACK</button></div>
   </div>
 </div>
 
@@ -558,7 +587,7 @@ const AUD={ctx:null,thr:null,thrGain:null,muted:false,
 };
 
 /* ============================== SAVE ============================== */
-const SAVE={data:{unlocked:1,stars:{},best:{},muted:false,explain:false,kepler:false},
+const SAVE={data:{unlocked:1,stars:{},best:{},muted:false,explain:false,kepler:false,journal:{}},
   load(){ try{ const s=localStorage.getItem('orbit-academy-v1'); if(s) Object.assign(this.data,JSON.parse(s)); }catch(e){} },
   store(){ try{ localStorage.setItem('orbit-academy-v1',JSON.stringify(this.data)); }catch(e){} }};
 SAVE.load();
@@ -1256,6 +1285,7 @@ function checkEvents(){
 function endLevel(win,msg,boom){
   if(G.over) return;
   G.over={win,msg};
+  if(win&&JRNL.MISSION_CARDS[G.L.n]) JRNL.unlock(JRNL.MISSION_CARDS[G.L.n]);
   INPUT.thrust=false; AUD.thrust(false);
   if(boom){ G.over.boom=true; spawnBoom(); }
   if(win){ AUD.win(); } else { AUD.fail(); }
@@ -1956,6 +1986,7 @@ const KEP={
   reset(){ this.segs.length=0; this.cur.length=0; this.tPt=0; this.tSeg=0; this.T=0; },
   toggle(){ this.on=!this.on; SAVE.data.kepler=this.on; SAVE.store(); this.reset();
     $('kepBtn').classList.toggle('on',this.on);
+    if(this.on) JRNL.unlock('kepler');
     UI.toast(this.on?'Kepler sketch on — coast and watch the slices stay equal':'Kepler sketch off'); },
   tick(S,L,dt){                             // called per physics substep — keep cheap
     if(S.dvUsed!==this.lastDv){ this.lastDv=S.dvUsed; this.reset(); }
@@ -2002,6 +2033,74 @@ const KEP={
       ctx.textAlign='left';
     }
   },
+};
+
+/* ============================== ACADEMY JOURNAL ==============================
+   Collectible cards for the minds whose ideas the player just used. Unlocks fire
+   from gameplay (missions won, lab lessons reached, tools first used) and persist
+   in SAVE.data.journal. Pure data + one grid screen; no per-frame cost. */
+const JRNL={
+  DATA:[
+   {k:'galileo',n:'Galileo Galilei',y:'1564–1642',init:'GG',hint:'Fly THE THROW (Basics 2)',
+    note:'Saw that the fall and the sideways travel are two separate stories happening at once — the insight your first thrown orbit was built on.',
+    q:'“The book of nature is written in the language of mathematics.”'},
+   {k:'newton',n:'Isaac Newton',y:'1643–1727',init:'IN',hint:'Fly NEWTON’S CANNONBALL (Basics 3)',
+    note:'Realized the Moon is a cannonball that never lands: the same pull that drops an apple bends every orbit you will ever fly.',
+    q:'“If I have seen further it is by standing on the shoulders of giants.”'},
+   {k:'kepler',n:'Johannes Kepler',y:'1571–1630',init:'JK',hint:'Switch on the ◔ Kepler sketch in flight',
+    note:'Spent a decade wringing three laws from Tycho’s naked-eye data. Your equal-areas sketch draws his second law live.',
+    q:'“The ways by which men arrive at knowledge of the celestial things are hardly less wonderful than the nature of these things themselves.”'},
+   {k:'tsiolkovsky',n:'Konstantin Tsiolkovsky',y:'1857–1935',init:'KT',hint:'Reach orbit — win Mission 02',
+    note:'A self-taught schoolteacher who worked out spaceflight’s master equation in 1903, before the aeroplane could cross a county.',
+    q:'“Earth is the cradle of humanity, but one cannot live in a cradle forever.”'},
+   {k:'hohmann',n:'Walter Hohmann',y:'1880–1945',init:'WH',hint:'Fly the GEO transfer — win Mission 05',
+    note:'A city architect who computed, in 1925, the two-burn ellipse you just flew — still the cheapest road between orbits.',
+    q:'“The Attainability of the Celestial Bodies” — his 1925 book, written decades early'},
+   {k:'oberth',n:'Hermann Oberth',y:'1894–1989',init:'HO',hint:'Reach the Oberth lesson in the ◍ Energy Well Lab',
+    note:'Proved a burn is worth most where you move fastest — deep in the well. Every interplanetary mission lights its engine at the bottom of the dive because of him.',
+    q:'“This is the goal: to make available for life every place where life is possible.”'},
+   {k:'noether',n:'Emmy Noether',y:'1882–1935',init:'EN',hint:'Finish the ◍ Energy Well Lab journey',
+    note:'Showed that every conservation law is a symmetry in disguise: energy holds because physics doesn’t care what time it is; angular momentum because it doesn’t care which way you face.',
+    q:'Einstein called her “the most significant creative mathematical genius thus far produced.”'},
+   {k:'johnson',n:'Katherine Johnson',y:'1918–2020',init:'KJ',hint:'Thread the re-entry corridor — win Mission 07',
+    note:'Computed re-entry corridors like yours by hand. John Glenn would not fly until she personally re-checked the machine’s numbers.',
+    q:'“Like what you do, and then you will do your best.”'},
+   {k:'euler',n:'Leonhard Euler',y:'1707–1783',init:'LE',hint:'Reach the Moon — win Mission 08',
+    note:'Wrote the mathematics of the three-body dance you flew to the Moon — and found the three in-line balance points along the way.',
+    q:'“Nothing takes place in the world whose meaning is not that of some maximum or minimum.”'},
+   {k:'lagrange',n:'Joseph-Louis Lagrange',y:'1736–1813',init:'JL',hint:'Hold the saddle — win Mission 13',
+    note:'Completed the map of the five balance points, including the stable L4/L5 where the sky collects Trojan asteroids. You parked on his family’s real estate.',
+    q:'“The reader will find no figures in this work.” — proudly, in a book about motion'},
+   {k:'schwarzschild',n:'Karl Schwarzschild',y:'1873–1916',init:'KS',hint:'Visit the horizon in the ● Event Horizon Lab',
+    note:'Solved Einstein’s equations exactly, by post, from the Russian front — months before his death. The one-way radius carries his name.',
+    q:'“…the war treated me kindly enough… to allow me to get away from it all and take this walk in the land of your ideas.” — letter to Einstein, 1915'},
+   {k:'einstein',n:'Albert Einstein',y:'1879–1955',init:'AE',hint:'Watch the rosette bloom in the ● Event Horizon Lab',
+    note:'Explained Mercury’s stray 43 arcseconds a century on the first try — the precession your rosette turns up to a shout — and reported palpitations of the heart.',
+    q:'“The most incomprehensible thing about the world is that it is comprehensible.”'},
+   {k:'hawking',n:'Stephen Hawking',y:'1942–2018',init:'SH',hint:'Reach the final Event Horizon lesson',
+    note:'Showed black holes glow, shrink, and finally vanish. Nothing in physics is forever — which means everything is still up for discovery.',
+    q:'“Remember to look up at the stars and not down at your feet.”'},
+  ],
+  MISSION_CARDS:{'-3':'galileo','-2':'newton',2:'tsiolkovsky',5:'hohmann',7:'johnson',8:'euler',13:'lagrange'},
+  from:'title',
+  got(){ return SAVE.data.journal=SAVE.data.journal||{}; },
+  unlock(k){ const j=this.got();
+    if(j[k]||!this.DATA.some(d=>d.k===k)) return;
+    j[k]=true; SAVE.store();
+    const d=this.DATA.find(x=>x.k===k);
+    UI.toast('📖 Journal — '+d.n+' added','good'); },
+  open(from){ this.from=from||'title'; this.build();
+    G.mode='journal'; UI.showHud(false); UI.showScreen('journalScreen'); },
+  close(){ if(this.from==='levels'){ goLevels(); } else { G.mode='title'; UI.showScreen('titleScreen'); } },
+  build(){ const j=this.got(); let n=0;
+    $('jGrid').innerHTML=this.DATA.map(d=>{
+      const has=!!j[d.k]; if(has)n++;
+      return has?
+        '<div class="jcard"><div class="jhead"><div class="jmed">'+d.init+'</div><div><h5>'+d.n+'</h5>'+
+        '<div class="jyrs">'+d.y+'</div></div></div><p class="jnote">'+d.note+'</p><p class="jq">'+d.q+'</p></div>':
+        '<div class="jcard locked"><div class="jhead"><div class="jmed">?</div><div><h5>— — —</h5>'+
+        '<div class="jyrs">not yet met</div></div></div><p class="jhint">'+d.hint+'</p></div>'; }).join('');
+    $('jCount').textContent=n+' / '+this.DATA.length+' minds collected — each unlocks by doing, not reading'; },
 };
 
 /* ============================== UI ============================== */
@@ -2070,7 +2169,7 @@ const UI={
       else tp.style.display='none';
     } else tp.style.display='none';
   },
-  showScreen(id){ ['titleScreen','levelScreen','briefScreen','resultScreen','pauseScreen','wellScreen','holeScreen'].forEach(s=>
+  showScreen(id){ ['titleScreen','levelScreen','briefScreen','resultScreen','pauseScreen','wellScreen','holeScreen','journalScreen'].forEach(s=>
     $(s).classList.toggle('hidden',s!==id)); if(!id) return; },
   hideScreens(){ this.showScreen('___'); },
   buildLevels(){
@@ -2468,6 +2567,8 @@ const WELL={
 
   setLesson(i){
     this.lesson=clamp(i,0,this.LESSONS.length-1);
+    if(this.lesson===6) JRNL.unlock('oberth');
+    if(this.lesson===this.LESSONS.length-1) JRNL.unlock('noether');
     const L=this.LESSONS[this.lesson], N=this.LESSONS.length;
     $('wLessonTag').textContent='ACT '+this.ACTS[L.act];
     $('wStep').textContent='LESSON '+(this.lesson+1)+' OF '+N;
@@ -3132,6 +3233,9 @@ const HOLE={
     $('hMsg').className=''; this.setThrustBtns(); },
   setLesson(i){
     this.lesson=clamp(i,0,this.LESSONS.length-1);
+    if(this.lesson===1) JRNL.unlock('schwarzschild');
+    if(this.lesson===4) JRNL.unlock('einstein');
+    if(this.lesson===6) JRNL.unlock('hawking');
     const L=this.LESSONS[this.lesson],N=this.LESSONS.length;
     $('hLessonTag').textContent=L.tag;
     $('hStep').textContent='LESSON '+(this.lesson+1)+' OF '+N;
@@ -3364,6 +3468,9 @@ const HOLE={
 HOLE.RS=2*HOLE.MU/(HOLE.C*HOLE.C);
 KEP.on=!!SAVE.data.kepler; $('kepBtn').classList.toggle('on',KEP.on);
 $('kepBtn').onclick=()=>{ AUD.click(); KEP.toggle(); };
+$('journalBtn').onclick=()=>{ AUD.init(); AUD.click(); JRNL.open('title'); };
+$('journalBtn2').onclick=()=>{ AUD.click(); JRNL.open('levels'); };
+$('jBackBtn').onclick=()=>{ AUD.click(); JRNL.close(); };
 $('holeBtn').onclick=()=>{ AUD.init(); AUD.click(); HOLE.open(); };
 $('holeBtn2').onclick=()=>{ AUD.init(); AUD.click(); HOLE.open(); };
 
