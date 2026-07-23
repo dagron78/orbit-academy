@@ -73,6 +73,11 @@ const seq = order => order.every((v, i) => v === i);
   const r = runLesson(lv, () => ({}), 600);
   report('L-3 The Throw completes hands-off, well downrange', r.win && seq(r.order) && r.S.x < -150,
     `downrange=${Math.round(-r.S.x)} km`);
+  const g = r.S.flags.g;
+  const galt = g ? hyp(g.x, g.y) - R_E : 1e9;
+  report('L-3 Galileo ghost: dropped ball falls straight and lands with you',
+    !!g && Math.abs(g.x) < 1 && galt < 8,
+    g ? `ghost x=${g.x.toFixed(2)} km, alt=${galt.toFixed(1)} km at win` : 'no ghost state');
 })();
 
 // ---- Lesson 3: Cannonball — hold thrust until the path misses the ground ----

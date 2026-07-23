@@ -143,6 +143,24 @@ SECTIONS = [
    "else, and so are the missions here: reaching geostationary orbit costs about 3,900 m/s, "
    "while a well-timed slingshot can turn just a few m/s into an escape.",
  ]},
+{"id":"rocket-equation", "title":"The rocket equation (why &Delta;v is precious)",
+ "body":[
+   "In 1903 — the year of the Wright Flyer — a deaf, self-taught Russian schoolteacher named "
+   "Konstantin Tsiolkovsky published the master equation of spaceflight. It answers one "
+   "question: given a rocket, how much <a href=\"#delta-v\">&Delta;v</a> can it produce? The "
+   "answer depends on just two things: how fast the engine throws exhaust backwards, and what "
+   "<em>fraction</em> of the rocket is fuel.",
+   "The cruelty is in the word fraction. Every kilogram of fuel must itself be accelerated by "
+   "the fuel behind it, so the fuel needed grows <b>exponentially</b> with the &Delta;v you "
+   "want. Doubling your &Delta;v does not double the fuel — it roughly squares the rocket. "
+   "That is why a 111-metre Saturn V, 85% propellant by weight, delivered a capsule the size "
+   "of a small camper van to the Moon.",
+   "It is also why rockets shed <b>stages</b>: dropping an empty tank means the remaining fuel "
+   "no longer pays to carry it. And it is why every mission in this academy grades you on "
+   "&Delta;v spent — in the real world those \"a few hundred m/s saved\" are the difference "
+   "between a payload and a paperweight. Tsiolkovsky wrote it plainly: Earth is the cradle of "
+   "humanity, but one cannot live in a cradle forever.",
+ ]},
 {"id":"thrust", "title":"Thrust &amp; fine control",
  "body":[
    "<span class=\"tt\">THRUST</span> fires the engine along the way the ship is pointing, "

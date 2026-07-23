@@ -98,6 +98,7 @@ footer .fk{font-family:var(--mono); font-size:9.5px; letter-spacing:.2em; text-t
     <li><a href="#kepler">Kepler&rsquo;s laws &amp; the equal-areas sketch</a></li>
     <li><a href="#energy">Orbital energy</a></li>
     <li><a href="#delta-v">Delta-v: your fuel budget</a></li>
+    <li><a href="#rocket-equation">The rocket equation (why &Delta;v is precious)</a></li>
     <li><a href="#thrust">Thrust &amp; fine control</a></li>
     <li><a href="#prograde-retrograde">Prograde &amp; retrograde</a></li>
     <li><a href="#oberth">The Oberth effect</a></li>
@@ -164,6 +165,13 @@ footer .fk{font-family:var(--mono); font-size:9.5px; letter-spacing:.2em; text-t
     <p>Delta-v (Δv, “change in velocity”) is the currency of spaceflight. It is the total change in velocity your remaining fuel can still produce, and every manoeuvre is priced in it. The <span class="tt">Δv REMAINING</span> bar is your wallet; when it hits zero you are a passenger, wherever you happen to be.</p>
     <p>Crucially, Δv is independent of direction and of how you spend it — 100 m/s is 100 m/s whether you burn it all at once or in a dozen little taps. That lets you plan a mission as a budget: a <b>Hohmann transfer</b>, the cheapest way between two circular orbits, is two burns — one to raise the far side, one to circularise when you arrive — and you can add up their costs before you light the engine.</p>
     <p>Spend it wisely. Real missions are shaped by their Δv budget more than by anything else, and so are the missions here: reaching geostationary orbit costs about 3,900 m/s, while a well-timed slingshot can turn just a few m/s into an escape.</p>
+  </section>
+  <section id="rocket-equation">
+    <h2>The rocket equation (why &Delta;v is precious)</h2>
+    
+    <p>In 1903 — the year of the Wright Flyer — a deaf, self-taught Russian schoolteacher named Konstantin Tsiolkovsky published the master equation of spaceflight. It answers one question: given a rocket, how much <a href="#delta-v">&Delta;v</a> can it produce? The answer depends on just two things: how fast the engine throws exhaust backwards, and what <em>fraction</em> of the rocket is fuel.</p>
+    <p>The cruelty is in the word fraction. Every kilogram of fuel must itself be accelerated by the fuel behind it, so the fuel needed grows <b>exponentially</b> with the &Delta;v you want. Doubling your &Delta;v does not double the fuel — it roughly squares the rocket. That is why a 111-metre Saturn V, 85% propellant by weight, delivered a capsule the size of a small camper van to the Moon.</p>
+    <p>It is also why rockets shed <b>stages</b>: dropping an empty tank means the remaining fuel no longer pays to carry it. And it is why every mission in this academy grades you on &Delta;v spent — in the real world those "a few hundred m/s saved" are the difference between a payload and a paperweight. Tsiolkovsky wrote it plainly: Earth is the cradle of humanity, but one cannot live in a cradle forever.</p>
   </section>
   <section id="thrust">
     <h2>Thrust &amp; fine control</h2>

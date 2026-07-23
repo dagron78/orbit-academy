@@ -282,4 +282,26 @@ function report(name, ok, dv, budget, s3) {
   report('13 Halo', ok0 && hold >= 86400 && S.dvUsed * 1000 <= lv.dv, S.dvUsed, lv.dv, lv.stars[0]);
 })();
 
+// ---- L14: the M7 corridor flown blind (no prediction) — Johnson's 140° rule ----
+(function () { const lv = L(14);
+  function attempt(burnAng) {
+    const S = mkSim(lv);
+    coast(lv, S, s => Math.abs(normDeg((Math.atan2(s.y, s.x) / DEG) - burnAng)) < 3, 20000);
+    coast(lv, S, s => Math.abs(normDeg((Math.atan2(s.y, s.x) / DEG) - burnAng)) < 0.3, 3000, null, 2);
+    burn(lv, S, retA, s => { const o = el(s); return o.rp - R_E <= 45; }, lv.accel * 0.5, 0.2);
+    let entryAng = null, pa;
+    coast(lv, S, s => { const alt = hyp(s.x, s.y) - R_E;
+      if (pa !== undefined && pa >= 80 && alt < 80) { entryAng = Math.atan2(s.y, s.x) / DEG; return true; }
+      pa = alt; return false; }, 20000);
+    return { S, entryAng };
+  }
+  // the pilot uses ONLY the briefed rule: burn ~140° of travel before the zone
+  const target = lv.zone.center / DEG;
+  const final = attempt(normDeg(target - 140));
+  const off = Math.abs(normDeg(final.entryAng - target));
+  console.log(`   L14 detail: blind 140°-rule entry misses zone centre by ${off.toFixed(2)}° (zone ±9°)`);
+  report('14 Human Computer', lv.noPred === true && off <= 9 && final.S.dvUsed * 1000 <= lv.dv,
+    final.S.dvUsed, lv.dv, lv.stars[0]);
+})();
+
 console.log(res.every(Boolean) ? '\nALL PASS' : '\nSOME FAILED');

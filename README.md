@@ -1,9 +1,10 @@
 # Orbit Academy
 
-A browser game that teaches orbital mechanics through 13 missions recreating real
+A browser game that teaches orbital mechanics through 14 missions recreating real
 NASA/SpaceX flights (Freedom 7 → Falcon 1 → ISS → Chandra → GEO → Crew Dragon
 rendezvous → splashdown → Artemis I → Apollo 8 → Apollo 13 → Voyager-style
-slingshot → Perseverance's Mars window → JWST-style L1 station-keeping), plus a
+slingshot → Perseverance's Mars window → JWST-style L1 station-keeping → a
+Friendship 7 reentry flown blind on Katherine Johnson's arithmetic), plus a
 four-lesson **Gravity Basics** on-ramp (Newton's cannonball, made playable), a
 Flight School tutorial, a free-flight sandbox, two standalone teaching labs
 (**Energy Well** and **Event Horizon**), a live **Kepler equal-areas overlay**,
@@ -205,7 +206,23 @@ parked exactly on the equilibrium, the instability (e-fold ≈ 1.7 days) would t
 weeks to matter, which would make the mission passively winnable — the error IS the
 mission. Objectives: 6 then 24 *continuous* hours inside 2,500 km (`S.flags.holdT`
 resets on excursion). The scripted pilot station-keeps a full day on 68 m/s with a
-dead-band servo. The sandbox moved to `n:14` (free — no save impact).
+dead-band servo. The sandbox moved to `n:15` (free — no save impact).
+
+### Mission 14 · The Human Computer (no prediction line)
+
+`noPred:true` makes `predict()` return null — no cyan line, no Ap/Pe dots, no ENTRY ✕.
+The player reflies the M7-style corridor on numbers alone: two custom HUD rows,
+`ENTRY PE` and `ZONE AHEAD` (degrees of travel to the recovery zone, sign-corrected
+for orbit direction), plus the briefed rule that entry falls ~140° of travel past the
+deorbit burn — which is real geometry, not flavor: the scripted pilot flies the rule
+blind and hits 0.06° from zone centre. Katherine Johnson / Friendship 7 framing;
+Mercury sprite reused. `n:14`, unlocked by Mission 13.
+
+Basics 2 ("The Throw") also gained **Galileo's control experiment**: `ghost:true`
+integrates a ball dropped from the same point at the same moment (same `rk4`, in the
+level's `tick`) and renders it with a live ALT tag — the fall is shared, only the
+travel differs. And the Field Guide gained `rocket-equation` (Tsiolkovsky, exponential
+tyranny, staging), linked from the Δv material.
 
 ## Explain Mode & the Field Guide
 
@@ -390,6 +407,7 @@ for briefing prose. Canvas draws bodies procedurally (gradients, no image assets
 | 11 Slingshot | 4 | 120 | 30 |
 | 12 Mars | 2,961 | 4,500 | 3,300 |
 | 13 Halo | 68 | 100 | 30 |
+| 14 Human Computer | 112 | 200 | 115 |
 
 (m/s. The scripted pilots are competent but not optimal; 3★ thresholds sit between
 optimal play and the script's performance.)
@@ -399,10 +417,7 @@ optimal play and the script's performance.)
 - More missions: bi-elliptic transfer (teaches when Hohmann *isn't* cheapest),
   Molniya-style ground-track flavor, asteroid intercept (DART), Starship HLS lunar landing
   (needs a landing/terminal-descent mechanic — currently "surface = crash").
-- A "Falling" Field Guide section mirroring the Gravity Basics arc; a ghost trail in
-  Basics 2 replaying Basics 1's straight drop alongside the curved throw (Galileo's
-  comparison made visible); a "Human Computer" mission (fly the corridor with the
-  prediction line off, Katherine Johnson briefing); Tsiolkovsky rocket-equation lesson.
+- A "Falling" Field Guide section mirroring the Gravity Basics arc.
 - Maneuver-node planner (click prediction line, drag prograde/normal handles) —
   biggest playability upgrade; the prediction infrastructure already supports it.
 - Mobile ergonomics: larger touch targets, two-finger rotate gesture.

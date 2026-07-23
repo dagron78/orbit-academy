@@ -774,22 +774,28 @@ const LEVELS=[
   fact:'Height traded for speed: that exchange you just watched powers everything you will fly here. In vacuum everything falls at the same rate — Apollo 15 dropped a hammer and a feather on the Moon to prove it. Next: what happens if you are moving sideways while you fall?'},
 
 { n:-3, free:true, tut:true, tutTitle:'GRAVITY 2 · THE THROW', badge:'BASICS 2', name:'The Throw', patch:'⚾', tag:'GRAVITY · LESSON 2 OF 4',
-  central:EARTH_CENTRAL, rails:[], maxR:5e5, burnupAlt:-1, predFloor:2,
+  central:EARTH_CENTRAL, rails:[], maxR:5e5, burnupAlt:-1, predFloor:2, ghost:true,
   dv:0, stars:[1e9,1e9], accel:0, warpMax:25, zoom0:0.55, focus0:'ship',
   predHorizon:700, predEvery:200,
   setup(){ return {x:0,y:R_E+100,vx:-1.6,vy:0,att:null}; },
   objectives:[
    {label:'Hands off again — this time you were thrown sideways. Watch the cyan line: still falling, just in a curve', sticky:true,
     test:(S)=>S.x<=-40},
-   {label:'Check ALT — dropping exactly like last time. Sideways speed does not switch gravity off', sticky:true, needsPrev:true,
+   {label:'Check the DROPPED BALL beside you — you are both losing height together', sticky:true, needsPrev:true,
     test:(S)=>hyp(S.x,S.y)-R_E<=55},
    {label:'Come down — a long way from where you started', sticky:true, needsPrev:true,
     test:(S)=>hyp(S.x,S.y)-R_E<=6}],
+  // Galileo's control experiment: a ball dropped from the same point at the same
+  // moment, integrated by the same rk4 — the fall is shared, only the travel differs
+  tick(S,L){ const g=S.flags.g||(S.flags.g={x:0,y:R_E+100,vx:0,vy:0,t:S.t});
+    const dt=S.t-g.t; g.t=S.t;
+    if(dt>0&&hyp(g.x,g.y)-R_E>0.4){ const ns=rk4(L,[g.x,g.y,g.vx,g.vy],S.t,dt,null);
+      g.x=ns[0];g.y=ns[1];g.vx=ns[2];g.vy=ns[3]; } },
   fail(){ return null; },
   brief:{
-    phys:'Throw a ball and it does not fall any slower — it falls while it travels, and the two motions together draw a curve. This time you start with the same 100 km of height plus 1.6 km/s of sideways speed. Gravity will take the height exactly as before; the sideways speed only decides where you come down.',
-    hist:'Galileo worked this out four centuries ago: the fall and the sideways travel are two separate stories happening at once. Drop one ball and throw another level with it — they hit the ground at the same moment.',
-    tip:'Fast-forward with . or WARP + if you like. Watch the curve steepen as you go: the sideways speed stays, the downward speed keeps growing.'},
+    phys:'Throw a ball and it does not fall any slower — it falls while it travels, and the two motions together draw a curve. This time you start with the same 100 km of height plus 1.6 km/s of sideways speed. And you will not fall alone: a second ball is simply DROPPED from the same spot at the same moment. Race it down and watch what the sideways speed does — and what it does not do.',
+    hist:'Galileo worked this out four centuries ago: the fall and the sideways travel are two separate stories happening at once. Drop one ball and throw another level with it — they hit the ground at almost the same moment.',
+    tip:'Keep an eye on the grey DROPPED BALL and its ALT tag. You both lose height together; only the ground you cover differs.'},
   fact:'You covered about 230 km before touching down, yet the fall itself took the same time as Lesson 1. Which raises a question: what if you were thrown so fast that the ground curved away beneath you before you could reach it?'},
 
 { n:-2, free:true, tut:true, tutTitle:'GRAVITY 3 · THE CANNONBALL', badge:'BASICS 3', name:'Newton’s Cannonball', patch:'💫', tag:'GRAVITY · LESSON 3 OF 4',
@@ -1137,7 +1143,35 @@ const LEVELS=[
     tip:'Watch L1 DIST. The instant it creeps, kill the drift with a tiny FINE burn along the Earth–Moon line — that is the unstable direction. Small and early beats big and late.'},
   fact:'JWST budgets roughly 2–4 m/s of station-keeping per year — the quietest driving in the solar system. The stable points L4 and L5 collect actual cosmic litter: Jupiter’s hold thousands of Trojan asteroids.'},
 
-{ n:14, free:true, name:'Free Flight', patch:'🧪', tag:'SANDBOX · EARTH–MOON SYSTEM',
+{ n:14, name:'The Human Computer', patch:'🧮', tag:'FRIENDSHIP 7 · GLENN & JOHNSON · 1962',
+  ship:'mercury', noPred:true,
+  central:EARTH_CENTRAL, maxR:5e5, rails:[],
+  dv:200, stars:[115,150], accel:0.02, warpMax:1000, zoom0:0.05, focus0:'earthc',
+  predHorizon:8000, predEvery:150, zone:{center:200*DEG,half:9*DEG}, entryAlt:80,
+  setup(){ return {x:0,y:6791,vx:-circ(6791),vy:0,att:Math.PI}; },
+  objectives:[{label:'Enter the atmosphere inside the recovery zone — with no prediction line',
+    test:(S)=>!!S.flags.entered}],
+  hud:(S,L)=>{const o=elements(MU_E,S.x,S.y,S.vx,S.vy);
+    const ccw=(S.x*S.vy-S.y*S.vx)>0;
+    let ahead=(L.zone.center-Math.atan2(S.y,S.x))/DEG; if(!ccw) ahead=-ahead;
+    ahead=((ahead%360)+360)%360;
+    return [['ENTRY PE',fmtKm(o.rp-R_E)],['ZONE AHEAD',Math.round(ahead)+'°']];},
+  tick(S,L){ const alt=hyp(S.x,S.y)-R_E;
+    if(S.flags.prevAlt!==undefined && S.flags.prevAlt>=L.entryAlt && alt<L.entryAlt){
+      const ang=Math.atan2(S.y,S.x);
+      const off=Math.abs(normDeg((ang-L.zone.center)/DEG));
+      if(off<=L.zone.half/DEG){ S.flags.entered=true; }
+      else S.flags.missKm=Math.round(off*DEG*R_E);
+    }
+    S.flags.prevAlt=alt; },
+  fail(S){ return S.flags.missKm?`Splashdown ${S.flags.missKm.toLocaleString('en-US')} km off target. Johnson’s rule: entry falls about 140° of travel past the burn. Start the retro burn when ZONE AHEAD reads ≈140°, bring ENTRY PE down to ~40 km, and trust the arithmetic.`:null; },
+  brief:{
+    phys:'The same reentry you flew for Dragon — but the cyan line is switched OFF. You will fly it the way 1962 flew it: on arithmetic. Two numbers replace the picture. ZONE AHEAD is how far around the recovery zone sits; ENTRY PE is how deep your path dips. The corridor rule, computed by hand before you were born: entry happens about 140° of travel after the deorbit burn.',
+    hist:'John Glenn would not fly Friendship 7 until Katherine Johnson personally re-checked the IBM’s trajectory numbers — “If she says they’re good, then I’m ready to go.” She had already done Shepard’s arc by hand, and would go on to help send Apollo to the Moon and bring 13 home.',
+    tip:'Warp until ZONE AHEAD ≈ 140°, retrograde-lock (E), burn ENTRY PE down to ~40 km, then ride it in. If you burned a beat early or late, FINE-trim: every second of travel moves the entry point.'},
+  fact:'NASA’s “computers” were people — many of them Black women mathematicians working without bylines. Johnson’s first signed report came only in 1960. In 2015, at age 97, she received the Presidential Medal of Freedom.'},
+
+{ n:15, free:true, name:'Free Flight', patch:'🧪', tag:'SANDBOX · EARTH–MOON SYSTEM',
   central:EARTH_CENTRAL, rails:[moonRail(40)], maxR:3e6,
   dv:12000, stars:[1e9,1e9], accel:0.02, warpMax:250000, zoom0:0.0012, focus0:'earthc',
   predHorizon:700000, predEvery:200, caBodies:['moon'], caShow:200000, soiShow:['moon'],
@@ -1312,6 +1346,7 @@ function spawnBoom(){
 function predict(){
   const L=G.L,S=G.S;
   if(!L||!S||G.demo) return null;
+  if(L.noPred) return null;              // "human computer" missions: fly on arithmetic, not pictures
   const P={pts:[],aps:[],ca:{},entry:null};
   let s=[S.x,S.y,S.vx,S.vy], t=S.t;
   const dom=dominant(L,S);
@@ -1761,6 +1796,19 @@ function render(now){
       ctx.beginPath(); ctx.arc(sx,sy,b.soi*z,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
     }
     drawBody(b,bx,by,b.R,now);
+  }
+  // Galileo's dropped-ball ghost (Basics 2)
+  if(L.ghost&&S.flags.g){
+    const g=S.flags.g, galt=Math.max(hyp(g.x,g.y)-R_E,0);
+    const [gx,gy]=w2s(g.x,g.y), [tx,ty]=w2s(0,R_E+100);
+    ctx.strokeStyle='rgba(200,215,235,0.3)'; ctx.setLineDash([2,5]);
+    ctx.beginPath(); ctx.moveTo(tx,ty); ctx.lineTo(gx,gy); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle='rgba(200,215,235,0.85)';
+    ctx.beginPath(); ctx.arc(gx,gy,3.5,0,Math.PI*2); ctx.fill();
+    ctx.font='10px monospace';
+    ctx.fillText('DROPPED BALL',gx+8,gy+3);
+    ctx.fillStyle='rgba(200,215,235,0.6)';
+    ctx.fillText('ALT '+fmtKm(galt),gx+8,gy+15);
   }
   // Lagrange point markers (Mission 13): equilibria of this sim's own dynamics
   if(L.lPoints&&L.rails.length){
