@@ -707,6 +707,20 @@ const SUN_CENTRAL={name:'SUN',mu:MU_S,R:R_SUN,draw:'sun'};
 
 function circ(rOrbit){ return Math.sqrt(MU_E/rOrbit); }
 
+/* Earth–Moon collinear Lagrange radii, solved once by bisection in this sim's own
+   frame (Earth-fixed, moon rail, indirect term included) — so the marked points are
+   equilibria of the exact dynamics the ship feels, not textbook approximations. */
+function lagRadial(x){ const D=R_MOON_ORB, w2=(MU_E+MU_M)/(D*D*D);
+  const moon = x<D ? MU_M/((D-x)*(D-x)) : -MU_M/((x-D)*(x-D));   // toward/away past the moon
+  return -MU_E/(x*x) + moon - MU_M/(D*D) + w2*x; }
+function lagRadial3(x){ const D=R_MOON_ORB, w2=(MU_E+MU_M)/(D*D*D); // opposite side of Earth
+  return -MU_E/(x*x) - MU_M/((D+x)*(D+x)) + MU_M/(D*D) + w2*x; }
+function lagSolve(f,lo,hi){ for(let i=0;i<80;i++){ const m=(lo+hi)/2;
+  (f(lo)<0)===(f(m)<0)?lo=m:hi=m; } return (lo+hi)/2; }
+const LAG_L1=lagSolve(lagRadial,0.5*R_MOON_ORB,0.99*R_MOON_ORB);
+const LAG_L2=lagSolve(lagRadial,1.01*R_MOON_ORB,1.35*R_MOON_ORB);
+const LAG_L3=lagSolve(lagRadial3,0.8*R_MOON_ORB,1.2*R_MOON_ORB);
+
 const LEVELS=[
 /* ---- GRAVITY BASICS — the on-ramp: from "things fall" to "orbit is falling sideways".
    Additive tutorial lessons (n:-4..-1). The grid renders in array order; free:true skips
@@ -1064,7 +1078,37 @@ const LEVELS=[
     tip:'Warp until MARS LEAD ≈ 44°, then burn prograde ~2,940 m/s. Trim until the Mars CA marker dips under 577,000 km. You’re flying at millions-to-one time warp: months pass in seconds.'},
   fact:'Every 26 months a fleet leaves for Mars in the same three-week window — in July 2020 alone: Perseverance, China’s Tianwen-1, and the UAE’s Hope, all racing down the same Hohmann road.'},
 
-{ n:13, free:true, name:'Free Flight', patch:'🧪', tag:'SANDBOX · EARTH–MOON SYSTEM',
+{ n:13, name:'Halo Station', patch:'🕸️', tag:'LAGRANGE L1 · EULER 1765 · JWST ERA',
+  ship:'chandra', lPoints:true,
+  central:EARTH_CENTRAL, rails:[moonRail(90)], maxR:8e5,
+  dv:100, stars:[30,60], accel:0.005, warpMax:2500, zoom0:0.0011, focus0:'ship',
+  predHorizon:250000, predEvery:250,
+  setup(){ const th=Math.PI/2, w=Math.sqrt((MU_E+MU_M)/Math.pow(R_MOON_ORB,3));
+    // arrive with a realistic insertion error (1,800 km high, 3 m/s hot) — parked exactly
+    // on the equilibrium the instability would take weeks to notice; the job is the error
+    const r=LAG_L1+1800, v=w*LAG_L1+0.003;
+    return {x:Math.cos(th)*r, y:Math.sin(th)*r,
+            vx:-Math.sin(th)*v, vy:Math.cos(th)*v, att:null}; },
+  objectives:[
+   {label:'Hold station within 2,500 km of L1 for 6 continuous hours', sticky:true,
+    test:(S)=>(S.flags.holdT||0)>=21600},
+   {label:'Make it a full day — 24 continuous hours on the saddle', sticky:true, needsPrev:true,
+    test:(S)=>(S.flags.holdT||0)>=86400}],
+  tick(S,L){ const b=L.rails[0], th=b.theta0+b.omega*S.t;
+    const d=hyp(S.x-Math.cos(th)*LAG_L1, S.y-Math.sin(th)*LAG_L1);
+    S.flags.l1d=d;
+    const dt=S.t-(S.flags.pt||S.t); S.flags.pt=S.t;
+    S.flags.holdT=d<=2500?(S.flags.holdT||0)+dt:0; },
+  hud:(S)=>[['L1 DIST',fmtKm(S.flags.l1d||0)],['HOLD',fmtDur(S.flags.holdT||0)]],
+  fail(S){ if((S.flags.l1d||0)>50000) return 'You slid off the saddle. L1 balances like a marble on a hilltop — it politely sheds anything that lingers off-centre. Correct the drift while it is small: a few m/s early beats a big burn late.';
+    return null; },
+  brief:{
+    phys:'Between Earth and Moon lies a point where the two pulls and the sweep of your orbit balance perfectly. Park there and you circle Earth in lockstep with the Moon, hanging on the line between them — almost. L1 is a saddle point: stable along one direction, a hilltop along the other. Getting there was the easy part (you are there). Your mission is to STAY, with a thimble of fuel and a light touch.',
+    hist:'Leonhard Euler found the three in-line balance points in 1765; Joseph-Louis Lagrange added the stable L4 and L5 in 1772 — a century before anything could fly. Today the James Webb Space Telescope lives this exact mission at the Sun–Earth L2, spending a few m/s a year to sit still in the sky.',
+    tip:'Watch L1 DIST. The instant it creeps, kill the drift with a tiny FINE burn along the Earth–Moon line — that is the unstable direction. Small and early beats big and late.'},
+  fact:'JWST budgets roughly 2–4 m/s of station-keeping per year — the quietest driving in the solar system. The stable points L4 and L5 collect actual cosmic litter: Jupiter’s hold thousands of Trojan asteroids.'},
+
+{ n:14, free:true, name:'Free Flight', patch:'🧪', tag:'SANDBOX · EARTH–MOON SYSTEM',
   central:EARTH_CENTRAL, rails:[moonRail(40)], maxR:3e6,
   dv:12000, stars:[1e9,1e9], accel:0.02, warpMax:250000, zoom0:0.0012, focus0:'earthc',
   predHorizon:700000, predEvery:200, caBodies:['moon'], caShow:200000, soiShow:['moon'],
@@ -1688,6 +1732,18 @@ function render(now){
     }
     drawBody(b,bx,by,b.R,now);
   }
+  // Lagrange point markers (Mission 13): equilibria of this sim's own dynamics
+  if(L.lPoints&&L.rails.length){
+    const b=L.rails[0], th=b.theta0+b.omega*S.t;
+    ctx.font='10px monospace';
+    for(const [r,a,nm] of [[LAG_L1,th,'L1'],[LAG_L2,th,'L2'],[LAG_L3,th+Math.PI,'L3'],
+                           [R_MOON_ORB,th+Math.PI/3,'L4'],[R_MOON_ORB,th-Math.PI/3,'L5']]){
+      const [sx,sy]=w2s(Math.cos(a)*r,Math.sin(a)*r);
+      ctx.strokeStyle=nm==='L1'?'rgba(95,208,255,0.95)':'rgba(95,208,255,0.45)';
+      ctx.beginPath(); ctx.moveTo(sx,sy-5); ctx.lineTo(sx+5,sy); ctx.lineTo(sx,sy+5); ctx.lineTo(sx-5,sy); ctx.closePath(); ctx.stroke();
+      ctx.fillStyle=ctx.strokeStyle; ctx.fillText(nm,sx+8,sy-6);
+    }
+  }
   // trail
   if(S.trail.length>3){
     ctx.strokeStyle='rgba(255,180,87,0.3)'; ctx.lineWidth=1;
@@ -1951,7 +2007,7 @@ const KEP={
 /* ============================== UI ============================== */
 const $=id=>document.getElementById(id);
 // lessons (n<=0) and the sandbox aren't numbered missions — show their tag alone
-const missionTag=L=>(L.n>0&&L.n<=12?'MISSION '+String(L.n).padStart(2,'0')+' · ':'')+L.tag;
+const missionTag=L=>(L.n>0&&!L.free?'MISSION '+String(L.n).padStart(2,'0')+' · ':'')+L.tag;
 const UI={
   toastTimes:{},
   toast(msg,cls){
@@ -2065,7 +2121,7 @@ const UI={
         '<div>MISSION TIME<b>'+fmtDur(S.t)+'</b></div>';
       $('resultFact').textContent=L.fact||'';
       const nx=LEVELS.find(l=>l.n===L.n+1);
-      $('rsNextBtn').style.display=(L.n<12&&nx)?'inline-block':'none';
+      $('rsNextBtn').style.display=(nx&&(L.n<12||!nx.free))?'inline-block':'none';
       $('rsNextBtn').textContent=nx&&nx.n===0?'FLIGHT SCHOOL':(nx&&nx.n<0?'NEXT LESSON':'NEXT MISSION');
     }else{
       $('rsTitle').textContent='Mission Failed';

@@ -248,4 +248,38 @@ function report(name, ok, dv, budget, s3) {
   report('12 Mars', best.hit && best.dv * 1000 <= lv.dv, best.dv, lv.dv, lv.stars[0]);
 })();
 
+// ---- L13: L1 station-keeping with a dead-band servo ----
+(function () { const lv = L(13), S = mkSim(lv);
+  const b = lv.rails[0], w = b.omega, L1 = C.LAG_L1, D = C.R_MOON_ORB;
+  // independent equilibrium check: re-solve L1 from scratch and compare to the game's
+  const w2 = (MU_E + MU_M) / (D * D * D);
+  const f = x => -MU_E / (x * x) + MU_M / ((D - x) * (D - x)) - MU_M / (D * D) + w2 * x;
+  let lo = 0.5 * D, hi = 0.99 * D;
+  for (let i = 0; i < 80; i++) { const m = (lo + hi) / 2; (f(lo) < 0) === (f(m) < 0) ? lo = m : hi = m; }
+  const ok0 = Math.abs((lo + hi) / 2 - L1) < 50;
+  const l1p = t => { const th = b.theta0 + w * t; return [Math.cos(th) * L1, Math.sin(th) * L1]; };
+  const l1v = t => { const th = b.theta0 + w * t; return [-Math.sin(th) * w * L1, Math.cos(th) * w * L1]; };
+  let hold = 0, maxD = 0, nBurns = 0, tPrev = 0;
+  while (hold < 86400 && S.t < 8 * 86400 && S.dvUsed < 0.1) {
+    stepOnce(lv, S, null, 0, 120);
+    const [lx, ly] = l1p(S.t);
+    const d = hyp(S.x - lx, S.y - ly);
+    maxD = Math.max(maxD, d);
+    hold = d <= 2500 ? hold + (S.t - tPrev) : 0; tPrev = S.t;
+    if (d > 700) {                                   // servo: close at d/40,000 s on FINE thrust
+      nBurns++;
+      for (let i = 0; i < 20000; i++) {
+        const [lx2, ly2] = l1p(S.t), [lvx2, lvy2] = l1v(S.t);
+        const rx = S.x - lx2, ry = S.y - ly2;
+        const ex = (lvx2 - rx / 40000) - S.vx, ey = (lvy2 - ry / 40000) - S.vy;
+        if (hyp(ex, ey) < 0.0004) break;
+        stepOnce(lv, S, Math.atan2(ey, ex), lv.accel * 0.1);
+        hold = hyp(S.x - lx2, S.y - ly2) <= 2500 ? hold + (S.t - tPrev) : 0; tPrev = S.t;
+      }
+    }
+  }
+  console.log(`   L13 detail: hold ${(hold / 3600).toFixed(1)} h, max drift ${Math.round(maxD)} km, ${nBurns} corrections`);
+  report('13 Halo', ok0 && hold >= 86400 && S.dvUsed * 1000 <= lv.dv, S.dvUsed, lv.dv, lv.stars[0]);
+})();
+
 console.log(res.every(Boolean) ? '\nALL PASS' : '\nSOME FAILED');

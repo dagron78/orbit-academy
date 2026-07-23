@@ -25,6 +25,7 @@ globalThis.performance={now:()=>0};
 globalThis.G={cam:{zoom:1}};
 """
 exports = ("\nmodule.exports={LEVELS,railPos,railVel,accelAt,adaptDt,rk4,elements,"
-           "relTo,dominant,hyp,normDeg,DEG,MU_E,MU_M,MU_S,R_E,R_M,circ};\n")
+           "relTo,dominant,hyp,normDeg,DEG,MU_E,MU_M,MU_S,R_E,R_M,circ,"
+           "LAG_L1,LAG_L2,LAG_L3,R_MOON_ORB};\n")
 (here / 'core.js').write_text(stubs + m.group(1) + exports)
 print("core.js written —", len(m.group(1)), "chars extracted")
