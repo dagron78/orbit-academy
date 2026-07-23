@@ -131,42 +131,80 @@
   #wellCv.drag{cursor:grabbing}
   .wpanel{position:absolute;background:var(--panel);border:1px solid var(--line);border-radius:9px;
     padding:11px 13px;backdrop-filter:blur(6px);z-index:2}
-  #wLesson{top:12px;left:12px;width:330px;max-height:calc(100vh - 200px);overflow-y:auto}
-  #wLesson .eyebrow{font-size:9.5px;letter-spacing:.16em;color:var(--amber)}
-  #wLesson h4{font-size:13px;margin:5px 0 8px;letter-spacing:.09em;text-transform:uppercase}
+  #wLesson{top:12px;left:12px;width:352px;max-height:calc(100vh - 150px);overflow-y:auto}
+  #wLesson .weyebrow{font-size:9.5px;letter-spacing:.14em;color:var(--amber);
+    display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  #wLesson .weyebrow .wact{color:var(--amber)}
+  #wLesson .weyebrow .wof{color:var(--faint);letter-spacing:.1em}
+  #wActBar{display:flex;gap:3px;margin:7px 0 2px}
+  #wActBar i{flex:1;height:3px;border-radius:2px;background:#1a2740}
+  #wActBar i.on{background:var(--amber)} #wActBar i.done{background:rgba(255,180,87,.4)}
+  #wLesson h4{font-size:15px;margin:6px 0 8px;letter-spacing:.02em;color:var(--ink);
+    font-family:var(--sans);font-weight:650;text-transform:none;line-height:1.25}
   #wLesson p{font-family:var(--sans);font-size:12.5px;line-height:1.62;color:var(--ink);margin:0}
   #wLesson .whint{margin-top:9px;border-left:2px solid var(--amber);padding-left:9px;
     color:var(--amber);font-size:11.5px;line-height:1.5}
   #wLesson b{color:var(--cyan);font-weight:600}
-  .wnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:11px}
+  #wLesson b.hot{color:var(--amber)}
+  /* prediction card */
+  #wPredict{margin-top:11px;padding:10px 11px;border:1px solid rgba(255,180,87,.4);border-radius:8px;
+    background:rgba(255,180,87,.06);display:none}
+  #wPredict.on{display:block}
+  #wPredict .pq{font-family:var(--sans);font-size:12px;line-height:1.5;color:var(--ink);margin:0 0 9px}
+  #wPredict .pq b{color:var(--amber)}
+  #wPredict .plabel{font-size:9px;letter-spacing:.18em;color:var(--amber);margin-bottom:6px}
+  #wChoices{display:flex;flex-direction:column;gap:6px}
+  #wChoices button{text-align:left;background:#101a2c;border:1px solid var(--line);color:var(--ink);
+    border-radius:6px;padding:8px 11px;font-family:var(--sans);font-size:12px;line-height:1.35;transition:.12s}
+  #wChoices button:hover:not(:disabled){border-color:var(--amber)}
+  #wChoices button:disabled{cursor:default}
+  #wChoices button.right{border-color:var(--good);background:rgba(87,224,141,.13);color:var(--good)}
+  #wChoices button.wrong{border-color:var(--bad);background:rgba(255,111,97,.12);color:var(--bad);opacity:.75}
+  #wReveal{display:none;margin-top:9px;font-family:var(--sans);font-size:11.5px;line-height:1.5;color:var(--ink)}
+  #wReveal.on{display:block}
+  #wReveal .verdict{font-weight:700;letter-spacing:.02em}
+  #wReveal.good .verdict{color:var(--good)} #wReveal.bad .verdict{color:var(--amber)}
+  .wnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:13px}
   .wnav span{font-size:9.5px;letter-spacing:.13em;color:var(--dim)}
   .wnav button{background:#101a2c;border:1px solid var(--line);color:var(--ink);border-radius:6px;
-    padding:5px 12px;font-size:11px}
-  .wnav button:hover:not(:disabled){border-color:var(--amber)}
+    padding:6px 13px;font-size:11px}
+  .wnav button#wNext{background:var(--amber);color:#1a1006;border-color:var(--amber);font-weight:700}
+  .wnav button:hover:not(:disabled){filter:brightness(1.12);border-color:var(--amber)}
   .wnav button:disabled{opacity:.3;cursor:not-allowed}
 
-  #wEnergy{top:12px;right:12px;width:236px}
-  #wEnergy .tsec{font-size:9.5px;letter-spacing:.14em;color:var(--cyan);margin:0 0 8px}
+  #wEnergy{top:12px;right:12px;width:250px}
+  #wEnergy .tsec{font-size:9.5px;letter-spacing:.14em;color:var(--cyan);margin:0 0 3px}
+  #wEnergy .tsub{font-size:9.5px;color:var(--dim);margin:0 0 10px;font-family:var(--sans)}
+  /* the big energy meter */
+  #wMeter{display:flex;gap:11px;margin:4px 0 10px}
+  #wTube{position:relative;width:52px;height:236px;border:1px solid var(--line);border-radius:6px;flex:none;
+    background:linear-gradient(180deg,rgba(95,208,255,.06),rgba(4,7,14,.55));overflow:hidden}
+  #wHeight{position:absolute;left:0;right:0;bottom:0;
+    background:linear-gradient(180deg,rgba(126,162,216,.62),rgba(126,162,216,.30));transition:height .05s linear}
+  #wMoving{position:absolute;left:0;right:0;
+    background:linear-gradient(180deg,rgba(255,180,87,.78),rgba(255,180,87,.34))}
+  #wTotal{position:absolute;left:-3px;right:-3px;height:2px;background:var(--cyan);box-shadow:0 0 8px var(--cyan);z-index:3}
+  #wEscLine{position:absolute;left:0;right:0;top:0;height:0;border-top:1px dashed rgba(150,172,205,.7)}
+  #wEarth{position:absolute;left:0;right:0;bottom:0;height:9px;
+    background:repeating-linear-gradient(90deg,#1d4a72 0 4px,#163a5c 4px 8px);border-top:1px solid rgba(120,190,255,.4)}
+  #wTubeKeys{flex:1;display:flex;flex-direction:column;justify-content:space-between;font-family:var(--sans);
+    font-size:10px;line-height:1.28;padding:1px 0}
+  #wTubeKeys .kk{position:relative;padding-left:14px}
+  #wTubeKeys .kk::before{content:"";position:absolute;left:0;top:3px;width:9px;height:9px;border-radius:2px}
+  #wTubeKeys .kFree{color:rgba(150,172,205,.85)} #wTubeKeys .kFree::before{background:none;border-top:1px dashed rgba(150,172,205,.7);border-radius:0;top:7px}
+  #wTubeKeys .kMove{color:var(--amber)} #wTubeKeys .kMove::before{background:rgba(255,180,87,.7)}
+  #wTubeKeys .kHt{color:#8fb0e0} #wTubeKeys .kHt::before{background:rgba(126,162,216,.6)}
+  #wTubeKeys .kTot{color:var(--cyan)} #wTubeKeys .kTot::before{height:2px;top:7px;background:var(--cyan)}
+  #wTubeKeys b{display:block;font-size:12.5px;font-family:var(--mono);font-variant-numeric:tabular-nums;font-weight:600}
+  #wLockNote{font-size:10px;font-family:var(--sans);color:var(--good);margin:-4px 0 9px;min-height:14px;transition:.15s}
+  #wLockNote.rising{color:var(--good)} #wLockNote.falling{color:var(--bad)}
   #wEnergy table{width:100%;border-collapse:collapse;font-size:11px}
   #wEnergy td{padding:1.5px 0;font-variant-numeric:tabular-nums}
   #wEnergy td:first-child{color:var(--dim);font-size:9.5px;letter-spacing:.05em}
   #wEnergy td:last-child{text-align:right}
   #wEnergy tr.rule td{border-top:1px solid var(--line);padding-top:5px}
-  #wEnergy .ke td:last-child{color:var(--amber)}
-  #wEnergy .pe td:last-child{color:#7ea2d8}
-  #wEnergy .tot td{color:var(--cyan)!important;font-size:11.5px}
-  #wLadWrap{display:flex;gap:9px;margin:9px 0 3px}
-  #wLadder{position:relative;width:34px;height:128px;border:1px solid var(--line);border-radius:4px;
-    background:linear-gradient(180deg,rgba(95,208,255,.05),rgba(4,7,14,.6));overflow:hidden;flex:none}
-  #wLadFill{position:absolute;left:0;right:0;background:linear-gradient(180deg,rgba(255,180,87,.55),rgba(255,180,87,.16))}
-  #wLadE{position:absolute;left:-2px;right:-2px;height:2px;background:var(--cyan);box-shadow:0 0 7px var(--cyan)}
-  #wLadPE{position:absolute;left:0;right:0;height:1px;background:#7ea2d8}
-  #wLadZero{position:absolute;left:0;right:0;top:0;height:1px;border-top:1px dashed var(--faint)}
-  #wLadKeys{font-size:9px;color:var(--dim);line-height:1.5;letter-spacing:.03em;
-    display:flex;flex-direction:column;justify-content:space-between;padding:1px 0}
-  #wLadKeys i{font-style:normal;display:block}
-  #wLadKeys .k1{color:var(--faint)} #wLadKeys .k2{color:var(--cyan)}
-  #wLadKeys .k3{color:var(--amber)} #wLadKeys .k4{color:#7ea2d8}
+  #wEnergy tr.hi td:last-child{color:var(--amber)}
+  #wEnergy .techhead{font-size:8.5px;letter-spacing:.12em;color:var(--faint);padding-top:8px}
 
   #wBar{position:absolute;bottom:0;left:0;right:0;display:flex;align-items:flex-end;
     justify-content:center;gap:10px;padding:10px;flex-wrap:wrap;z-index:2}
@@ -181,9 +219,10 @@
     #telemetry{display:none}
     #missionPanel{max-width:230px}
     .card{padding:16px 18px}
-    #wLesson{width:calc(100% - 24px);max-height:36vh}
-    #wEnergy{top:auto;bottom:118px;right:12px;width:190px}
-    #wEnergy #wLadWrap{display:none}
+    #wLesson{width:calc(100% - 24px);max-height:42vh}
+    #wEnergy{top:auto;bottom:120px;right:12px;width:172px}
+    #wTube{height:150px;width:40px}
+    #wEnergy table{display:none}
     #wBar{gap:6px;padding:6px}
   }
 </style>
@@ -308,33 +347,42 @@
   <canvas id="wellCv"></canvas>
 
   <div class="wpanel" id="wLesson">
-    <div class="eyebrow" id="wLessonTag"></div>
+    <div class="weyebrow"><span class="wact" id="wLessonTag"></span><span class="wof" id="wStep"></span></div>
+    <div id="wActBar"></div>
     <h4 id="wLessonName"></h4>
     <p id="wLessonBody"></p>
     <p class="whint" id="wLessonHint"></p>
+    <div id="wPredict">
+      <div class="plabel">🔮 PREDICT FIRST</div>
+      <p class="pq" id="wPredictQ"></p>
+      <div id="wChoices"></div>
+      <div id="wReveal"><span class="verdict" id="wVerdict"></span> <span id="wRevealTxt"></span></div>
+    </div>
     <div class="wnav">
       <button id="wPrev">◀ BACK</button>
-      <span id="wStep"></span>
       <button id="wNext">NEXT ▶</button>
     </div>
   </div>
 
   <div class="wpanel" id="wEnergy">
-    <div class="tsec">ENERGY · PER KILOGRAM</div>
-    <div id="wLadWrap">
-      <div id="wLadder">
-        <div id="wLadFill"></div>
-        <div id="wLadZero"></div>
-        <div id="wLadPE"></div>
-        <div id="wLadE"></div>
+    <div class="tsec">THE ENERGY METER</div>
+    <div class="tsub" id="wMeterSub">watch these two trade as the craft moves</div>
+    <div id="wMeter">
+      <div id="wTube">
+        <div id="wHeight"></div>
+        <div id="wMoving"></div>
+        <div id="wTotal"></div>
+        <div id="wEscLine"></div>
+        <div id="wEarth"></div>
       </div>
-      <div id="wLadKeys">
-        <i class="k1">─ 0 · ESCAPE (r = ∞)</i>
-        <i class="k2">━ TOTAL ENERGY (fixed unless you burn)</i>
-        <i class="k3">▮ KINETIC (the gap)</i>
-        <i class="k4">─ POTENTIAL (your height)</i>
+      <div id="wTubeKeys">
+        <div class="kk kFree">FREE — escaped</div>
+        <div class="kk kTot">TOTAL<b id="wkTot">—</b></div>
+        <div class="kk kMove">MOVING energy<b id="wkMove">—</b></div>
+        <div class="kk kHt">HEIGHT energy<b id="wkHt">—</b></div>
       </div>
     </div>
+    <div id="wLockNote"></div>
     <table id="wTable"></table>
   </div>
 
@@ -1784,79 +1832,147 @@ const WELL={
   zOf(e){ return this.DEPTH*e/(-this.PHI0); },        // energy (MJ/kg) -> world height (km)
   zSurf(r){ return -this.DEPTH*R_E/r; },              // the funnel itself: PE(r) mapped to height
 
-  /* ---------- lessons ---------- */
+  /* ---------- lessons ----------
+     A guided arc from middle-school intuition to real orbital energy. Four acts:
+     I  THE BOWL — plain words, no formulas.  II THE TWO ENERGIES — name & measure them.
+     III THE SURPRISES — the counter-intuitive results.  IV THE REAL RULES — the deep why.
+     Vocabulary is introduced only when the picture has earned it. */
+  ACTS:['I · THE BOWL','II · TWO ENERGIES','III · THE SURPRISES','IV · THE REAL RULES'],
   LESSONS:[
-    { tag:'LESSON 01 · THE LANDSCAPE', name:'The Well',
-      body:'Every point on this funnel is a place you could be, and its <b>height is potential energy</b>: '+
-           'PE = −μ/r. Deep means close to Earth. The rim at the top is infinity, where PE = 0 — '+
-           'gravitational energy is negative because you have to <b>add</b> energy to climb out.<br><br>'+
-           'The craft is in a circular orbit, so it rides one contour line at constant height. '+
-           'KE, PE and TOTAL all sit still.',
-      hint:'Drag the scene to look around. Nothing is moving on the energy panel — that is what "circular" means.',
+    /* ===== ACT I — THE BOWL ===== */
+    { act:0, name:'A marble in a bowl',
+      body:'Forget space for a second. Picture a marble rolling around the inside of a smooth bowl. '+
+           'Roll it fast and it climbs high up the side; near the top it <b class="hot">slows down</b>, '+
+           'stops for an instant, then rolls back down and <b class="hot">speeds up</b> again.<br><br>'+
+           'This glowing funnel is that bowl — it\'s a map of <b>Earth\'s gravity</b>. Down the middle is '+
+           'Earth. The little craft is your marble. It never touches the sides; it just circles, forever, '+
+           'because space has nothing to slow it down.',
+      hint:'Drag anywhere to look around the bowl. Right now the craft rides one level, going the same speed all the way round — that\'s a circular orbit.',
       setup(){ return this.circState(R_E+900); } },
 
-    { tag:'LESSON 02 · THE TRADE', name:'Climbing Costs Speed',
-      body:'Same well, now an ellipse. Watch the craft climb the wall out to apoapsis and fall back.<br><br>'+
-           'The cyan <b>total-energy plane</b> never moves. The funnel under the craft rises and falls. '+
-           'The amber column between them is <b>kinetic energy</b> — it is squeezed thin at the top of the '+
-           'climb and stretched wide at the bottom. Speed is just the energy you have not spent on height.',
-      hint:'KE + PE = TOTAL, every instant, to the last decimal. Gravity is a lossless trade.',
-      setup(){ return this.orbState(R_E+400,R_E+26000,'pe'); } },
+    { act:0, name:'The trade: height for speed',
+      body:'Now the craft is on a stretched, oval path. Watch it climb the wall and fall back, and watch '+
+           'the two coloured bars in the ENERGY METER on the right.<br><br>'+
+           'As it climbs, the blue <b>height</b> bar grows and the amber <b>moving</b> bar shrinks — it '+
+           'trades speed for height. Falling back, the trade runs in reverse. The cyan <b>TOTAL</b> line on '+
+           'top <b class="hot">never moves</b>. Nothing is lost; the marble just pours its energy back and '+
+           'forth between two buckets.',
+      hint:'The amber bar is the craft\'s speed; the blue bar is its height. Their top — the total — stays pinned. Coasting can\'t change it.',
+      predict:{ q:'The craft is climbing away from Earth right now. What happens to its <b>moving energy</b> (its speed)?',
+        choices:[{t:'It goes up — it\'s escaping, so it speeds up'},
+                 {t:'It goes down — climbing costs speed',ok:true},
+                 {t:'It stays the same — nothing pushes it'}],
+        good:'Right. Climbing spends moving energy to buy height — the amber bar shrinks as the blue one grows.',
+        bad:'Look at the meter: as it climbs, the amber (moving) bar shrinks. Climbing <b>costs</b> speed; that energy becomes height.' },
+      setup(){ return this.orbState(R_E+500,R_E+30000,'pe'); } },
 
-    { tag:'LESSON 03 · THE WATERLINE', name:'How High Could You Ever Get?',
-      body:'Where the energy plane cuts the funnel is <b>r = −μ/E</b>: the radius you would reach if you '+
-           'turned all your kinetic energy into height. It is a hard ceiling — you can never cross that ring.<br><br>'+
-           'But you never quite touch it either. Apoapsis falls short, because at the top you are still '+
-           'moving <b>sideways</b>. That leftover sideways motion is angular momentum, and it is why '+
-           'orbits circle instead of falling.',
-      hint:'Compare CEILING and APOAPSIS on the panel — the gap between them is the sideways speed you keep.',
-      setup(){ return this.orbState(R_E+400,R_E+26000,'pe'); } },
+    /* ===== ACT II — THE TWO ENERGIES ===== */
+    { act:1, name:'The two energies have names', tech:true,
+      body:'Those two buckets are real physics quantities.<br><br>'+
+           'The amber one is <b>kinetic energy</b> — <i>moving</i> energy. Faster = more. '+
+           'The blue one is <b>potential energy</b> — <i>stored</i> energy of position, like a raised weight. '+
+           'Higher up the well = more.<br><br>'+
+           'Their sum is the <b>total energy</b>, and for a coasting craft it is <b class="hot">perfectly '+
+           'constant</b>. That single rule — kinetic + potential = constant — explains every orbit you will '+
+           'ever see.',
+      hint:'The meter now also shows numbers, in MJ per kilogram. Add the amber and blue values: you always get the cyan total.',
+      setup(){ return this.orbState(R_E+500,R_E+24000,'pe'); } },
 
-    { tag:'LESSON 04 · BURNS', name:'Thrust Moves the Plane',
-      body:'A rocket is an energy pump. Burning <b>prograde</b> adds kinetic energy, which lifts the whole '+
-           'plane — and with it your ceiling, your apoapsis, your period. Burning <b>retrograde</b> lowers it.<br><br>'+
-           'The funnel never changes. Earth\'s gravity is fixed geography; all you ever control is what '+
-           'level you are floating at inside it.',
-      hint:'Hold PROGRADE and watch the cyan plane rise. Then RETRO to put it back. The surface never moves.',
+    { act:1, name:'How high can it possibly get?', tech:true,
+      body:'The cyan TOTAL line is a hard budget. If the craft turned <i>all</i> its moving energy into '+
+           'height, it would rise until height alone equals the total — the <b>ceiling</b>, drawn as a ring '+
+           'where the energy plane cuts the funnel.<br><br>'+
+           'But it never gets there. The top of the oval (apoapsis) always falls short of the ceiling — '+
+           'because even at its highest the craft is still sliding <b class="hot">sideways</b>, and that '+
+           'sideways motion is speed it never cashed in for height.',
+      hint:'On the meter the ceiling is the TOTAL line; the craft\'s blue bar rises toward it but never reaches it. That gap is its leftover sideways speed.',
+      predict:{ q:'Will the craft ever coast all the way up to the <b>ceiling ring</b> on its own?',
+        choices:[{t:'Yes — given enough time it drifts up to it'},
+                 {t:'No — it\'s always still moving sideways at the top',ok:true},
+                 {t:'Only if Earth\'s gravity weakens up there'}],
+        good:'Exactly. At the top it still has sideways speed, so some energy stays "moving" — the blue bar can\'t reach the total.',
+        bad:'Watch the top of the climb: the craft is still sweeping sideways, so it keeps some moving energy. The ceiling is never reached.' },
+      setup(){ return this.orbState(R_E+500,R_E+24000,'pe'); } },
+
+    { act:1, name:'A rocket adds energy', tech:true,
+      body:'So far the total never changed. A <b>rocket engine</b> is the one thing that can change it.<br><br>'+
+           'Firing <b>prograde</b> (the way you\'re going) pours in kinetic energy and lifts the whole '+
+           'cyan line — raising your ceiling, your high point, your whole orbit. Firing <b>retrograde</b> '+
+           '(backwards) drains energy and drops the line.<br><br>'+
+           'Notice what does <b class="hot">not</b> change: the funnel. Earth\'s gravity is fixed scenery. '+
+           'All a rocket does is choose which level you float at inside it.',
+      hint:'Hold PROGRADE (W or the button) and watch the cyan TOTAL line climb. Hold RETRO to lower it. The bowl itself never moves.',
+      predict:{ q:'You\'re about to fire the engine <b>prograde</b>. On the meter, what moves?',
+        choices:[{t:'The whole bowl/funnel rises with you'},
+                 {t:'The cyan TOTAL line rises; the bowl stays put',ok:true},
+                 {t:'Only the blue height bar, instantly'}],
+        good:'Right — the engine lifts your total energy (cyan line). Gravity\'s bowl is fixed; you just move to a higher level in it.',
+        bad:'Try it: the funnel doesn\'t budge. The engine raises your TOTAL energy line. Gravity is scenery you can\'t edit.' },
       setup(){ return this.circState(R_E+900); } },
 
-    { tag:'LESSON 05 · OBERTH', name:'A Metre Per Second Is Worth More Down Deep',
-      body:'Energy grows as ΔE = v · Δv — proportional to <b>how fast you are already going</b>. Deep in the '+
-           'well you are fast, so each second of burn buys far more energy than the same burn out at apoapsis.<br><br>'+
-           'That is the Oberth effect, and it is why every real departure burn — TLI, Mars injection — is '+
-           'lit at periapsis, at the bottom of the well.',
-      hint:'Watch "1 m/s BUYS" as you coast. Burn 100 m/s at periapsis, reset, then burn 100 m/s at apoapsis — compare apoapsis gained.',
+    /* ===== ACT III — THE SURPRISES ===== */
+    { act:2, name:'The backwards rule', ref:true, demo:'backwards',
+      body:'Here is the thing that breaks everyone\'s brain. Autopilot fires <b>prograde</b> — forward, '+
+           'speeding the craft up — then cuts the engine and coasts.<br><br>'+
+           'You added speed... yet watch where it ends up: high on the far side, moving '+
+           '<b class="hot">slower</b> than it started, taking <b class="hot">longer</b> to go around. '+
+           'A forward burn buys altitude, and altitude is paid for in speed. So to move faster in orbit you '+
+           'drop <i>lower</i>; to slow down you go <i>higher</i>. Racing drivers hate this. Gravity does not care.',
+      hint:'Watch SPEED NOW against SPEED AT START in the panel. The engine sped it up — but up high it\'s slower than it began. Press ↺ to replay.',
+      predict:{ q:'After a <b>forward</b> (prograde) burn, the craft coasts up to its new high point. Compared to its original circular speed, up there it will be…',
+        choices:[{t:'Faster — we just added speed with the engine'},
+                 {t:'Slower — the added energy became height',ok:true},
+                 {t:'Exactly the same speed'}],
+        good:'Mind = blown, correctly. The burn raised its energy, but by the top almost all of it is height, so it\'s moving slower than it began.',
+        bad:'Counter-intuitive but true: at the new high point it\'s SLOWER than its original circular speed. The engine\'s energy turned into height, not lasting speed.' },
+      setup(){ this.auto={mode:'backwards',stage:0}; return this.circState(R_E+900); } },
+
+    { act:2, name:'Where you burn matters — Oberth', tech:true,
+      body:'Fuel is not worth the same everywhere. The energy a burn adds is '+
+           '<b>speed you already have × speed you add</b> — so the faster you\'re already going, the more '+
+           'each second of engine buys.<br><br>'+
+           'And you go fastest <b class="hot">deep in the well</b>, at the low point. A burn there is worth '+
+           'far more than the identical burn up high. This is the <b>Oberth effect</b>, and it is why every '+
+           'real trip to the Moon or Mars lights its big engine at the bottom of the dive.',
+      hint:'Coast and watch "1 m/s BUYS" in the panel swing as speed changes. Burn low, then reset and burn high — compare how far the ceiling jumps.',
       setup(){ return this.orbState(R_E+400,R_E+30000,'pe'); } },
 
-    { tag:'LESSON 06 · ESCAPE', name:'Raising the Plane to the Rim',
-      body:'The rim of the well is E = 0. Get the plane there and the funnel never rises to meet you: '+
-           'no ceiling, no apoapsis, no return. That is escape, and it takes v = √(2μ/r) — exactly √2 '+
-           'times circular speed.<br><br>'+
-           'Push past zero and the leftover is <b>C3 = 2E</b>, the currency interplanetary mission '+
-           'planners actually trade in.',
-      hint:'Hold PROGRADE until TOTAL crosses zero. The ceiling ring vanishes — watch the panel say ESCAPE.',
+    { act:2, name:'Breaking free', tech:true,
+      body:'What if you keep firing? The cyan line rises toward the rim of the well, where total energy '+
+           '= 0. Reach it and something wonderful happens: the funnel <b class="hot">never rises to meet '+
+           'you</b>. No ceiling, no high point, no coming back. You have <b>escaped</b>.<br><br>'+
+           'That takes about <b>1.4×</b> circular speed (√2, to be exact). Anything left over above the rim '+
+           'is the energy you carry to other planets — mission planners call it C3.',
+      hint:'Hold PROGRADE until the TOTAL line reaches the top of the meter. The ceiling ring vanishes and the panel reads ESCAPE.',
+      predict:{ q:'Roughly how much faster than a circular orbit must you go to escape Earth completely?',
+        choices:[{t:'About 10× faster'},
+                 {t:'About 1.4× faster (√2)',ok:true},
+                 {t:'Twice as fast, exactly'}],
+        good:'Yes — just √2 ≈ 1.4× circular speed. Escape is surprisingly close to the orbit you\'re already in.',
+        bad:'It\'s only √2 ≈ 1.4× circular speed. Escape isn\'t far above orbital speed — that\'s why probes leave Earth so readily.' },
       setup(){ return this.circState(R_E+400); } },
 
-    { tag:'LESSON 07 · THE OTHER WALL', name:'Why You Do Not Fall In',
-      body:'Gravity pulls in, so why is there a periapsis at all? Because spinning motion resists being '+
-           'squeezed. Add the angular-momentum term to the potential and you get the <b>effective potential</b> '+
-           'V(r) = −μ/r + h²/2r², plotted at the lower left.<br><br>'+
-           'On that curve the energy line cuts the wall in exactly two places: <b>periapsis and apoapsis</b>. '+
-           'A circular orbit sits at the very bottom of the valley. This is the honest 2-D physics behind '+
-           'the pretty 3-D funnel.',
-      hint:'The gap between the energy line and the curve is RADIAL kinetic energy — it goes to zero at both turning points.',
-      graph:true,
+    /* ===== ACT IV — THE REAL RULES ===== */
+    { act:3, name:'Why doesn\'t it just fall in?', tech:true, graph:true,
+      body:'Gravity only ever pulls <i>inward</i>. So why is there a low point at all — why doesn\'t the '+
+           'craft spiral into Earth?<br><br>'+
+           'Because spinning motion resists being squeezed inward. Fold that resistance into the well and '+
+           'you get the real curve physicists use: the <b>effective potential</b>, drawn bottom-left. It\'s '+
+           'a <b class="hot">valley</b>, not a funnel. Your energy line cuts its two walls at exactly the '+
+           'low and high points of the orbit. A circular orbit sits right at the bottom of the valley.',
+      hint:'The inner wall of the valley is that "sideways motion resists falling in" — the honest reason orbits are stable instead of suicidal.',
       setup(){ return this.orbState(R_E+600,R_E+22000,'pe'); } },
 
-    { tag:'LESSON 08 · THE TRANSFER', name:'A Hohmann Is Two Steps Up',
-      body:'Autopilot flies the classic transfer to geostationary altitude. Watch the plane, not the ship:<br><br>'+
-           '<b>1.</b> A burn at periapsis lifts the plane until the ceiling reaches GEO.<br>'+
-           '<b>2.</b> A long coast up the wall — energy constant, speed traded for height.<br>'+
-           '<b>3.</b> A second burn at apoapsis lifts the plane again, until the funnel contour and the '+
-           'plane match at GEO and the orbit is circular.<br><br>'+
-           'Two energy steps and a glide. That is every transfer you flew in the missions.',
-      hint:'Press ↺ to fly it again. This is the same trajectory as Mission 05 — about 3.9 km/s of Δv.',
-      setup(){ this.auto={stage:0,target:42164}; return this.circState(R_E+400); } },
+    { act:3, name:'You\'ve been doing this all along', tech:true, demo:'hohmann',
+      body:'One last flight. Autopilot runs the classic climb to a high circular orbit — the same manoeuvre '+
+           'behind real satellites and every transfer in this game:<br><br>'+
+           '<b>1.</b> A burn at the bottom lifts the TOTAL line until the ceiling reaches the target height.<br>'+
+           '<b>2.</b> A long, silent coast up the wall — trading speed for height.<br>'+
+           '<b>3.</b> A second burn at the top to settle onto the new level, circular again.<br><br>'+
+           'Two shoves and a glide. You now understand orbits the way an engineer does: not as magic, but '+
+           'as <b class="hot">energy, borrowed and repaid inside a well</b>.',
+      hint:'Watch the meter, not the ship: two upward steps of the cyan line with a coast between. Press ↺ to fly it again.',
+      setup(){ this.auto={mode:'hohmann',stage:0,target:42164}; return this.circState(R_E+400); } },
   ],
 
   /* ---------- lifecycle ---------- */
@@ -1870,29 +1986,74 @@ const WELL={
 
   setLesson(i){
     this.lesson=clamp(i,0,this.LESSONS.length-1);
-    const L=this.LESSONS[this.lesson];
-    $('wLessonTag').textContent=L.tag;
+    const L=this.LESSONS[this.lesson], N=this.LESSONS.length;
+    $('wLessonTag').textContent='ACT '+this.ACTS[L.act];
+    $('wStep').textContent='LESSON '+(this.lesson+1)+' OF '+N;
     $('wLessonName').textContent=L.name;
     $('wLessonBody').innerHTML=L.body;
-    $('wLessonHint').textContent=L.hint;
-    $('wStep').textContent=(this.lesson+1)+' / '+this.LESSONS.length;
-    $('wPrev').disabled=this.lesson===0; $('wNext').disabled=this.lesson===this.LESSONS.length-1;
-    if(L.graph) this.showGraph=true;
+    $('wLessonHint').innerHTML='<b>TRY IT — </b>'+L.hint;
+    // act progress bar: one pip per lesson, tinted by act, filled up to current
+    $('wActBar').innerHTML=this.LESSONS.map((l,k)=>
+      '<i class="'+(k===this.lesson?'on':k<this.lesson?'done':'')+'"></i>').join('');
+    $('wPrev').disabled=this.lesson===0;
+    $('wNext').textContent=this.lesson===N-1?'FINISH ✓':'NEXT ▶';
+    this.showGraph=!!L.graph;
     $('wGraph').classList.toggle('on',this.showGraph);
+    this.buildPredict(L);
     this.reset();
+  },
+  buildPredict(L){
+    const box=$('wPredict');
+    if(!L.predict){ box.classList.remove('on'); return; }
+    box.classList.add('on');
+    $('wPredictQ').innerHTML=L.predict.q;
+    const rv=$('wReveal'); rv.className=''; rv.classList.remove('on');
+    const wrap=$('wChoices'); wrap.innerHTML='';
+    L.predict.choices.forEach((c,idx)=>{
+      const b=document.createElement('button'); b.innerHTML=c.t;
+      b.onclick=()=>this.answerPredict(idx);
+      wrap.appendChild(b);
+    });
+  },
+  answerPredict(idx){
+    const L=this.LESSONS[this.lesson]; if(!L.predict) return;
+    const btns=$('wChoices').children, P=L.predict;
+    for(let i=0;i<btns.length;i++){ btns[i].disabled=true;
+      if(P.choices[i].ok) btns[i].classList.add('right');
+      else if(i===idx) btns[i].classList.add('wrong'); }
+    const ok=!!P.choices[idx].ok;
+    const rv=$('wReveal'); rv.className='on '+(ok?'good':'bad');
+    $('wVerdict').textContent=ok?'✓ Correct.':'✗ Not quite.';
+    $('wRevealTxt').innerHTML=ok?P.good:P.bad;
+    AUD.blip(ok?720:300,0.12,ok?'triangle':'sine',0.05);
   },
   reset(){
     const L=this.LESSONS[this.lesson];
-    this.auto=null;
+    this.auto=null; this.ref=null;
     const st=L.setup.call(this);
     this.S={t:0,x:st.x,y:st.y,vx:st.vx,vy:st.vy};
     this.trail.length=0; this.dvUsed=0; this.thrust=0;
-    this.speedIdx=2;
+    this.speedIdx=2; this.msg=''; this.ePrev=this.el().eps;
+    if(L.ref){ const o=this.el(); this.ref={v0:o.v,r0:o.r,ra0:o.ra}; }
+    $('wMeterSub').textContent=L.tech?'the same trade, now with physics units':'watch these two trade as the craft moves';
     const o=this.el();
     this.Rview=this.RviewT=this.fitR(o);
     this.syncSpeed(); this.setThrustBtns();
   },
-  fitR(o){ const far=(o.ra&&isFinite(o.ra))?o.ra:o.r*1.7; return clamp(far*1.30,2.4*R_E,300000); },
+  // Frame the well so the energy plane always cuts the funnel wall rather than floating
+  // outside it — that intersection is the whole point of the picture. Near escape the
+  // ceiling runs away to infinity, so fall back to a multiple of apoapsis.
+  fitR(o){
+    if(o.eps>=0||o.ra===null||!isFinite(o.ra)) return clamp(o.r*1.8,2.4*R_E,300000);
+    return clamp(Math.min(-MU_E/o.eps*1.18,o.ra*2.2),2.4*R_E,300000);
+  },
+  // label with a backing plate so scene text stays readable over the lit surface
+  tag(text,x,y,col,align){
+    const g=this.g, w=g.measureText(text).width, h=13;
+    const lx=align==='right'?x-w:x;
+    g.fillStyle='rgba(4,7,14,.72)'; g.fillRect(lx-5,y-10,w+10,h);
+    g.fillStyle=col; g.textAlign='left'; g.fillText(text,lx,y);
+  },
   say(m){ this.msg=m; this.msgT=this.S?this.S.t:0; this.msgWall=performance.now(); },
 
   /* ---------- simulation ---------- */
@@ -1918,7 +2079,7 @@ const WELL={
     // trail
     const last=this.trail[this.trail.length-1];
     if(!last||hyp(S.x-last[0],S.y-last[1])>this.Rview/320){
-      this.trail.push([S.x,S.y]); if(this.trail.length>1500) this.trail.shift();
+      this.trail.push([S.x,S.y]); if(this.trail.length>900) this.trail.shift();
     }
     const rr=hyp(S.x,S.y);
     if(rr<R_E){ this.say('IMPACT — the floor of the well is the ground.'); this.reset(); return; }
@@ -1933,6 +2094,7 @@ const WELL={
     const S=this.S, a=this.auto, o=this.el();
     const pace=i=>{ if(this.speedIdx!==i){ this.speedIdx=i; this.syncSpeed(); } };
     const vr=(S.x*S.vx+S.y*S.vy)/o.r;                   // radial velocity: zero exactly at an apsis
+    if(a.mode==='backwards'){ this.autoBackwards(a,o,vr,pace); this.setThrustBtns(); return; }
     if(a.stage===0){ this.thrust=1; pace(2);            // burn 1: slow enough to watch the plane climb
       if(o.ra!==null&&o.ra>=a.target){ this.thrust=0; a.stage=1;
         this.say('STEP 1 — plane lifted: the ceiling now reaches GEO. Engine off; coast up the wall.'); } }
@@ -1953,6 +2115,21 @@ const WELL={
     else this.thrust=0;
     this.setThrustBtns();
   },
+  // "backwards rule" demo: a short prograde burn from a circular orbit, then coast to the far
+  // side. The punchline lands when the craft is high and MEASURABLY slower than it started.
+  autoBackwards(a,o,vr,pace){
+    const target=(this.ref?this.ref.r0:R_E+900)*2.4;
+    if(a.stage===0){ this.thrust=1; pace(2);
+      if(o.ra!==null&&o.ra>=target){ this.thrust=0; a.stage=1;
+        this.say('Engine off. You just sped UP. Now coast to the far side and watch the speed…'); } }
+    else if(a.stage===1){ this.thrust=0;
+      const tToAp=vr*o.r*o.r/MU_E;
+      pace(tToAp<600?2:5);
+      if(vr<=0){ a.stage=2;
+        const slower=this.ref?(this.ref.v0-o.v):0;
+        this.say('At the top: '+o.v.toFixed(2)+' km/s — '+slower.toFixed(2)+' km/s SLOWER than you started. Forward burn → higher AND slower.'); } }
+    else { this.thrust=0; pace(3); }               // keep coasting so the loop repeats
+  },
 
   /* ---------- projection ---------- */
   // camera: yaw about the vertical axis, elevation above the orbital plane; orthographic.
@@ -1965,11 +2142,16 @@ const WELL={
   setView(){
     const el=this.cam.el, ce=Math.cos(el), se=Math.sin(el);
     this.DEPTH=0.85*this.Rview;
+    // Once past escape the energy plane climbs without limit, so pin it to a ceiling and
+    // flag it — better an honest "off scale" marker than a plane drawn outside the window.
+    const zRaw=this.zOf(this.el().eps), zMax=this.DEPTH*0.40;
+    this.zEclip=zRaw>zMax; this.zEd=Math.min(zRaw,zMax);
+    const topZ=Math.max(0,this.zEd);
     const wFit=0.44*this.W/this.Rview;
-    const hFit=0.62*this.H/(this.Rview*(0.85*ce+se));
+    const hFit=0.78*this.H/((this.DEPTH+topZ)*ce+1.6*this.Rview*se);
     this.sc=Math.min(wFit,hFit)*this.cam.zoom;
     this.ox=this.W*0.5;
-    const top=-this.Rview*se*this.sc, bot=Math.max(this.DEPTH*ce,this.Rview*se)*this.sc;
+    const top=-(this.Rview*se+topZ*ce)*this.sc, bot=Math.max(this.DEPTH*ce,this.Rview*se)*this.sc;
     this.oy=this.H*0.50-(top+bot)/2;
   },
 
@@ -2041,35 +2223,70 @@ const WELL={
 
     /* --- trail on the surface --- */
     if(this.trail.length>1){
-      g.lineWidth=1.6; const n=this.trail.length;
-      for(let i=1;i<n;i++){
-        const a=this.trail[i-1], b=this.trail[i];
-        const pa=this.proj(a[0],a[1],this.zSurf(hyp(a[0],a[1])));
-        const pb=this.proj(b[0],b[1],this.zSurf(hyp(b[0],b[1])));
-        g.strokeStyle='rgba(95,208,255,'+(0.06+0.42*i/n).toFixed(3)+')';
-        g.beginPath(); g.moveTo(pa[0],pa[1]); g.lineTo(pb[0],pb[1]); g.stroke();
+      // one stroke per fade bucket, not per segment — the trail runs to ~900 points
+      const n=this.trail.length, BK=20;
+      g.lineWidth=1.6; g.lineJoin='round';
+      let bucket=-1;
+      for(let i=0;i<n;i++){
+        const p=this.trail[i], q=this.proj(p[0],p[1],this.zSurf(hyp(p[0],p[1])));
+        const b=Math.min(BK-1,Math.floor(i/n*BK));
+        if(b!==bucket){
+          if(bucket>=0) g.stroke();
+          bucket=b; g.strokeStyle='rgba(95,208,255,'+(0.10+0.55*(b+0.5)/BK).toFixed(3)+')';
+          g.beginPath(); g.moveTo(q[0],q[1]);
+        } else g.lineTo(q[0],q[1]);
       }
+      g.stroke();
     }
+
+    /* --- reference ring: the orbit this lesson started from, for a visible comparison --- */
+    if(this.ref&&this.ref.r0<rmax){
+      const rr=this.ref.r0, zr=this.zSurf(rr);
+      g.setLineDash([5,5]); g.lineWidth=1.3; g.strokeStyle='rgba(255,215,106,.45)';
+      g.beginPath();
+      for(let j=0;j<=64;j++){ const th=j/64*Math.PI*2;
+        const p=this.proj(rr*Math.cos(th),rr*Math.sin(th),zr); j?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]); }
+      g.closePath(); g.stroke(); g.setLineDash([]);
+      const back=Math.PI/2-this.cam.yaw, lp=this.proj(rr*Math.cos(back),rr*Math.sin(back),zr);
+      this.tag('start orbit',lp[0]+8,lp[1]-4,'rgba(255,215,106,.7)');
+    }
+
+    /* --- escape level: PE = 0, the plane you must reach to leave for good --- */
+    const rEsc=rmax*1.04;
+    g.setLineDash([6,5]); g.lineWidth=1; g.strokeStyle='rgba(140,165,200,.42)';
+    g.beginPath();
+    for(let j=0;j<=90;j++){ const th=j/90*Math.PI*2;
+      const p=this.proj(rEsc*Math.cos(th),rEsc*Math.sin(th),0); j?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]); }
+    g.closePath(); g.stroke(); g.setLineDash([]);
 
     /* --- total-energy plane: the waterline of the well --- */
     const bound=E<0;
-    const rCeil=bound?Math.min(-MU_E/E,rmax*1.5):rmax*1.5;
-    const zE=this.zOf(E);
+    const rCeil=bound?Math.min(-MU_E/E,rEsc):rEsc;
+    const zE=this.zEd;
     g.beginPath();
     for(let j=0;j<=90;j++){ const th=j/90*Math.PI*2;
       const p=this.proj(rCeil*Math.cos(th),rCeil*Math.sin(th),zE); j?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]); }
     g.closePath();
-    g.fillStyle=bound?'rgba(95,208,255,.075)':'rgba(87,224,141,.075)';
+    g.fillStyle=bound?'rgba(95,208,255,.11)':'rgba(87,224,141,.06)';
     g.fill();
-    g.strokeStyle=bound?'rgba(95,208,255,.75)':'rgba(87,224,141,.8)';
-    g.lineWidth=1.6; g.stroke();
+    g.strokeStyle=bound?'rgba(95,208,255,.8)':'rgba(87,224,141,.85)';
+    g.lineWidth=1.8; g.stroke();
 
     /* --- kinetic-energy column: surface up to the plane --- */
     const zS=this.zSurf(r);
     const pTop=this.proj(S.x,S.y,zE), pBot=this.proj(S.x,S.y,zS);
-    g.strokeStyle='rgba(255,180,87,.85)'; g.lineWidth=3.2;
-    g.shadowColor='rgba(255,180,87,.65)'; g.shadowBlur=11;
-    g.beginPath(); g.moveTo(pBot[0],pBot[1]); g.lineTo(pTop[0],pTop[1]); g.stroke();
+    g.lineWidth=3.2; g.shadowColor='rgba(255,180,87,.65)'; g.shadowBlur=11;
+    if(!bound){
+      // above the escape level the column is energy you keep at infinity: C3
+      const pEsc=this.proj(S.x,S.y,0);
+      g.strokeStyle='rgba(255,180,87,.85)';
+      g.beginPath(); g.moveTo(pBot[0],pBot[1]); g.lineTo(pEsc[0],pEsc[1]); g.stroke();
+      g.strokeStyle='rgba(87,224,141,.9)'; g.shadowColor='rgba(87,224,141,.6)';
+      g.beginPath(); g.moveTo(pEsc[0],pEsc[1]); g.lineTo(pTop[0],pTop[1]); g.stroke();
+    }else{
+      g.strokeStyle='rgba(255,180,87,.85)';
+      g.beginPath(); g.moveTo(pBot[0],pBot[1]); g.lineTo(pTop[0],pTop[1]); g.stroke();
+    }
     g.shadowBlur=0;
 
     /* --- the craft --- */
@@ -2082,19 +2299,18 @@ const WELL={
     /* --- scene labels --- */
     g.font='10.5px '+MONOF; g.textAlign='left';
     const back=Math.PI/2-this.cam.yaw;                    // world angle that projects farthest back
-    const lp=this.proj(rCeil*Math.cos(back),rCeil*Math.sin(back),zE);
-    g.fillStyle=bound?'rgba(95,208,255,.95)':'rgba(87,224,141,.95)';
-    g.fillText((bound?'TOTAL ENERGY  ':'TOTAL ENERGY ≥ 0 · ESCAPE  ')+E.toFixed(2)+' MJ/kg',lp[0]+8,lp[1]-6);
-    if(bound){ g.fillStyle='rgba(95,208,255,.55)';
-      g.fillText('ceiling r = −μ/E = '+fmtKm(rCeil),lp[0]+8,lp[1]+8); }
-    const mid=[(pTop[0]+pBot[0])/2,(pTop[1]+pBot[1])/2];
-    g.fillStyle='rgba(255,180,87,.95)';
-    g.fillText('KINETIC  '+(o.v*o.v/2).toFixed(2),mid[0]+11,mid[1]+3);
-    g.fillStyle='rgba(126,162,216,.9)';
-    g.fillText('POTENTIAL  '+(-MU_E/r).toFixed(2),pBot[0]+11,pBot[1]+17);
-    const rimp=this.proj(rmax*Math.cos(back),rmax*Math.sin(back),0);
-    g.fillStyle='rgba(120,140,170,.6)';
-    g.fillText('PE = 0 at infinity — the top of the well',rimp[0]+8,rimp[1]-4);
+    const side=(a,rr,zz)=>this.proj(rr*Math.cos(a),rr*Math.sin(a),zz);
+    const lp=side(back,rCeil,zE);
+    this.tag((bound?'TOTAL ENERGY  ':'ESCAPE · TOTAL ENERGY  +')+E.toFixed(2)+' MJ/kg'+(this.zEclip?'  ▲ off scale':''),
+             lp[0]+9,lp[1]-5,bound?'#5fd0ff':'#57e08d');
+    if(bound) this.tag('ceiling r = −μ/E = '+fmtKm(rCeil),lp[0]+9,lp[1]+9,'rgba(95,208,255,.62)');
+    else this.tag('C3 = '+(2*E).toFixed(2)+' km²/s² kept at infinity',lp[0]+9,lp[1]+9,'rgba(87,224,141,.7)');
+    const ep=side(back,rEsc,0);
+    this.tag('PE = 0 · escape level (r = ∞)',ep[0]+9,ep[1]-4,'rgba(150,172,205,.75)');
+    // anchor KE at the top of the column and PE at its foot: near apoapsis the column
+    // collapses to nothing and midpoint-anchored labels would sit on top of each other
+    this.tag('KINETIC  '+(o.v*o.v/2).toFixed(2)+' MJ/kg',pTop[0]+12,pTop[1]+3,'#ffb457');
+    this.tag('POTENTIAL  '+(-MU_E/r).toFixed(2)+' MJ/kg',pBot[0]+12,pBot[1]+20,'rgba(126,162,216,.95)');
 
     /* --- effective-potential cross-section --- */
     if(this.showGraph&&W>900) this.drawGraph(o);
@@ -2167,31 +2383,51 @@ const WELL={
 
   /* ---------- side panel ---------- */
   updatePanel(){
-    const S=this.S, o=this.el(), E=o.eps, KE=o.v*o.v/2, PE=-MU_E/o.r;
-    const esc=E>=0;
-    const rows=[
-      ['ALT',fmtKm(o.r-R_E)],['SPEED',fmtV(o.v)],
-      ['KINETIC  v²/2',KE.toFixed(2),'ke'],
-      ['POTENTIAL  −μ/r',PE.toFixed(2),'pe'],
-      ['TOTAL  E',(esc?'+':'')+E.toFixed(2),'tot rule'],
-      ['CEILING  −μ/E',esc?'NONE · ESCAPE':fmtKm(-MU_E/E),'rule'],
-      ['APOAPSIS',o.ra!==null?fmtKm(o.ra-R_E):'—'],
-      ['PERIAPSIS',fmtKm(o.rp-R_E)],
-      ['ECCENTRICITY',o.e.toFixed(3)],
-      ['PERIOD',o.T?fmtDur(o.T):'—'],
-      ['1 m/s BUYS',(o.v).toFixed(2)+' kJ/kg','rule'],
-      [esc?'C3  2E':'ESCAPE NEEDS',esc?(2*E).toFixed(2)+' km²/s²':fmtV(Math.sqrt(2*MU_E/o.r)-o.v)],
-    ];
-    $('wTable').innerHTML=rows.map(r=>'<tr class="'+(r[2]||'')+'"><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('');
-    $('wDv').textContent=Math.round(this.dvUsed*1000).toLocaleString('en-US')+' m/s';
-    // energy ladder: 0 at top, the well floor at the bottom
+    const L=this.LESSONS[this.lesson], S=this.S, o=this.el();
+    const E=o.eps, KE=o.v*o.v/2, PE=-MU_E/o.r, esc=E>=0;
+    const climb=PE-this.PHI0;                                 // height energy above the well floor (>=0)
+    const mph=v=>Math.round(v*2236.936).toLocaleString('en-US')+' mph';
+
+    /* --- the big meter --- */
     const f=e=>clamp((e-this.PHI0)/(0-this.PHI0),0,1)*100;
     const fE=f(E), fP=f(PE);
-    $('wLadFill').style.bottom=fP+'%'; $('wLadFill').style.height=Math.max(0,fE-fP)+'%';
-    $('wLadE').style.bottom='calc('+fE+'% - 1px)';
-    $('wLadPE').style.bottom=fP+'%';
-    $('wLadE').style.background=esc?'#57e08d':'#5fd0ff';
-    $('wLadE').style.boxShadow='0 0 7px '+(esc?'#57e08d':'#5fd0ff');
+    $('wHeight').style.height=fP+'%';
+    $('wMoving').style.bottom=fP+'%'; $('wMoving').style.height=Math.max(0,fE-fP)+'%';
+    $('wTotal').style.bottom='calc('+clamp(fE,0,100)+'% - 1px)';
+    const tc=esc?'#57e08d':'#5fd0ff';
+    $('wTotal').style.background=tc; $('wTotal').style.boxShadow='0 0 8px '+tc;
+    $('wkTot').textContent=(esc?'+':'')+E.toFixed(1);  $('wkTot').style.color=tc;
+    $('wkMove').textContent=KE.toFixed(1);
+    $('wkHt').textContent=climb.toFixed(1);
+    // total-energy state line: locked while coasting, moving while the engine burns
+    const dE=E-(this.ePrev||E); this.ePrev=E;
+    const note=$('wLockNote');
+    if(this.thrust>0||dE>1e-4){ note.className='rising'; note.textContent='▲ engine adding energy — TOTAL rising'; }
+    else if(this.thrust<0||dE<-1e-4){ note.className='falling'; note.textContent='▼ engine removing energy — TOTAL falling'; }
+    else { note.className=''; note.textContent='🔒 engine off — TOTAL locked, buckets just trade'; }
+
+    /* --- readout table: friendly first, physics units only once earned --- */
+    let rows=[['ALTITUDE',fmtKm(o.r-R_E)],['SPEED',o.v.toFixed(2)+' km/s'],['',mph(o.v)]];
+    if(this.ref){
+      const slower=o.v<this.ref.v0-1e-3;
+      rows.push(['SPEED AT START',this.ref.v0.toFixed(2)+' km/s']);
+      rows.push([slower?'▼ now SLOWER by':'▲ now faster by',
+        Math.abs(o.v-this.ref.v0).toFixed(2)+' km/s','hi']);
+    }
+    if(L.tech){
+      rows.push(['—TECHNICAL—','','techhead']);
+      rows.push(['KINETIC  ½v²',KE.toFixed(2)+' MJ/kg']);
+      rows.push(['POTENTIAL  −μ/r',PE.toFixed(2)+' MJ/kg']);
+      rows.push(['TOTAL  E',(esc?'+':'')+E.toFixed(2)+' MJ/kg','rule']);
+      rows.push(['CEILING',esc?'NONE · ESCAPE':fmtKm(-MU_E/E)]);
+      rows.push(['HIGH POINT',o.ra!==null?fmtKm(o.ra-R_E):'—']);
+      rows.push(['LOW POINT',fmtKm(o.rp-R_E)]);
+      if(o.T) rows.push(['LAP TIME',fmtDur(o.T)]);
+      rows.push(['1 m/s BUYS',o.v.toFixed(2)+' kJ/kg','rule']);
+      if(esc) rows.push(['C3',(2*E).toFixed(2)+' km²/s²']);
+    }
+    $('wTable').innerHTML=rows.map(r=>'<tr class="'+(r[2]||'')+'"><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('');
+    $('wDv').textContent=Math.round(this.dvUsed*1000).toLocaleString('en-US')+' m/s';
   },
 
   /* ---------- setup ---------- */

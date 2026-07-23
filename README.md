@@ -28,9 +28,14 @@ trajectories that break if "harmless" constants move.
 ```bash
 cd dev
 python3 extract-core.py   # regenerates core.js from ../orbit-academy.html
-node test-play.js         # scripted pilots fly all 12 missions
-# Required output: ALL PASS
+node test-play.js         # scripted pilots fly all 12 missions      -> ALL PASS
+node test-well.js         # drives the real page loop through the Energy Well Lab -> WELL: ALL PASS
 ```
+
+`test-well.js` loads the *whole* `<script>` into a stubbed DOM + fake canvas and runs the
+game's own `requestAnimationFrame` loop, so it covers the code below the `GAME STATE`
+banner that `extract-core.py` cannot reach (the lab, render, autopilot). Run it after any
+change to the Energy Well Lab or the main loop.
 
 `test-play.js` drives the game's own integrator and level data (not a copy) through
 scripted playthroughs — e.g. it flies the full GEO Hohmann in 3,853 m/s, parks
@@ -40,7 +45,7 @@ extracted script is the quick syntax gate.
 
 ---
 
-## File map (`orbit-academy.html`, ~1,340 lines)
+## File map (`orbit-academy.html`, ~2,330 lines)
 
 One file: CSS → DOM skeleton → one `<script>`. The script is organized by banner
 comments (these are also the anchors `extract-core.py` depends on — don't rename
@@ -60,7 +65,42 @@ comments (these are also the anchors `extract-core.py` depends on — don't rena
 | `CAMERA & RENDER` | world→screen (y flipped), body sprites, rings/zones/SOI, ship, scale bar |
 | `UI` | toasts, HUD updater (8 Hz), mission panel, level grid, briefing/result/pause modals, tutorial prompt |
 | `INPUT` | keyboard, hold-buttons, wheel/pinch zoom, drag pan |
+| `ENERGY WELL LAB` | `WELL` — standalone 3-D gravity-well teaching mode (see below) |
 | `MAIN LOOP` | rAF frame: rotation (real-time), `step`, particles, prediction refresh cadence, render |
+
+### Energy Well Lab
+
+A separate, self-contained feature reached from the title screen or level-select
+("◍ ENERGY WELL LAB"). It teaches orbits as a kinetic/potential energy trade: the funnel
+surface height **is** specific potential energy PE = −μ/r, the glowing plane is total
+specific energy E = KE + PE, and the amber column between them is kinetic energy.
+
+**The curriculum is a zero-to-deep journey for a middle-school starting point** — a
+10-lesson tour in four acts (`WELL.ACTS` / `WELL.LESSONS`):
+
+1. **THE BOWL** — plain-language intuition, *no formulas*: a marble in a bowl; the height↔speed trade.
+2. **TWO ENERGIES** — names & numbers: kinetic/potential, the energy "ceiling", how a burn moves your total.
+3. **THE SURPRISES** — the counter-intuitive payoffs: the "backwards rule" (burn forward → end up higher **and slower**), the Oberth effect, escape.
+4. **THE REAL RULES** — the deep why: the effective-potential valley, then an autopilot Hohmann finale that ties it back to the missions.
+
+Pedagogy scaffolding, all data-driven per lesson:
+- **`predict`** — a predict-first multiple-choice card (`buildPredict`/`answerPredict`); the learner commits a guess, then watches the sim confirm or refute it. Highest-leverage teaching device — keep them.
+- **The energy meter** (`#wTube`) — a big DOM bar where blue **HEIGHT** and amber **MOVING** trade while the cyan **TOTAL** line stays pinned (or moves under thrust: the `#wLockNote` says 🔒/▲/▼). Plain words first; the MJ/kg technical table is gated behind `L.tech` so Act I stays jargon-free.
+- **`demo`** — scripted autopilots (`'backwards'`, `'hohmann'`) in `autoPilot`/`autoBackwards`.
+- **`ref`** — snapshots the starting orbit; draws the gold "start orbit" ring in the scene and the "SPEED AT START vs now" comparison rows (the backwards-rule punchline).
+
+Engineering notes:
+- All state runs on the game's own `accelAt`/`rk4`/`adaptDt`/`elements` — nothing is scripted
+  or faked. `WELL.LAB={mu:MU_E,rails:[]}` is a level-shaped object so those functions work unchanged.
+- Energies are **specific** (per kg); 1 km²/s² = 1 MJ/kg. `f(e)=(e−Φ0)/(0−Φ0)` maps energy to
+  a 0..1 tube height (Φ0 = −μ/R_E, the well floor), so the meter never shows a scary negative.
+- `G.mode==='well'` short-circuits the main loop to `WELL.frame()`; the lab owns its own
+  canvas (`#wellCv`), key/pointer listeners, and camera. Entering/leaving is clean.
+- Rendering is a painter's-algorithm orthographic mesh (yaw/elevation orbit camera, drag to look).
+- Covered by `dev/test-well.js` (energy conservation, KE+PE identity, Oberth ΔE=v·Δv+Δv²/2,
+  escape, V_eff turning points = apsides, autopilot GEO, the backwards demo ending up slower,
+  and the prediction UI wiring). To add lessons, push to `WELL.LESSONS` and update the
+  index-specific assertions in test-well.js.
 
 ## Spacecraft sprites
 
@@ -204,3 +244,7 @@ optimal play and the script's performance.)
 - Mobile ergonomics: larger touch targets, two-finger rotate gesture.
 - Level-select flourish: per-mission drawn patches instead of emoji.
 - Optional "physics inspector" overlay: live vis-viva / energy readouts for classroom use.
+  (Partly done — the Energy Well Lab is a standalone version of this.)
+- Energy Well Lab extensions: link a "▶ SHOW IN WELL" button from each mission result to
+  replay that trajectory in the well; add a two-body/tidal lesson using a moon rail; let the
+  effective-potential graph be dragged to set a target orbit.

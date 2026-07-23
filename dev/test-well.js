@@ -31,12 +31,17 @@ function ctxStub() {
 }
 function elStub(id) {
   const e = {
-    id, style: {}, dataset: {}, children: [], textContent: '', innerHTML: '', value: '',
+    id, style: {}, dataset: {}, children: [], textContent: '', value: '',
     disabled: false, onclick: null,
+    _html: '',
+    get innerHTML() { return this._html; },
+    set innerHTML(v) { this._html = v; if (v === '') this.children.length = 0; }, // match DOM: clearing HTML drops children
     classList: { s: new Set(),
       add(c) { this.s.add(c); }, remove(c) { this.s.delete(c); },
       contains(c) { return this.s.has(c); },
       toggle(c, f) { const on = f === undefined ? !this.s.has(c) : !!f; on ? this.s.add(c) : this.s.delete(c); return on; } },
+    get className() { return [...this.classList.s].join(' '); },
+    set className(v) { this.classList.s = new Set(String(v).split(/\s+/).filter(Boolean)); }, // DOM keeps className and classList in sync
     appendChild(k) { this.children.push(k); return k; },
     removeChild(k) { const i = this.children.indexOf(k); if (i >= 0) this.children.splice(i, 1); },
     remove() {}, addEventListener() {}, removeEventListener() {},
@@ -135,30 +140,54 @@ chk('lab loop conserves energy while coasting',
   chk('flown radius stays under the energy ceiling', rmax < ceil,
       'max r=' + Math.round(rmax) + ' km, ceiling=' + Math.round(ceil) + ' km'); }
 
-// prograde thrust raises E; retro lowers it; the funnel (PE at fixed r) is untouched
-{ WELL.setLesson(3); frames(2);
+// prograde thrust raises E; retro lowers it (lesson 5 "A rocket adds energy", circular)
+{ WELL.setLesson(4); frames(2);
   const a = en().eps; WELL.thrust = 1; frames(120); const b = en().eps;
   WELL.thrust = -1; frames(120); const c = en().eps; WELL.thrust = 0;
   chk('prograde burn raises total energy', b > a, a.toFixed(3) + ' -> ' + b.toFixed(3) + ' MJ/kg');
   chk('retrograde burn lowers it again', c < b, b.toFixed(3) + ' -> ' + c.toFixed(3) + ' MJ/kg');
   chk('Δv counter accumulates', WELL.dvUsed > 0, Math.round(WELL.dvUsed * 1000) + ' m/s'); }
 
-// escape: burn until E >= 0 and confirm the ceiling disappears
-{ WELL.setLesson(5); frames(2); WELL.thrust = 1;
+// prediction UI: the marked-correct choice really is the physically right one (lesson 2)
+{ WELL.setLesson(1);
+  const P = WELL.LESSONS[1].predict;
+  chk('lesson 2 has a prediction with exactly one correct choice',
+      !!P && P.choices.filter(c => c.ok).length === 1);
+  // climbing from periapsis: KE must fall -> the "goes down" choice is the ok one
+  const okIdx = P.choices.findIndex(c => c.ok);
+  WELL.answerPredict(okIdx);
+  chk('answering correctly flags the choice right', els.wChoices.children[okIdx].classList.contains('right'));
+  chk('reveal opens on answer', els.wReveal.classList.contains('on')); }
+
+// the "backwards rule" demo really ends up slower than it started (lesson 6)
+{ WELL.setLesson(5); frames(2);
+  chk('lesson 6 captured a reference start speed', !!WELL.ref && WELL.ref.v0 > 0,
+      WELL.ref ? WELL.ref.v0.toFixed(3) + ' km/s' : 'no ref');
+  let g = 0; while (WELL.auto && WELL.auto.stage < 2 && g++ < 30000) frames(1);
+  const o = en();
+  chk('backwards demo reaches the far side', WELL.auto && WELL.auto.stage >= 2, 'stage=' + (WELL.auto && WELL.auto.stage));
+  chk('...and is genuinely SLOWER there than at the circular start',
+      o.v < WELL.ref.v0, 'now ' + o.v.toFixed(3) + ' km/s vs start ' + WELL.ref.v0.toFixed(3) + ' km/s');
+  chk('...while still holding MORE total energy (the burn added some)',
+      o.eps > -MU_E / WELL.ref.r0 + MU_E / (2 * WELL.ref.r0) - 1e-6,
+      'E=' + o.eps.toFixed(3) + ' vs start ' + (-MU_E / (2 * WELL.ref.r0)).toFixed(3) + ' MJ/kg'); }
+
+// escape: burn until E >= 0 and confirm the ceiling disappears (lesson 8 "Breaking free")
+{ WELL.setLesson(7); frames(2); WELL.thrust = 1;
   let g = 0; while (en().eps < 0 && g++ < 4000) frames(1);
   const o = en(); WELL.thrust = 0;
-  chk('escape reachable in lesson 6', o.eps >= 0 && o.ra === null,
+  chk('escape reachable in the escape lesson', o.eps >= 0 && o.ra === null,
       'E=' + o.eps.toFixed(3) + ' MJ/kg, apoapsis=' + (o.ra === null ? 'none (hyperbolic)' : o.ra)); }
 
-// effective potential turning points coincide with the reported apsides
-{ WELL.setLesson(6); frames(60);
+// effective potential turning points coincide with the reported apsides (lesson 9, graph)
+{ WELL.setLesson(8); frames(60);
   const S = st(), o = en(), h = S.x * S.vy - S.y * S.vx;
   const V = r => -MU_E / r + h * h / (2 * r * r);
   chk('V_eff(periapsis) = E', Math.abs(V(o.rp) - o.eps) < 1e-8, 'V=' + V(o.rp).toFixed(8) + ' E=' + o.eps.toFixed(8));
   chk('V_eff(apoapsis)  = E', Math.abs(V(o.ra) - o.eps) < 1e-8, 'V=' + V(o.ra).toFixed(8) + ' E=' + o.eps.toFixed(8)); }
 
-// autopilot Hohmann actually reaches a circular GEO for a textbook Δv
-{ WELL.setLesson(7); frames(2);
+// autopilot Hohmann actually reaches a circular GEO for a textbook Δv (lesson 10, finale)
+{ WELL.setLesson(9); frames(2);
   let g = 0; while (WELL.auto && WELL.auto.stage < 3 && g++ < 20000) frames(1);
   const o = en(), r2 = 42164;
   const ideal = Math.abs(Math.sqrt(MU_E * (2 / (R_E + 400) - 2 / (R_E + 400 + r2))) - Math.sqrt(MU_E / (R_E + 400)))
