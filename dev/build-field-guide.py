@@ -97,6 +97,23 @@ SECTIONS = [
    "<a href=\"#rendezvous\">rendezvous</a> is a game of playing their periods against each "
    "other.",
  ]},
+{"id":"kepler", "title":"Kepler&rsquo;s laws &amp; the equal-areas sketch",
+ "body":[
+   "Johannes Kepler spent a decade wringing three laws out of Tycho Brahe's naked-eye "
+   "observations of Mars. First: orbits are ellipses, with the central body at one focus — "
+   "not the centre. Second: a line from the body to your ship sweeps out <b>equal areas in "
+   "equal times</b>. Third: the square of the <a href=\"#period\">period</a> grows as the "
+   "cube of the orbit's size.",
+   "The Kepler sketch (the ◔ button, or K) draws the second law live: it shades the area "
+   "you sweep in each 1/12 of a lap. Near <a href=\"#apsides\">periapsis</a> you move fast, "
+   "so the slice is short and fat; near apoapsis you crawl, so it is long and thin — but "
+   "while you coast, every slice comes out the same. The caption compares the last two "
+   "slices so you can catch the law in the act.",
+   "Equal areas is really conservation of angular momentum wearing a toga: sweeping area at "
+   "a constant rate is exactly what \"spin can't appear or vanish on its own\" looks like "
+   "for an orbit. Fire the engine and you change the orbit, so the sketch politely starts "
+   "over — the law is a promise about <em>coasting</em>.",
+ ]},
 {"id":"energy", "title":"Orbital energy",
  "body":[
    "An orbit's <b>specific orbital energy</b> (shown as <span class=\"tt\">ENERGY ε</span>) "

@@ -95,6 +95,7 @@ footer .fk{font-family:var(--mono); font-size:9.5px; letter-spacing:.2em; text-t
     <li><a href="#apsides">Apoapsis &amp; periapsis</a></li>
     <li><a href="#eccentricity">Eccentricity</a></li>
     <li><a href="#period">Orbital period</a></li>
+    <li><a href="#kepler">Kepler&rsquo;s laws &amp; the equal-areas sketch</a></li>
     <li><a href="#energy">Orbital energy</a></li>
     <li><a href="#delta-v">Delta-v: your fuel budget</a></li>
     <li><a href="#thrust">Thrust &amp; fine control</a></li>
@@ -142,6 +143,13 @@ footer .fk{font-family:var(--mono); font-size:9.5px; letter-spacing:.2em; text-t
     <p class="incockpit"><span class="ck">In the cockpit</span><span class="chip">Orbital period</span></p>
     <p>The period is how long one complete lap takes. It depends only on the size of the orbit — specifically on the average of the high and low points — and not at all on how stretched it is. Two orbits with the same average radius share the same period, however different their shapes.</p>
     <p>Higher means slower, and steeply so: the Space Station laps Earth every ~90 minutes, while a geostationary satellite three times as far out takes a full 24 hours — which is exactly why it hangs over one spot on the ground. Lining up two craft for a <a href="#rendezvous">rendezvous</a> is a game of playing their periods against each other.</p>
+  </section>
+  <section id="kepler">
+    <h2>Kepler&rsquo;s laws &amp; the equal-areas sketch</h2>
+    <p class="incockpit"><span class="ck">In the cockpit</span><span class="chip">Kepler sketch</span></p>
+    <p>Johannes Kepler spent a decade wringing three laws out of Tycho Brahe's naked-eye observations of Mars. First: orbits are ellipses, with the central body at one focus — not the centre. Second: a line from the body to your ship sweeps out <b>equal areas in equal times</b>. Third: the square of the <a href="#period">period</a> grows as the cube of the orbit's size.</p>
+    <p>The Kepler sketch (the ◔ button, or K) draws the second law live: it shades the area you sweep in each 1/12 of a lap. Near <a href="#apsides">periapsis</a> you move fast, so the slice is short and fat; near apoapsis you crawl, so it is long and thin — but while you coast, every slice comes out the same. The caption compares the last two slices so you can catch the law in the act.</p>
+    <p>Equal areas is really conservation of angular momentum wearing a toga: sweeping area at a constant rate is exactly what "spin can't appear or vanish on its own" looks like for an orbit. Fire the engine and you change the orbit, so the sketch politely starts over — the law is a promise about <em>coasting</em>.</p>
   </section>
   <section id="energy">
     <h2>Orbital energy</h2>

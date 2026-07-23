@@ -231,6 +231,7 @@
   #wPro.on,#hPro.on{background:#3a2a14;border-color:var(--amber);color:var(--amber)}
   #wRetro.on,#hRetro.on{background:#3a2a14;border-color:var(--amber);color:var(--amber)}
   #wellBtn{margin-top:14px}
+  #kepBtn.on{background:#14283a;border-color:var(--cyan);color:var(--cyan)}
   /* event horizon lab */
   #holeScreen{display:block;background:#010207;backdrop-filter:none}
   #holeScreen.hidden{display:none}
@@ -303,6 +304,7 @@
     <button class="kbtn" id="warpUp">+<small>.</small></button>
     <div id="met">T+ 00:00:00</div>
     <button class="kbtn" id="focusBtn" data-explain="focus">⌖<small>F</small></button>
+    <button class="kbtn" id="kepBtn" data-explain="kepler" title="Kepler sketch (K)">◔<small>K</small></button>
     <button class="kbtn" id="pauseBtn">⏸<small>ESC</small></button>
     <button class="kbtn" id="muteBtn">🔊</button>
     <button class="kbtn" id="explainBtn" aria-pressed="false" title="Explain mode (?)">?</button>
@@ -378,7 +380,8 @@
     <p class="meta" style="text-align:left;line-height:2">
       ROTATE A/D or ←/→ · THRUST W/↑/SPACE (hold SHIFT = 10%)<br>
       Q prograde lock · E retrograde lock · ,/. time warp · X warp 1×<br>
-      F cycle camera focus · scroll = zoom · drag = pan · R restart
+      F cycle camera focus · scroll = zoom · drag = pan · R restart<br>
+      K Kepler equal-areas sketch · ? explain mode
     </p>
     <div class="foot" style="justify-content:center">
       <button class="ghostbtn" id="psLevelsBtn">MISSIONS</button>
@@ -555,7 +558,7 @@ const AUD={ctx:null,thr:null,thrGain:null,muted:false,
 };
 
 /* ============================== SAVE ============================== */
-const SAVE={data:{unlocked:1,stars:{},best:{},muted:false,explain:false},
+const SAVE={data:{unlocked:1,stars:{},best:{},muted:false,explain:false,kepler:false},
   load(){ try{ const s=localStorage.getItem('orbit-academy-v1'); if(s) Object.assign(this.data,JSON.parse(s)); }catch(e){} },
   store(){ try{ localStorage.setItem('orbit-academy-v1',JSON.stringify(this.data)); }catch(e){} }};
 SAVE.load();
@@ -577,6 +580,8 @@ const EXPLAIN = {
                tip:'Points the ship along its velocity, so a burn speeds you up and raises the far side of the orbit.' },
   retrograde:{ term:'Retrograde lock',   anchor:'prograde-retrograde',
                tip:'Points the ship against its velocity, so a burn slows you down and lowers the far side of the orbit.' },
+  kepler:    { term:'Kepler sketch',     anchor:'kepler',
+               tip:'Shades the area your ship sweeps out, slice by slice. Kepler’s second law: while you coast, every slice is equal — watch them fatten near the planet and stretch thin far away.' },
   warp:      { term:'Time warp',         anchor:'time-warp',
                tip:'Fast-forwards the clock so long coasts don’t take real hours. It auto-slows near a burn so you keep control.' },
   focus:     { term:'Camera focus',      anchor:'focus',
@@ -1108,6 +1113,7 @@ function startLevel(L){
   G.warpIdx=0; G.over=null; G.particles.length=0; G.pred=null; G.predAt=-1e9;
   G.cam.zoom=L.zoom0; G.cam.focus=L.focus0||'ship'; G.cam.panX=0; G.cam.panY=0;
   G.demo=false;
+  KEP.reset();
   UI.buildMission(); UI.showHud(true);
   G.mode='run';
 }
@@ -1166,6 +1172,7 @@ function step(realDt){
       S.trailAcc=0; S.trail.push(S.x,S.y);
       if(S.trail.length>7000) S.trail.splice(0,3500);
     }
+    if(KEP.on&&!G.demo) KEP.tick(S,L,dt);
     if(!G.demo){ checkEvents(); }
   }
   if(thr!==G.thrLast){ AUD.thrust(thr); G.thrLast=thr; }
@@ -1652,6 +1659,8 @@ function render(now){
     if(rg.label){ ctx.fillStyle='rgba(87,224,141,0.75)'; ctx.font='10px monospace';
       ctx.fillText(rg.label, ox+rg.r*z*0.71+8, oy-rg.r*z*0.71-8); }
   }
+  // kepler equal-area sweeps (under the planet: a fan behind the world)
+  if(G.mode==='run'||G.mode==='over'||G.mode==='paused') KEP.draw();
   // central body
   drawBody(L.central, 0,0, L.central.R, now);
   // landing zone
@@ -1880,6 +1889,64 @@ function drawScaleBar(){
   ctx.fillStyle='rgba(128,149,179,0.85)'; ctx.font='10px monospace';
   ctx.fillText(fmtKm(val),x0,y0-8);
 }
+
+/* ============================== KEPLER SKETCH ==============================
+   Toggleable overlay (K): shades the area the ship sweeps about the central body
+   in equal time slices (1/12 of the current period each). While coasting the
+   slices come out equal — Kepler's second law, drawn live by the integrator.
+   A burn changes the orbit, so any burn restarts the sketch. */
+const KEP={
+  on:false, N:12, segs:[], cur:[], tPt:0, tSeg:0, T:0, lastDv:-1,
+  reset(){ this.segs.length=0; this.cur.length=0; this.tPt=0; this.tSeg=0; this.T=0; },
+  toggle(){ this.on=!this.on; SAVE.data.kepler=this.on; SAVE.store(); this.reset();
+    $('kepBtn').classList.toggle('on',this.on);
+    UI.toast(this.on?'Kepler sketch on — coast and watch the slices stay equal':'Kepler sketch off'); },
+  tick(S,L,dt){                             // called per physics substep — keep cheap
+    if(S.dvUsed!==this.lastDv){ this.lastDv=S.dvUsed; this.reset(); }
+    if(!this.T){ const o=elements(L.mu,S.x,S.y,S.vx,S.vy);
+      if(!(o.e<1)||!o.T){ return; } this.T=o.T; }
+    this.tPt+=dt; this.tSeg+=dt;
+    if(this.tPt>=this.T/600){ this.tPt=0; this.cur.push(S.x,S.y); }
+    if(this.tSeg>=this.T/this.N){
+      this.cur.push(S.x,S.y);
+      // discard under-sampled slices (huge warp steps) — equality claims stay honest
+      if(this.cur.length>=12&&this.tSeg<this.T/this.N*1.25){
+        let a=0; const p=this.cur;
+        for(let i=0;i<p.length-2;i+=2) a+=p[i]*p[i+3]-p[i+2]*p[i+1];
+        this.segs.push({pts:p.slice(),area:Math.abs(a)/2});
+        if(this.segs.length>this.N) this.segs.shift();
+      }
+      this.tSeg=0; this.cur.length=0; this.cur.push(S.x,S.y); this.T=0;
+    }
+  },
+  fmtA(a){ return a>=1e12?(a/1e12).toFixed(2)+' Tkm²':a>=1e9?(a/1e9).toFixed(1)+' Bkm²':(a/1e6).toFixed(1)+' Mkm²'; },
+  draw(){
+    if(!this.on||G.demo||!G.S) return;
+    const [ox,oy]=w2s(0,0);
+    this.segs.forEach((sg,i)=>{
+      ctx.fillStyle=i%2?'rgba(95,208,255,0.10)':'rgba(255,180,87,0.12)';
+      ctx.beginPath(); ctx.moveTo(ox,oy);
+      for(let j=0;j<sg.pts.length;j+=2){ const [sx,sy]=w2s(sg.pts[j],sg.pts[j+1]); ctx.lineTo(sx,sy); }
+      ctx.closePath(); ctx.fill();
+    });
+    if(this.cur.length>=4){
+      ctx.fillStyle='rgba(235,245,255,0.15)';
+      ctx.beginPath(); ctx.moveTo(ox,oy);
+      for(let j=0;j<this.cur.length;j+=2){ const [sx,sy]=w2s(this.cur[j],this.cur[j+1]); ctx.lineTo(sx,sy); }
+      ctx.closePath(); ctx.fill();
+    }
+    if(this.segs.length>=2){
+      const a=this.segs[this.segs.length-1].area, b=this.segs[this.segs.length-2].area;
+      const eq=Math.abs(a-b)/Math.max(a,b)<0.03;
+      ctx.font='10px monospace'; ctx.textAlign='center';
+      ctx.fillStyle='rgba(217,228,245,0.85)';
+      ctx.fillText('KEPLER II — EQUAL AREAS IN EQUAL TIMES · EACH SLICE 1/'+this.N+' OF A LAP',W/2,H-136);
+      ctx.fillStyle=eq?'rgba(87,224,141,0.9)':'rgba(255,180,87,0.9)';
+      ctx.fillText('THIS SLICE '+this.fmtA(a)+' · PREVIOUS '+this.fmtA(b)+(eq?' — EQUAL ✓':''),W/2,H-122);
+      ctx.textAlign='left';
+    }
+  },
+};
 
 /* ============================== UI ============================== */
 const $=id=>document.getElementById(id);
@@ -2130,6 +2197,7 @@ window.addEventListener('keydown',e=>{
   if(k===','){ if(G.warpIdx>0) G.warpIdx--; UI.syncWarp(); }
   if(k==='x'){ G.warpIdx=0; UI.syncWarp(); }
   if(k==='f') $('focusBtn').onclick();
+  if(k==='k') KEP.toggle();
   if(k==='r') startLevel(G.L);
 });
 window.addEventListener('keyup',e=>{
@@ -3238,6 +3306,8 @@ const HOLE={
   },
 };
 HOLE.RS=2*HOLE.MU/(HOLE.C*HOLE.C);
+KEP.on=!!SAVE.data.kepler; $('kepBtn').classList.toggle('on',KEP.on);
+$('kepBtn').onclick=()=>{ AUD.click(); KEP.toggle(); };
 $('holeBtn').onclick=()=>{ AUD.init(); AUD.click(); HOLE.open(); };
 $('holeBtn2').onclick=()=>{ AUD.init(); AUD.click(); HOLE.open(); };
 
