@@ -1,0 +1,215 @@
+// Scripted beginner flying the Gravity Basics lessons (n:-4..-1) through the game's own
+// physics + level data, replicating checkEvents' objective semantics (sticky/needsPrev).
+const C = require('./core.js');
+const { LEVELS, adaptDt, rk4, elements, hyp, MU_E, R_E } = C;
+LEVELS.forEach(l => { l.mu = l.central.mu; });
+const L = n => LEVELS.find(l => l.n === n);
+const res = [];
+function report(name, ok, detail) {
+  res.push(ok);
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  ' + detail : ''}`);
+}
+
+// Emulates the game's substep loop: lock attitude, thrust along att, objective flow, fail().
+// controller(S, done) -> {thrust?, lock?} decides what the "player" does each step.
+function runLesson(lv, controller, tMax) {
+  const st = lv.setup();
+  const S = { t: 0, x: st.x, y: st.y, vx: st.vx, vy: st.vy,
+    att: st.att !== null && st.att !== undefined ? st.att : Math.atan2(st.vy, st.vx),
+    lock: st.lock || null, dvLeft: lv.dv / 1000, dvUsed: 0, flags: {} };
+  const done = lv.objectives.map(() => false);
+  const order = [];
+  while (S.t < tMax) {
+    const act = controller(S, done) || {};
+    if (act.lock !== undefined) S.lock = act.lock;
+    if (S.lock) { const va = Math.atan2(S.vy, S.vx); S.att = S.lock === 'pro' ? va : va + Math.PI; }
+    const thr = !!act.thrust && S.dvLeft > 0;
+    const dt = Math.min(adaptDt(lv, S.x, S.y, S.t), thr ? 0.35 : 2);
+    let tv = null;
+    if (thr) { tv = [Math.cos(S.att) * lv.accel, Math.sin(S.att) * lv.accel];
+      const used = Math.min(lv.accel * dt, S.dvLeft); S.dvLeft -= used; S.dvUsed += used; }
+    const ns = rk4(lv, [S.x, S.y, S.vx, S.vy], S.t, dt, tv);
+    S.x = ns[0]; S.y = ns[1]; S.vx = ns[2]; S.vy = ns[3]; S.t += dt;
+    if (lv.tick) lv.tick(S, lv, done);
+    let all = lv.objectives.length > 0;
+    lv.objectives.forEach((o, i) => {
+      if (o.needsPrev && !done[i - 1]) { all = false; return; }
+      const ok = o.test(S, lv);
+      if (ok && !done[i]) { done[i] = true; order.push(i); }
+      else if (!ok && done[i] && !o.sticky) done[i] = false;
+      if (!done[i]) all = false;
+    });
+    if (all) return { win: true, S, order };
+    const f = lv.fail ? lv.fail(S, lv) : null;
+    if (f) return { win: false, S, order, failMsg: f };
+    const bAlt = lv.burnupAlt !== undefined ? lv.burnupAlt : 70;
+    if (hyp(S.x, S.y) - R_E < bAlt) return { win: false, S, order, failMsg: 'burnup' };
+  }
+  return { win: false, S, order, failMsg: 'timeout' };
+}
+const seq = order => order.every((v, i) => v === i);
+
+// ---- structure guards ----
+(function () {
+  const lessons = [-4, -3, -2, -1].map(L);
+  report('lessons n:-4..-1 exist, free+tut, titled', lessons.every(l => l && l.free && l.tut && l.tutTitle));
+  report('missions n:1..12 untouched in count', [...Array(12)].every((_, i) => L(i + 1)));
+  report('Flight School n:0 still has its 6 steps', L(0) && L(0).objectives.length === 6);
+  report('NEXT chain -4→-3→-2→-1→0→1 is unbroken', [-4, -3, -2, -1, 0].every(n => L(n + 1)));
+  report('engine truly off in lessons 1–2', [L(-4), L(-3)].every(l => l.dv === 0 && l.accel === 0));
+  const pure = lessons.every(l => l.objectives.every(o => !String(o.test).includes('G.')));
+  report('lesson objectives are pure-state (no G refs, headless-safe)', pure);
+})();
+
+// ---- Lesson 1: The Fall — hands off, win on the way down ----
+(function () { const lv = L(-4);
+  const r = runLesson(lv, () => ({}), 600);
+  report('L-4 The Fall completes hands-off', r.win && seq(r.order) && r.S.dvUsed === 0,
+    `t=${Math.round(r.S.t)} s, v=${hyp(r.S.vx, r.S.vy).toFixed(2)} km/s at win`);
+})();
+
+// ---- Lesson 2: The Throw — hands off, lands downrange ----
+(function () { const lv = L(-3);
+  const r = runLesson(lv, () => ({}), 600);
+  report('L-3 The Throw completes hands-off, well downrange', r.win && seq(r.order) && r.S.x < -150,
+    `downrange=${Math.round(-r.S.x)} km`);
+})();
+
+// ---- Lesson 3: Cannonball — hold thrust until the path misses the ground ----
+(function () { const lv = L(-2);
+  const r = runLesson(lv, (S, done) => ({ thrust: !done[2] }), 3600);
+  const o = elements(MU_E, r.S.x, r.S.y, r.S.vx, r.S.vy);
+  const ok = r.win && seq(r.order) && o.e < 1 && o.rp - R_E >= 100 && r.S.dvUsed * 1000 <= lv.dv;
+  report('L-2 Cannonball reaches orbit under budget', ok,
+    `dv=${Math.round(r.S.dvUsed * 1000)} m/s (budget ${lv.dv}), Pe=${Math.round(o.rp - R_E)} km`);
+})();
+
+// ---- Lesson 3 fail path: never burn -> friendly ground lesson, not a soft-lock ----
+(function () { const lv = L(-2);
+  const r = runLesson(lv, () => ({}), 4000);
+  report('L-2 no-burn path fails with the coaching message',
+    !r.win && typeof r.failMsg === 'string' && r.failMsg.includes('7.8'),
+    `t=${Math.round(r.S.t)} s to impact`);
+})();
+
+// ---- Lesson 4: raise Ap prograde, then retro-lock and bring it back ----
+(function () { const lv = L(-1);
+  const r = runLesson(lv, (S, done) => {
+    if (!done[1]) return { thrust: true };            // prograde (preset lock) until Ap >= 700
+    if (!done[2]) return { lock: 'retro' };           // flip retro, no thrust
+    return { thrust: true };                          // gentle retro until Ap back <= 550
+  }, 3600);
+  const o = elements(MU_E, r.S.x, r.S.y, r.S.vx, r.S.vy);
+  const ok = r.win && seq(r.order) && o.e < 1 && o.ra - R_E <= 550 && o.rp - R_E > 200 &&
+    r.S.dvUsed * 1000 <= lv.dv;
+  report('L-1 One Special Speed: up with prograde, back with retro', ok,
+    `dv=${Math.round(r.S.dvUsed * 1000)} m/s, Ap=${Math.round(o.ra - R_E)} km, Pe=${Math.round(o.rp - R_E)} km`);
+})();
+
+/* ================= UI-level playthrough =================
+ * Loads the whole page script into a stubbed DOM (same approach as test-well.js)
+ * and walks the arc the way a beginner would: title screen -> 🍎 basics button ->
+ * briefing -> launch -> steps tick -> NEXT LESSON chain -> Flight School ->
+ * NEXT MISSION -> Mission 01 briefing. Proves the wiring, not just the physics. */
+const fs = require('fs'), path = require('path'), vm = require('vm');
+let clock = 0, rafPending = null;
+function ctxStub() {
+  const grad = { addColorStop() {} };
+  const c = { canvas: null, globalAlpha: 1, shadowBlur: 0,
+    createLinearGradient: () => grad, createRadialGradient: () => grad,
+    createPattern: () => null, measureText: t => ({ width: String(t).length * 6 }),
+    getImageData: () => ({ data: [] }) };
+  for (const m of ['setTransform','transform','save','restore','translate','rotate','scale','clearRect',
+    'fillRect','strokeRect','beginPath','closePath','moveTo','lineTo','arc','arcTo','ellipse','quadraticCurveTo',
+    'bezierCurveTo','rect','fill','stroke','clip','fillText','strokeText','setLineDash','drawImage']) c[m] = () => {};
+  return c;
+}
+function elStub(id) {
+  return { id, style: {}, dataset: {}, children: [], textContent: '', value: '', disabled: false, onclick: null,
+    _html: '', get innerHTML() { return this._html; },
+    set innerHTML(v) { this._html = v; if (v === '') this.children.length = 0; },
+    classList: { s: new Set(), add(c) { this.s.add(c); }, remove(c) { this.s.delete(c); },
+      contains(c) { return this.s.has(c); },
+      toggle(c, f) { const on = f === undefined ? !this.s.has(c) : !!f; on ? this.s.add(c) : this.s.delete(c); return on; } },
+    get className() { return [...this.classList.s].join(' '); },
+    set className(v) { this.classList.s = new Set(String(v).split(/\s+/).filter(Boolean)); },
+    appendChild(k) { this.children.push(k); return k; },
+    removeChild(k) { const i = this.children.indexOf(k); if (i >= 0) this.children.splice(i, 1); },
+    remove() {}, addEventListener() {}, removeEventListener() {},
+    getContext: () => ctxStub(), getBoundingClientRect: () => ({ left: 0, top: 0, width: 1440, height: 900 }),
+    focus() {}, blur() {} };
+}
+const els = {};
+const doc = { getElementById(id) { return els[id] || (els[id] = elStub(id)); },
+  createElement(tag) { return elStub(tag); }, addEventListener() {}, body: elStub('body'), documentElement: elStub('html') };
+const timeouts = [];
+const win = { innerWidth: 1440, innerHeight: 900, devicePixelRatio: 2,
+  addEventListener() {}, removeEventListener() {},
+  requestAnimationFrame(cb) { rafPending = cb; return 1; },
+  localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+  performance: { now: () => clock },
+  AudioContext: undefined, webkitAudioContext: undefined };
+const html = fs.readFileSync(path.join(__dirname, '..', 'orbit-academy.html'), 'utf8');
+const src = html.match(/<script>\n([\s\S]*)<\/script>/)[1] +
+  '\n;globalThis.__T={G,UI,INPUT,LEVELS,warpVal};\n';
+const sandbox = { document: doc, window: win, localStorage: win.localStorage, performance: win.performance,
+  requestAnimationFrame: win.requestAnimationFrame,
+  setTimeout: fn => (timeouts.push(fn), timeouts.length), clearTimeout() {},
+  console, Math, JSON, Date, isFinite, isNaN, parseFloat, parseInt, Number, String, Array, Object, Set, Map, Error,
+  navigator: { userAgent: 'node' }, globalThis: null };
+sandbox.globalThis = sandbox; sandbox.self = sandbox; sandbox.top = sandbox;
+vm.createContext(sandbox);
+let loadErr = null;
+try { vm.runInContext(src, sandbox, { filename: 'orbit-academy.html<script>' }); } catch (e) { loadErr = e; }
+report('page script loads under the UI harness', !loadErr, loadErr && loadErr.message);
+if (!loadErr) {
+  const { G, INPUT } = sandbox.__T;
+  const flush = () => { while (timeouts.length) timeouts.shift()(); };
+  function frames(n) { for (let i = 0; i < n; i++) { const cb = rafPending; rafPending = null;
+    if (!cb) throw new Error('main loop stopped'); clock += 1000 / 60; cb(clock); } }
+  // run until the level ends, driving the "player" each frame
+  function playUntilOver(drive, maxFrames) {
+    for (let i = 0; i < maxFrames && !G.over; i += 5) { if (drive) drive(); frames(5); }
+    INPUT.thrust = false; flush();                       // showResult fires via setTimeout
+    return G.over;
+  }
+  report('title screen has the 🍎 basics button', html.includes('id="basicsBtn"'));
+  els.basicsBtn.onclick();
+  report('basics button opens the Lesson 1 briefing', G.mode === 'brief' &&
+    els.bfTag.textContent === 'GRAVITY · LESSON 1 OF 4', `bfTag="${els.bfTag.textContent}"`);
+  report('no-engine lessons say so in the briefing', els.bfMeta._html.includes('NO ENGINE'));
+  const arc = [
+    { name: 'L-4 The Fall', frames: 900, drive: () => { G.warpIdx = 2; } },
+    { name: 'L-3 The Throw', frames: 900, drive: () => { G.warpIdx = 2; } },
+    { name: 'L-2 Cannonball', frames: 900, drive: () => { INPUT.thrust = true; G.warpIdx = 1; } },
+    { name: 'L-1 One Special Speed', frames: 900, drive: () => {
+        G.warpIdx = 1;
+        if (!G.objDone[1]) { INPUT.thrust = true; }
+        else { G.S.lock = 'retro'; INPUT.thrust = true; } } },
+    { name: 'L0 Flight School', frames: 2500, drive: () => {
+        G.cam.zoom = 0.04; G.S.flags.rot = 1.3;
+        if (!G.objDone[3]) { INPUT.thrust = G.objDone[1]; if (G.objDone[2]) G.S.lock = 'pro'; }
+        else if (!G.objDone[4]) { G.S.lock = 'pro'; INPUT.thrust = true; }
+        else { INPUT.thrust = false; G.warpIdx = 4; } } },
+  ];
+  for (const leg of arc) {
+    els.launchBtn.onclick();
+    frames(10);                                          // let updateHud paint the banner
+    const banner = els.tutPrompt._html;
+    const ov = playUntilOver(leg.drive, leg.frames);
+    report(`${leg.name}: launches, banner titled, steps tick, wins`,
+      !!ov && ov.win && banner.includes('STEP 1 OF'),
+      `banner="${banner.replace(/<[^>]*>/g, '')}"${ov && !ov.win ? ' FAILED: ' + ov.msg : ''}`);
+    if (!ov || !ov.win) break;
+    const nextLabel = els.rsNextBtn.textContent;
+    els.rsNextBtn.onclick();
+    report(`${leg.name}: result chains onward ("${nextLabel}")`,
+      G.mode === 'brief' && (leg.name !== 'L0 Flight School' || nextLabel === 'NEXT MISSION'),
+      `next briefing: "${els.bfTag.textContent}"`);
+  }
+  report('the arc lands on Mission 01', els.bfTag.textContent.startsWith('MISSION 01'),
+    `bfTag="${els.bfTag.textContent}"`);
+}
+
+console.log(res.every(Boolean) ? '\nTUTORIAL: ALL PASS' : '\nTUTORIAL: SOME FAILED');
+process.exitCode = res.every(Boolean) ? 0 : 1;

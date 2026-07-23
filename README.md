@@ -3,7 +3,8 @@
 A browser game that teaches orbital mechanics through 12 missions recreating real
 NASA/SpaceX flights (Freedom 7 → Falcon 1 → ISS → Chandra → GEO → Crew Dragon
 rendezvous → splashdown → Artemis I → Apollo 8 → Apollo 13 → Voyager-style
-slingshot → Perseverance's Mars window), plus a Flight School tutorial and a
+slingshot → Perseverance's Mars window), plus a four-lesson **Gravity Basics**
+on-ramp (Newton's cannonball, made playable), a Flight School tutorial and a
 free-flight sandbox. All gameplay runs on real Newtonian gravity — the Δv costs,
 lead angles, and transfer times match textbook values.
 
@@ -32,6 +33,7 @@ cd dev
 python3 extract-core.py   # regenerates core.js from ../orbit-academy.html
 node test-play.js         # scripted pilots fly all 12 missions      -> ALL PASS
 node test-well.js         # drives the real page loop through the Energy Well Lab -> WELL: ALL PASS
+node test-tutorial.js     # Gravity Basics lessons, physics + full-UI playthrough -> TUTORIAL: ALL PASS
 python3 build-field-guide.py && node test-explain.js  # Explain Mode + Field Guide -> EXPLAIN: ALL PASS
 ```
 
@@ -70,6 +72,42 @@ comments (these are also the anchors `extract-core.py` depends on — don't rena
 | `INPUT` | keyboard, hold-buttons, wheel/pinch zoom, drag pan |
 | `ENERGY WELL LAB` | `WELL` — standalone 3-D gravity-well teaching mode (see below) |
 | `MAIN LOOP` | rAF frame: rotation (real-time), `step`, particles, prediction refresh cadence, render |
+
+### Gravity Basics — the tutorial on-ramp
+
+Four short lessons (`n:-4` … `n:-1` in `LEVELS`) that walk a total beginner from "things
+fall" to "orbit is falling sideways", ending exactly where Flight School begins. Newton's
+cannonball, made playable:
+
+| Lesson | Beat | Player does |
+|---|---|---|
+| `-4` The Fall 🍎 | Gravity pulls; height trades for speed | Nothing — engine disabled (`dv:0, accel:0`), watches ALT fall / VEL rise, wins on the way down |
+| `-3` The Throw ⚾ | Sideways speed doesn't stop the fall | Nothing — watches the thrown-ball curve, lands ~230 km downrange |
+| `-2` Newton's Cannonball 💫 | Fast enough sideways = the ground curves away | Holds thrust (attitude pre-locked prograde) until the predicted path misses the ground all the way around (~910 m/s) |
+| `-1` One Special Speed ⭕ | Speed *here* sculpts the path *there*; meet Ap/Pe | Prograde nudge raises the far side past 700 km, then `E` + retro burn brings it back |
+
+Engineering notes:
+
+- **Purely additive** — new array entries before `n:0`; missions 1–12 and their tuned
+  constants untouched. The grid renders in array order; `free:true` bypasses the unlock
+  gate; consecutive `n` values make the existing NEXT button (`n+1` lookup) chain
+  -4→-3→-2→-1→Flight School→Mission 01 with no new flow code. The button relabels itself
+  NEXT LESSON / FLIGHT SCHOOL / NEXT MISSION in `UI.showResult`.
+- New optional level fields: `tutTitle` (tutorial banner heading — `updateHud` falls back
+  to "FLIGHT SCHOOL"), `predFloor` (altitude in km where the prediction line stops;
+  default 40 — lessons use 2 so the cyan line visibly reaches the ground it's about).
+- Lesson objectives are **pure-state** (only `S` + `elements`, no `G.cam`/warp refs), so
+  they run headlessly — `test-tutorial.js` asserts this stays true.
+- Fail-safety: lessons 1–2 cannot fail (no engine, win on the way down — objectives are
+  checked before crash detection in `checkEvents`); lessons 3–4 have coaching `fail()`
+  messages (not enough sideways speed / accidental deorbit) and `R` restarts instantly.
+- Title screen gained `#basicsBtn` ("🍎 NEW TO ORBITS? START WITH GRAVITY") which opens
+  the Lesson 1 briefing directly; `missionTag()` renders headers for `n<=0` levels from
+  their `tag` alone (no "MISSION 0-4").
+- `dev/test-tutorial.js` covers it two ways: scripted pilots fly each lesson through the
+  game's own integrator + objective semantics (including the no-burn fail path), then a
+  stubbed-DOM run of the whole page (same harness style as `test-well.js`) clicks from the
+  title screen through all five tutorial levels to the Mission 01 briefing.
 
 ### Energy Well Lab
 
@@ -212,6 +250,7 @@ Each entry in `LEVELS`:
 ```
 n, name, patch (emoji), tag (mission · agency · year), badge? (card label override)
 free? (no stars/no unlock gate)   tut? (tutorial prompt banner + step flow)
+tutTitle? (tut banner heading, default 'FLIGHT SCHOOL')   predFloor? (km, prediction-line ground cutoff, default 40)
 central (EARTH_CENTRAL | SUN_CENTRAL), rails: [body...], maxR (lost-in-space bound)
 dv (m/s budget), stars: [threeStarMax, twoStarMax] (m/s used)
 accel (km/s²), warpMax, zoom0, focus0 ('ship'|'earthc'|'sunc'|rail key)
