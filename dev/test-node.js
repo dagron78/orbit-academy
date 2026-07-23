@@ -117,6 +117,17 @@ chk('flown orbit matches the plan within 12 km', Math.abs(o.ra - R_E - planAlt) 
 chk('executing a node unlocks Kondratyuk', JRNL.got().kondratyuk === true);
 chk('node lock released on completion', G.S.lock !== 'node', 'lock=' + G.S.lock);
 
+// discoverability: the node hint fires once at Mission 04, pulses the line, never repeats
+(function () {
+  const toastCount = () => els.toasts.children.filter(c => c.textContent.includes('✦ TIP')).length;
+  const before = toastCount();
+  startLevel(LEVELS.find(l => l.n === 4)); frames(2);
+  chk('node hint fires on first Mission 04 start', toastCount() === before + 1 && G.predPulse > 0,
+    `tips ${before}→${toastCount()}, pulse=${G.predPulse > 0}`);
+  startLevel(LEVELS.find(l => l.n === 5)); frames(2);
+  chk('…and never repeats on later missions', toastCount() === before + 1 && !G.predPulse);
+})();
+
 // clear + restart hygiene
 frames(3);
 NODE.place(10); frames(2);

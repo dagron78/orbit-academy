@@ -54,7 +54,7 @@ const seq = order => order.every((v, i) => v === i);
   const lessons = [-4, -3, -2, -1].map(L);
   report('lessons n:-4..-1 exist, free+tut, titled', lessons.every(l => l && l.free && l.tut && l.tutTitle));
   report('missions n:1..12 untouched in count', [...Array(12)].every((_, i) => L(i + 1)));
-  report('Flight School n:0 still has its 6 steps', L(0) && L(0).objectives.length === 6);
+  report('Flight School n:0 now has 9 steps (6 classic + 3 maneuver-node)', L(0) && L(0).objectives.length === 9);
   report('NEXT chain -4→-3→-2→-1→0→1 is unbroken', [-4, -3, -2, -1, 0].every(n => L(n + 1)));
   report('engine truly off in lessons 1–2', [L(-4), L(-3)].every(l => l.dv === 0 && l.accel === 0));
   const pure = lessons.every(l => l.objectives.every(o => !String(o.test).includes('G.')));
@@ -156,7 +156,7 @@ const win = { innerWidth: 1440, innerHeight: 900, devicePixelRatio: 2,
   AudioContext: undefined, webkitAudioContext: undefined };
 const html = fs.readFileSync(path.join(__dirname, '..', 'orbit-academy.html'), 'utf8');
 const src = html.match(/<script>\n([\s\S]*)<\/script>/)[1] +
-  '\n;globalThis.__T={G,UI,INPUT,LEVELS,warpVal};\n';
+  '\n;globalThis.__T={G,UI,INPUT,LEVELS,warpVal,NODE};\n';
 const sandbox = { document: doc, window: win, localStorage: win.localStorage, performance: win.performance,
   requestAnimationFrame: win.requestAnimationFrame,
   setTimeout: fn => (timeouts.push(fn), timeouts.length), clearTimeout() {},
@@ -168,7 +168,7 @@ let loadErr = null;
 try { vm.runInContext(src, sandbox, { filename: 'orbit-academy.html<script>' }); } catch (e) { loadErr = e; }
 report('page script loads under the UI harness', !loadErr, loadErr && loadErr.message);
 if (!loadErr) {
-  const { G, INPUT } = sandbox.__T;
+  const { G, INPUT, NODE } = sandbox.__T;
   const flush = () => { while (timeouts.length) timeouts.shift()(); };
   function frames(n) { for (let i = 0; i < n; i++) { const cb = rafPending; rafPending = null;
     if (!cb) throw new Error('main loop stopped'); clock += 1000 / 60; cb(clock); } }
@@ -191,11 +191,17 @@ if (!loadErr) {
         G.warpIdx = 1;
         if (!G.objDone[1]) { INPUT.thrust = true; }
         else { G.S.lock = 'retro'; INPUT.thrust = true; } } },
-    { name: 'L0 Flight School', frames: 2500, drive: () => {
+    { name: 'L0 Flight School', frames: 5000, drive: () => {
         G.cam.zoom = 0.04; G.S.flags.rot = 1.3;
         if (!G.objDone[3]) { INPUT.thrust = G.objDone[1]; if (G.objDone[2]) G.S.lock = 'pro'; }
         else if (!G.objDone[4]) { G.S.lock = 'pro'; INPUT.thrust = true; }
-        else { INPUT.thrust = false; G.warpIdx = 4; } } },
+        else if (!G.objDone[5]) { INPUT.thrust = false; G.warpIdx = 4; }
+        else if (!G.objDone[6]) { G.warpIdx = 0;                       // "click the path"
+          if (G.pred && G.pred.ts && G.pred.ts.length > 80 && !G.node) NODE.place(80); }
+        else if (!G.objDone[7]) {                                      // "drag to 40+ m/s"
+          if (G.node && Math.hypot(G.node.dvP, G.node.dvR) * 1000 < 45) NODE.adjust(0.045, 0); }
+        else { G.S.lock = 'node'; INPUT.thrust = true;                 // "align and burn"
+          G.warpIdx = Math.min(G.warpIdx, 2); } } },
   ];
   const thrustVis = [];                                  // per-leg: is the THRUST button shown?
   for (const leg of arc) {

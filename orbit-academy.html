@@ -230,7 +230,9 @@
   #wSpeedVal,#hSpeedVal{min-width:58px;text-align:center;font-size:12.5px;color:var(--cyan);font-variant-numeric:tabular-nums}
   #wPro.on,#hPro.on{background:#3a2a14;border-color:var(--amber);color:var(--amber)}
   #wRetro.on,#hRetro.on{background:#3a2a14;border-color:var(--amber);color:var(--amber)}
-  #wellBtn{margin-top:14px}
+  #xtraRow{display:flex;align-items:center;gap:8px;margin-top:22px}
+  #xtraRow .xlab{font-size:9px;letter-spacing:.24em;color:var(--faint);margin-right:2px}
+  #xtraRow .xbtn{padding:8px 12px;font-size:10.5px;letter-spacing:.06em}
   #kepBtn.on{background:#14283a;border-color:var(--cyan);color:var(--cyan)}
   /* maneuver node pod */
   #nodePod{left:14px;bottom:148px;width:196px;background:var(--panel);border:1px solid rgba(255,215,106,.5);
@@ -282,7 +284,6 @@
   #hMsg.on{display:block}
   #hMsg b{color:var(--bad)}
   #hMsg.esc{border-color:rgba(87,224,141,.55)} #hMsg.esc b{color:var(--good)}
-  #holeBtn{margin-top:8px}
 
   @media (max-width:760px){
     #telemetry{display:none}
@@ -359,9 +360,11 @@
   <div class="sub">FROM A FALLING APPLE TO MARS<br>FLOWN ON REAL ORBITAL MECHANICS</div>
   <button class="bigbtn" id="startBtn">START TRAINING</button>
   <button class="ghostbtn" id="basicsBtn" style="margin-top:14px">🍎 NEW TO ORBITS? START WITH GRAVITY</button>
-  <button class="ghostbtn" id="wellBtn">◍ ENERGY WELL LAB</button>
-  <button class="ghostbtn" id="holeBtn">● EVENT HORIZON LAB</button>
-  <button class="ghostbtn" id="journalBtn">📖 JOURNAL</button>
+  <div id="xtraRow"><span class="xlab">EXPLORE</span>
+    <button class="ghostbtn xbtn" id="wellBtn">◍ ENERGY WELL</button>
+    <button class="ghostbtn xbtn" id="holeBtn">● EVENT HORIZON</button>
+    <button class="ghostbtn xbtn" id="journalBtn">📖 JOURNAL</button>
+  </div>
   <div class="cred">every trajectory integrates real gravity · RK4 · μ⊕ = 398,600 km³/s²</div>
 </div>
 
@@ -609,7 +612,7 @@ const AUD={ctx:null,thr:null,thrGain:null,muted:false,
 };
 
 /* ============================== SAVE ============================== */
-const SAVE={data:{unlocked:1,stars:{},best:{},muted:false,explain:false,kepler:false,journal:{}},
+const SAVE={data:{unlocked:1,stars:{},best:{},muted:false,explain:false,kepler:false,journal:{},hints:{}},
   load(){ try{ const s=localStorage.getItem('orbit-academy-v1'); if(s) Object.assign(this.data,JSON.parse(s)); }catch(e){} },
   store(){ try{ localStorage.setItem('orbit-academy-v1',JSON.stringify(this.data)); }catch(e){} }};
 SAVE.load();
@@ -879,11 +882,17 @@ const LEVELS=[
    {label:'Burn prograde until APOAPSIS (the green Ap marker) passes 1,000 km', sticky:true, needsPrev:true,
     test:(S)=>{const o=elements(MU_E,S.x,S.y,S.vx,S.vy); return o.e<1&&o.ra-R_E>=1000;}},
    {label:'Press . to time-warp and ride out to your new apoapsis', sticky:true, needsPrev:true,
-    test:(S)=>!!S.flags.warped&&hyp(S.x,S.y)-R_E>=900}],
+    test:(S)=>!!S.flags.warped&&hyp(S.x,S.y)-R_E>=900},
+   {label:'Now plan a burn instead of winging one: CLICK anywhere on your cyan path — that drops a MANEUVER NODE', sticky:true, needsPrev:true,
+    test:()=>!!G.node},
+   {label:'DRAG the node until its Δv label reads 40 m/s or more — the amber line is the orbit you are ordering', sticky:true, needsPrev:true,
+    test:()=>!!G.node&&hyp(G.node.dvP,G.node.dvR)*1000>=40},
+   {label:'Press J to aim at the plan, then hold THRUST until the node completes itself', sticky:true, needsPrev:true,
+    test:(S)=>!!S.flags.nodeDone}],
   tick(S){ if(warpVal()>=25) S.flags.warped=true; },
   fail(){ return null; },
   brief:{
-    phys:'Six steps, five minutes: camera, attitude, thrust, prograde lock and time warp — everything you need for the twelve missions ahead. You start in a safe circular parking orbit 400 km up; nothing here can hurt you except your own creativity.',
+    phys:'Nine steps, ten minutes: camera, attitude, thrust, prograde lock, time warp — then the professional’s tool, the maneuver node: plan a burn on your path, see the orbit it buys, and fly the plan. Everything you need for the missions ahead. You start in a safe circular parking orbit 400 km up; nothing here can hurt you except your own creativity.',
     hist:'Every astronaut starts in the simulator. NASA calls it proficiency training; pilots call it learning which way is up when there is no up.',
     tip:'Follow the amber prompt at the bottom of the screen — each step checks itself off the moment you perform it.'},
   fact:'Flight school complete. You now know more orbital mechanics than most action movies — Mission 01 awaits.'},
@@ -951,7 +960,7 @@ const LEVELS=[
   brief:{
     phys:'Two burns give you full command of an ellipse. The point where you burn stays pinned; the opposite side moves. A perigee burn sets your apogee, an apogee burn sets your perigee. This is orbital sculpting — every satellite operator’s daily craft.',
     hist:'NASA’s Chandra X-ray Observatory (launched 1999 aboard Shuttle Columbia) flies an enormous ellipse of roughly 16,000 × 133,000 km, spending most of each 64-hour lap far above Earth’s radiation belts. Yours is a scaled training version.',
-    tip:'Burn prograde now to stretch apogee to ~60,000 km. Then coast — warp — to apogee and make one small prograde burn to lift perigee to ~1,000 km.'},
+    tip:'Burn prograde now to stretch apogee to ~60,000 km. Then plan the second burn like a professional: click the cyan path at apogee, drag a maneuver node until the amber plan shows perigee ~1,000 km, press J and fly it.'},
   fact:'Chandra’s mirrors are so precisely figured that if Colorado were equally smooth, Pikes Peak would stand less than an inch tall.'},
 
 { n:5, name:'Geostationary Express', patch:'📡', tag:'SES-8 · SPACEX · 2013',
@@ -967,7 +976,7 @@ const LEVELS=[
   brief:{
     phys:'The Hohmann transfer: the cheapest road between two circular orbits is an ellipse that kisses both. Burn once, prograde, to stretch your apogee up to GEO altitude; coast half an orbit; burn again at apogee to circularize. Textbook cost from here: about 3,860 m/s.',
     hist:'December 3, 2013 — SES-8 was Falcon 9’s first geostationary transfer mission. At 35,786 km the orbital period equals one day (23 h 56 m), so a satellite appears to hover over one spot on Earth — Arthur C. Clarke sketched the idea in 1945.',
-    tip:'Prograde burn #1 until apogee ≈ 35,800 km. Warp to apogee. Prograde burn #2 until the orbit rounds out — your PERIOD readout should approach 23 h 56 m.'},
+    tip:'Prograde burn #1 until apogee ≈ 35,800 km. Then place a maneuver node on the path at apogee and drag until the amber plan sits on the GEO ring — the whole transfer, ordered in advance. PERIOD should approach 23 h 56 m.'},
   fact:'Every TV dish that never moves is pointed at the Clarke belt. It is getting crowded: dead GEO satellites are retired upward into a "graveyard orbit" 300 km higher.'},
 
 { n:6, name:'Orbital Chase', patch:'🤝', tag:'CREW DRAGON DEMO-2 · SPACEX / NASA · 2020',
@@ -1233,6 +1242,12 @@ const INPUT={thrust:false,rotL:false,rotR:false,fine:false,fineLatch:false};
 function warpVal(){ return WARP_LADDER[G.warpIdx]; }
 function warpLadderMax(L){ let i=WARP_LADDER.length-1; while(WARP_LADDER[i]>L.warpMax)i--; return i; }
 
+/* One-time contextual hints: teach each tool at the mission where it first matters,
+   then never mention it again (persisted in SAVE.data.hints). */
+const HINTS={
+  show(key,msg){ const h=SAVE.data.hints=SAVE.data.hints||{};
+    if(h[key]) return false; h[key]=true; SAVE.store(); UI.toast('✦ TIP — '+msg,'warn'); return true; },
+};
 function startLevel(L){
   G.L=L;
   const st=L.setup();
@@ -1244,9 +1259,16 @@ function startLevel(L){
   G.warpIdx=0; G.over=null; G.particles.length=0; G.pred=null; G.predAt=-1e9;
   G.cam.zoom=L.zoom0; G.cam.focus=L.focus0||'ship'; G.cam.panX=0; G.cam.panY=0;
   G.demo=false;
-  KEP.reset(); NODE.clear();
+  KEP.reset(); NODE.clear(); G.predPulse=0;
   UI.buildMission(); UI.showHud(true);
   G.mode='run';
+  // first-use nudges, one each, at the mission where the tool starts paying off
+  if(!L.tut&&!L.free){
+    if(L.n===1) HINTS.show('explain','press ? and every control and readout will explain itself');
+    if(L.n===3) HINTS.show('kepler','press K to shade the equal areas your orbit sweeps — Kepler’s second law, live');
+    if(L.n>=4&&!L.noPred&&HINTS.show('node','click your cyan path to place a maneuver node — plan the burn, then fly it'))
+      G.predPulse=performance.now()+7000;
+  }
 }
 
 /* demo sim for title screen */
@@ -1467,6 +1489,7 @@ const NODE={
       UI.toast('✓ Maneuver executed — node complete','good');
       AUD.blip(1040,0.18,'triangle',0.07);
       JRNL.unlock('kondratyuk');
+      if(G.S) G.S.flags.nodeDone=true;
       this.clear();
     } },
   path(){ // post-burn trajectory + first Ap/Pe pair (impulsive burn at the node)
@@ -1821,6 +1844,7 @@ const SHIPS={
 
 // Path2D sets are built once per sprite, on first draw.
 function shipSprite(L){
+  if(typeof Path2D==='undefined') return null;   // stubbed-DOM tests: triangle fallback
   const sp=L&&L.ship?SHIPS[L.ship]:null;
   if(sp&&!sp._paths) sp._paths=sp.build().paths;
   return sp;
@@ -1939,7 +1963,9 @@ function render(now){
   // prediction
   if(G.pred&&!G.over){
     const P=G.pred;
-    ctx.strokeStyle='rgba(95,208,255,0.55)'; ctx.lineWidth=1.4;
+    // discoverability pulse: the line breathes for a few seconds after the node hint
+    const pul=G.predPulse&&now<G.predPulse?0.5+0.5*Math.sin(now/170):0;
+    ctx.strokeStyle='rgba(95,208,255,'+(0.55+0.35*pul)+')'; ctx.lineWidth=1.4+pul;
     ctx.beginPath();
     let started=false;
     for(let i=0;i<P.pts.length;i+=2){ const [sx,sy]=w2s(P.pts[i],P.pts[i+1]);

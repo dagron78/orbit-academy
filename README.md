@@ -241,6 +241,13 @@ same integrator, apsides only). Key mechanics:
   engages, completion unlocks the Kondratyuk journal card, restart clears the node.
 - Explain entry + Field Guide section `maneuver-node`; 14th journal card
   (Yuri Kondratyuk, 1919 lunar-orbit-rendezvous manuscript).
+- **Discoverability** (added after playtest feedback): Flight School grew from 6 to 9
+  steps — the last three place, drag, and execute a node, so the tool is taught, not
+  stumbled upon. One-time contextual hints (`HINTS.show`, persisted in
+  `SAVE.data.hints`) fire at the mission where each tool starts paying off: `?` at
+  M01, `K` at M03, nodes at M04 (with a few seconds of prediction-line pulse via
+  `G.predPulse`). M04/M05 tips walk through planning the second burn as a node. The
+  title screen groups the labs + journal under a small labeled EXPLORE row.
 
 ### Mission 14 · The Human Computer (no prediction line)
 
