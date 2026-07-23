@@ -192,8 +192,10 @@ if (!loadErr) {
         else if (!G.objDone[4]) { G.S.lock = 'pro'; INPUT.thrust = true; }
         else { INPUT.thrust = false; G.warpIdx = 4; } } },
   ];
+  const thrustVis = [];                                  // per-leg: is the THRUST button shown?
   for (const leg of arc) {
     els.launchBtn.onclick();
+    thrustVis.push(els.thrustBtn.style.display !== 'none');
     frames(10);                                          // let updateHud paint the banner
     const banner = els.tutPrompt._html;
     const ov = playUntilOver(leg.drive, leg.frames);
@@ -209,6 +211,9 @@ if (!loadErr) {
   }
   report('the arc lands on Mission 01', els.bfTag.textContent.startsWith('MISSION 01'),
     `bfTag="${els.bfTag.textContent}"`);
+  report('THRUST hidden in engine-less lessons, shown once the engine exists',
+    JSON.stringify(thrustVis) === JSON.stringify([false, false, true, true, true]),
+    `visible per leg: ${thrustVis.join(',')}`);
 }
 
 console.log(res.every(Boolean) ? '\nTUTORIAL: ALL PASS' : '\nTUTORIAL: SOME FAILED');

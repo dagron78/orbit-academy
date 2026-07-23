@@ -294,7 +294,7 @@
 <div class="screen" id="titleScreen">
   <div class="sup">REAL GRAVITY · REAL MISSIONS</div>
   <h1>Orbit Academy</h1>
-  <div class="sub">TWELVE MISSIONS FROM FREEDOM 7 TO MARS<br>FLOWN ON REAL ORBITAL MECHANICS</div>
+  <div class="sub">FROM A FALLING APPLE TO MARS<br>FLOWN ON REAL ORBITAL MECHANICS</div>
   <button class="bigbtn" id="startBtn">START TRAINING</button>
   <button class="ghostbtn" id="basicsBtn" style="margin-top:14px">🍎 NEW TO ORBITS? START WITH GRAVITY</button>
   <button class="ghostbtn" id="wellBtn">◍ ENERGY WELL LAB</button>
@@ -637,7 +637,7 @@ const LEVELS=[
   objectives:[
    {label:'Hands off everything. Watch ALT (top right) — gravity is already pulling you down', sticky:true,
     test:(S)=>hyp(S.x,S.y)-R_E<=92},
-   {label:'Watch VEL climb — the longer you fall, the faster you go (press . to speed up time)', sticky:true, needsPrev:true,
+   {label:'Watch VEL climb — the longer you fall, the faster you go (press . or WARP + to speed up time)', sticky:true, needsPrev:true,
     test:(S)=>hyp(S.vx,S.vy)>=0.8},
    {label:'Ride it all the way down. This is a simulator — nothing here can hurt you', sticky:true, needsPrev:true,
     test:(S)=>hyp(S.x,S.y)-R_E<=6}],
@@ -664,7 +664,7 @@ const LEVELS=[
   brief:{
     phys:'Throw a ball and it does not fall any slower — it falls while it travels, and the two motions together draw a curve. This time you start with the same 100 km of height plus 1.6 km/s of sideways speed. Gravity will take the height exactly as before; the sideways speed only decides where you come down.',
     hist:'Galileo worked this out four centuries ago: the fall and the sideways travel are two separate stories happening at once. Drop one ball and throw another level with it — they hit the ground at the same moment.',
-    tip:'Fast-forward with . if you like. Watch the curve steepen as you go: the sideways speed stays, the downward speed keeps growing.'},
+    tip:'Fast-forward with . or WARP + if you like. Watch the curve steepen as you go: the sideways speed stays, the downward speed keeps growing.'},
   fact:'You covered about 230 km before touching down, yet the fall itself took the same time as Lesson 1. Which raises a question: what if you were thrown so fast that the ground curved away beneath you before you could reach it?'},
 
 { n:-2, free:true, tut:true, tutTitle:'GRAVITY 3 · THE CANNONBALL', badge:'BASICS 3', name:'Newton’s Cannonball', patch:'💫', tag:'GRAVITY · LESSON 3 OF 4',
@@ -1773,6 +1773,9 @@ const UI={
     if(!on) $('tutPrompt').style.display='none'; },
   buildMission(){
     const L=G.L;
+    // engine-less lessons (dv:0): a dead THRUST button and empty Δv gauge would only confuse
+    $('thrustBtn').style.display=L.dv?'':'none';
+    $('dvPod').style.display=L.dv?'':'none';
     $('mpTag').textContent=missionTag(L);
     $('mpName').textContent=L.name;
     const ul=$('objectives'); ul.innerHTML='';
