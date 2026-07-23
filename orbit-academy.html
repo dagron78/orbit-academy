@@ -1693,6 +1693,41 @@ function drawShip(now){
     ctx.restore();
   }
 }
+/* Procedural "blue marble": Path2D landmasses/clouds built once at unit radius,
+   drawn scaled + slowly rotating. Guarded for headless harnesses without Path2D. */
+const EARTHART={built:false,skip:false,land:[],clouds:[],
+  blob(cx,cy,r,sq,wob,seed){
+    const n=12,pts=[];
+    for(let i=0;i<n;i++){ const a=i/n*Math.PI*2;
+      const rr=r*(1+wob*Math.sin(i*2.7+seed*7.1)+wob*0.6*Math.sin(i*4.3+seed*13.7));
+      pts.push([cx+Math.cos(a)*rr,cy+Math.sin(a)*rr*sq]); }
+    const p=new Path2D(); p.moveTo((pts[0][0]+pts[n-1][0])/2,(pts[0][1]+pts[n-1][1])/2);
+    for(let i=0;i<n;i++){ const m=pts[i],q=pts[(i+1)%n];
+      p.quadraticCurveTo(m[0],m[1],(m[0]+q[0])/2,(m[1]+q[1])/2); }
+    p.closePath(); return p;
+  },
+  build(){
+    this.built=true;
+    if(typeof Path2D==='undefined'){ this.skip=true; return; }   // stubbed-DOM tests
+    const B=(cx,cy,r,sq,wob,seed,fill)=>({p:this.blob(cx,cy,r,sq,wob,seed),fill});
+    this.land=[
+      B(-0.38,-0.18,0.30,1.5,0.22,1,'#3e8a58'),    // big western mass
+      B(-0.30,0.44,0.16,1.3,0.25,2,'#46905c'),     // its southern tail
+      B(0.33,-0.26,0.34,1.1,0.20,3,'#3c8154'),     // big eastern mass
+      B(0.24,0.18,0.22,1.4,0.22,4,'#8f7a4a'),      // arid belt
+      B(0.55,0.42,0.13,0.9,0.28,5,'#4a8f58'),      // small southern continent
+      B(-0.05,-0.62,0.10,0.8,0.30,6,'#5b9367'),    // high-latitude island
+      B(0.62,-0.05,0.07,1.0,0.30,7,'#3e8a58'),     // archipelago dot
+      B(-0.60,0.10,0.06,1.2,0.30,8,'#46905c'),
+      B(0,-0.97,0.30,0.42,0.18,9,'rgba(235,244,252,0.92)'),   // polar ice
+      B(0,0.99,0.34,0.40,0.18,10,'rgba(228,238,250,0.88)'),
+    ];
+    this.clouds=[];
+    for(let i=0;i<9;i++){ const a=i*2.42, rr=0.15+0.62*((i*0.618)%1);
+      this.clouds.push(B(Math.cos(a)*rr,Math.sin(a)*rr,0.11+0.10*((i*0.37)%1),0.42,0.35,20+i,
+        'rgba(244,250,255,'+(0.16+0.13*((i*0.53)%1)).toFixed(2)+')')); }
+  }
+};
 function drawBody(b,x,y,R,now){
   const [sx,sy]=w2s(x,y);
   const z=G.cam.zoom;
@@ -1700,19 +1735,35 @@ function drawBody(b,x,y,R,now){
   if(b.draw==='earth'||b.draw==='earthDot'){
     if(b.draw==='earth'&&R*z>8){
       const atmoR=(R+100)*z;
-      const ag=ctx.createRadialGradient(sx,sy,pr*0.96,sx,sy,pr+Math.max(atmoR-pr,6));
-      ag.addColorStop(0,'rgba(110,180,255,0.35)'); ag.addColorStop(1,'rgba(110,180,255,0)');
-      ctx.fillStyle=ag; ctx.beginPath(); ctx.arc(sx,sy,pr+Math.max(atmoR-pr,6),0,Math.PI*2); ctx.fill();
+      const ag=ctx.createRadialGradient(sx,sy,pr*0.96,sx,sy,pr+Math.max(atmoR-pr,7));
+      ag.addColorStop(0,'rgba(120,190,255,0.42)'); ag.addColorStop(0.5,'rgba(90,160,240,0.14)');
+      ag.addColorStop(1,'rgba(90,160,240,0)');
+      ctx.fillStyle=ag; ctx.beginPath(); ctx.arc(sx,sy,pr+Math.max(atmoR-pr,7),0,Math.PI*2); ctx.fill();
     }
-    const g=ctx.createRadialGradient(sx-pr*0.3,sy-pr*0.3,pr*0.1,sx,sy,pr);
-    g.addColorStop(0,'#3f7fd6'); g.addColorStop(0.7,'#2a5cad'); g.addColorStop(1,'#153264');
+    const g=ctx.createRadialGradient(sx-pr*0.32,sy-pr*0.32,pr*0.08,sx,sy,pr);
+    g.addColorStop(0,'#5b9fe8'); g.addColorStop(0.35,'#3a7ccc'); g.addColorStop(0.72,'#2a5cad'); g.addColorStop(1,'#122b57');
     ctx.fillStyle=g; ctx.beginPath(); ctx.arc(sx,sy,pr,0,Math.PI*2); ctx.fill();
-    if(R*z>26){ ctx.save(); ctx.beginPath(); ctx.arc(sx,sy,pr,0,Math.PI*2); ctx.clip();
-      ctx.fillStyle='rgba(64,160,110,0.55)';
-      ctx.beginPath(); ctx.ellipse(sx-pr*0.35,sy-pr*0.15,pr*0.34,pr*0.2,0.5,0,Math.PI*2); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(sx+pr*0.3,sy+pr*0.35,pr*0.25,pr*0.16,-0.4,0,Math.PI*2); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(sx+pr*0.15,sy-pr*0.5,pr*0.2,pr*0.12,0.2,0,Math.PI*2); ctx.fill();
-      ctx.restore(); }
+    if(b.draw==='earth'&&R*z>26){
+      if(!EARTHART.built) EARTHART.build();
+      if(!EARTHART.skip){
+        ctx.save(); ctx.beginPath(); ctx.arc(sx,sy,pr,0,Math.PI*2); ctx.clip();
+        ctx.translate(sx,sy);
+        ctx.save(); ctx.rotate(now*1e-5); ctx.scale(pr,pr);      // slow drift: the planet feels alive
+        for(const q of EARTHART.land){ ctx.fillStyle=q.fill; ctx.fill(q.p); }
+        ctx.restore();
+        if(R*z>40){ ctx.save(); ctx.rotate(now*1.6e-5); ctx.scale(pr,pr);
+          for(const q of EARTHART.clouds){ ctx.fillStyle=q.fill; ctx.fill(q.p); }
+          ctx.restore(); }
+        ctx.restore();
+        // limb shading: day side upper-left, soft night falloff at the edge
+        const sh=ctx.createRadialGradient(sx-pr*0.38,sy-pr*0.38,pr*0.25,sx,sy,pr*1.02);
+        sh.addColorStop(0,'rgba(0,0,0,0)'); sh.addColorStop(0.72,'rgba(4,10,26,0.05)'); sh.addColorStop(1,'rgba(4,10,26,0.58)');
+        ctx.fillStyle=sh; ctx.beginPath(); ctx.arc(sx,sy,pr,0,Math.PI*2); ctx.fill();
+        // sunlit rim
+        ctx.strokeStyle='rgba(170,215,255,0.35)'; ctx.lineWidth=Math.max(1,pr*0.006);
+        ctx.beginPath(); ctx.arc(sx,sy,pr-ctx.lineWidth*0.5,Math.PI*0.75,Math.PI*1.85); ctx.stroke();
+      }
+    }
   } else if(b.draw==='moon'){
     const g=ctx.createRadialGradient(sx-pr*0.3,sy-pr*0.3,pr*0.1,sx,sy,pr);
     g.addColorStop(0,'#b9bfc9'); g.addColorStop(1,'#6d7480');
