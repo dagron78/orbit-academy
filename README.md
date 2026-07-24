@@ -47,6 +47,7 @@ node test-hole.js         # Event Horizon Lab: ISCO/precession/clocks/escape + U
 node test-kepler.js       # Kepler sketch: slice equality, burn-reset, save wiring -> KEPLER: ALL PASS
 node test-journal.js      # Academy Journal: card data, unlock hooks, screen      -> JOURNAL: ALL PASS
 node test-node.js         # Maneuver nodes: plan vs vis-viva, execute, warp-ease  -> NODE: ALL PASS
+node test-journey.js      # Journey campaign: act table, completion, launch, saves -> JOURNEY: ALL PASS
 python3 build-field-guide.py && node test-explain.js  # Explain Mode + Field Guide -> EXPLAIN: ALL PASS
 ```
 
@@ -73,7 +74,7 @@ comments (these are also the anchors `extract-core.py` depends on — don't rena
 |---|---|
 | `CONSTANTS` | μ values (km³/s²), radii, warp ladder, formatters (`fmtKm/fmtV/fmtDur/fmtMET`) |
 | `AUDIO` | Lazy WebAudio: noise-loop thrust, blips, win/fail cues |
-| `SAVE` | `localStorage` key `orbit-academy-v1`: `{unlocked, stars{}, best{}, muted}` |
+| `SAVE` | `localStorage` key `orbit-academy-v1`: `{unlocked, stars{}, best{}, muted, explain, kepler, journal{}, hints{}, done{}, wellDone, holeDone}` |
 | `PHYSICS` | `railPos/railVel`, `accelAt`, `adaptDt`, `rk4`, `elements`, `dominant`, `relTo` |
 | `LEVEL DATA` | `LEVELS` array — every mission is pure config (schema below) |
 | `GAME STATE` | canvas setup, `G` (game), `INPUT`, `startLevel`, `startDemo` (title-screen attract sim) |
@@ -86,9 +87,50 @@ comments (these are also the anchors `extract-core.py` depends on — don't rena
 | `INPUT` | keyboard, hold-buttons, wheel/pinch zoom, drag pan |
 | `KEPLER SKETCH` | `KEP` — equal-areas overlay (in CAMERA & RENDER, after `drawScaleBar`) |
 | `ACADEMY JOURNAL` | `JRNL` — collectible scientist cards + unlock hooks (just above UI) |
+| `JOURNEY` | `JOURNEY` — the six-act campaign timeline (acts/beats data + `#journeyScreen`; see below) |
 | `ENERGY WELL LAB` | `WELL` — standalone 3-D gravity-well teaching mode (see below) |
 | `EVENT HORIZON LAB` | `HOLE` — standalone black-hole teaching mode (see below) |
 | `MAIN LOOP` | rAF frame: rotation (real-time), `step`, particles, prediction refresh cadence, render; routes to `WELL.frame`/`HOLE.frame` by `G.mode` |
+
+### The Journey — "A Brief History of Falling" (the story campaign)
+
+The campaign master plan is **`dev/PLAN-brief-history-of-falling.md`** — six acts, six
+implementation slices, model routing, and ground rules. Slice 1 (the spine) is shipped;
+read the plan before touching campaign material.
+
+`JOURNEY` (its own banner section, between ACADEMY JOURNAL and UI) is a **pure
+presentation layer**: an `ACTS` array of six acts, each `{key, roman, title, era,
+chapter}` plus ordered beats. Beat kinds: `{kind:'level',n}` · `{kind:'well'}` ·
+`{kind:'hole',lesson?}` · `{kind:'coming',label,sub,patch}` (placeholders for The
+Wanderer, The Comet, The Invisible Planet, and the Epilogue — slices 3–6). **Story
+order lives here, never in level `n` arithmetic** — missions keep their numbers, and
+the Act IV sequence deliberately places M14 after M07.
+
+- **Flow:** START TRAINING opens `#journeyScreen` (vertical timeline: act headers,
+  chapter prose cards, beat rows with ✓/▶/·/⋯ states). Done and next beats are
+  clickable; NEXT STOP launches the first incomplete beat (briefing for levels,
+  `WELL.open()`/`HOLE.open()` for labs — `hole` beats can pin a lesson index).
+  The briefing's BACK button returns to the Journey when it was opened from there
+  (`G.fromJourney`). FREE FLIGHT · ALL MISSIONS routes to the untouched level grid.
+  The screen renders on open only — no per-frame work.
+- **Completion is derived, not duplicated:** missions from `SAVE.data.stars`; free/
+  tutorial levels from the new `SAVE.data.done` map (set in `endLevel(win)` for
+  `free` levels, keyed `'l'+n`); labs from `SAVE.data.wellDone`/`holeDone` (set when
+  `setLesson` reaches each lab's final lesson). Old saves migrate via the
+  `Object.assign` defaults — covered in the test.
+- **Unlock-chain guard:** the Journey can launch a mission ahead of the grid's unlock
+  chain, so `endLevel` now only advances `SAVE.data.unlocked` when `L.n<=unlocked`
+  (grid-path wins always satisfy this; an early Journey win of M14 records stars but
+  leaves the chain alone).
+- **Discoverability:** returning players (any prior progress) get a one-time
+  `HINTS.show('journey',…)` nudge at load; new players simply land on it.
+- The Academy Journal now renders **chronologically by birth year** — it reads as the
+  campaign's cast.
+- Chapter prose is a working draft — Slice 2 (Opus narrative pass,
+  `dev/KICKOFF-narrative-pass.md`) polishes and fact-checks it.
+- Covered by `dev/test-journey.js` (act table vs plan, every beat resolves, completion
+  derivation, headless launches, old-save migration, unlock guard, journal order,
+  new-vs-returning player hint behavior).
 
 ### Gravity Basics — the tutorial on-ramp
 

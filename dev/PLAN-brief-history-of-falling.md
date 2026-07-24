@@ -1,6 +1,8 @@
 # PLAN — "A Brief History of Falling" (the story campaign)
 
-**Owner:** Charlie. **Planned:** 23 Jul 2026 (Fable 5 session). **Status:** Slice 1 ready to start.
+**Owner:** Charlie. **Planned:** 23 Jul 2026 (Fable 5 session).
+**Status:** Slice 1 DELIVERED (23 Jul 2026, branch `journey-spine`, suite `test-journey.js`);
+Slice 2 ready to start — kickoff: `dev/KICKOFF-narrative-pass.md`.
 
 ## The vision, in one paragraph
 
