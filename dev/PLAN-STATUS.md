@@ -23,16 +23,15 @@ so a session inheriting zero context gets the amendments as well as the plan.
 | 3 · The Wanderer | ✅ merged | `wanderer` | `test-wanderer.js` | Act I opener as a **micro-mode** (`WAND`) — retrograde Mars, standpoint flip |
 | 4 · The Comet | ✅ merged | `comet` | `test-comet.js` | Act III opener as a **story level** (`LEVELS` n:16) — Halley's wager |
 | 5 · The Invisible Planet | ✅ merged | `invisible-planet` | `test-invisible-planet.js` | Act III closer as a **story level** (`LEVELS` n:17) — Le Verrier's Neptune; hidden perturber, honest residual |
-| 6 · The finale | ✅ on branch | `finale` | `test-finale.js` | Epilogue screen ("The Open Questions"), campaign-completion state, full-campaign playthrough test; debts D2/D3 cleared. Awaiting Charlie's merge. |
+| 6 · The finale | ✅ merged | `finale` | `test-finale.js` | Epilogue screen ("The Open Questions"), campaign-completion state, full-campaign playthrough test; debts D2/D3 cleared |
 
 **The Journey today:** 26 beats — **all 26 playable, 0 `coming` placeholders**. The last
 beat is the Epilogue (`{kind:'epilogue'}`); visiting it sets `epilogueSeen` and the campaign
 reads complete. Per act: I:3 II:3 III:2 IV:12 V:1 VI:5. **Every act is finished.**
 
-**Hosted artifacts trail the finale.** Both were republished 24 Jul 2026 from `main`
-@ `b94ae48` (through The Invisible Planet); the Slice 6 epilogue is not yet in the hosted
-copies. A fresh republish once `finale` merges is the last step (procedure in the README:
-swap `DOCS_URL` and the guide's `.backlink` in throwaway publish copies only).
+**Hosted artifacts are current with `main`.** Republished 24 Jul 2026 from merged `main`
+@ `8ba934b` — the **complete campaign, including the finale/epilogue** — with the documented
+cross-link swap (repo files stay relative). Nothing trails; the campaign is fully shipped.
 
 ---
 
@@ -152,7 +151,7 @@ Each is pinned by a test; the test is named so you know what will fail.
 | D1 | `KEP`'s **first slice after any `reset()` is ~2% light** — `reset()` empties `cur`, so slice 1 misses one `T/600` sample of sweep. Pre-existing, affects every level, currently *documented by test* rather than fixed. One-line fix in shared `KEP` code. | `KEPLER SKETCH` | Any slice authorised to touch `KEP` |
 | D2 | ~~The result NEXT follows `n`-order, not Journey order~~ — **cleared, Slice 6.** A run launched from the Journey (`G.journeyRun`) routes its result NEXT to `JOURNEY.nextUp()`; grid runs keep `n+1`. This also fixed a real gap: a Journey run's result screen previously had no path back to the Journey. — `test-finale.js` | `UI.showResult` | ✅ done |
 | D3 | ~~"Kepler sketch taught" (Act II) / "L-points as theory" (Act III) live in prose, not beats~~ — **resolved, Slice 6: prose is the final answer.** Both are taught by existing *playable* content the prose points at — the Kepler sketch is a live **K**-toggle introduced in Act II's flight training (and its own journal unlock), and the Lagrange points are flown as M13's actual mechanic, named in Act III's chapter as the theory that predicted them. Neither needs its own beat. | `JOURNEY.ACTS` | ✅ done |
-| D4 | **Hosted artifacts trail `main` again** — they are current through The Invisible Planet (republished 24 Jul 2026 @ `b94ae48`) but now predate the Slice 6 finale/epilogue. A fresh republish (same procedure, same URLs) is the natural last step once the finale merges. | — | Charlie's call |
+| D4 | ~~Hosted artifacts trail `main`~~ — **cleared 24 Jul 2026:** both republished from merged `main` @ `8ba934b` (the complete campaign, finale included). Current with `main`; nothing trails. | — | ✅ done |
 | D5 | **Predict card / survey affordances never rendered in a real browser** (extension unavailable in the Slice 4 *and* Slice 5 sessions). Covered headlessly: The Comet's `#cPredict`, and L17's `#surveyPod`, the telescope-beam render, the ABEAM pulse and the reveal are all behaviour-tested in stubbed DOM but never *seen*. | `#cPredict`, `#surveyPod`, L17 `render()` | Next session with a browser |
 | D6 | **Suite-count prose has drifted twice.** `KICKOFF-comet.md` said "11 suites" when there were 10. Count `ls dev/test-*.js`; never trust a prose count. **Now 12 suites** (`ls dev/test-*.js` = 12). | kickoffs | Every slice |
 
@@ -216,9 +215,10 @@ The campaign is complete. What shipped:
   *last* lesson, so it does not unlock the intermediate-lesson journal cards — the journal is
   `test-journal.js`'s job, not a completion requirement.
 
-**The campaign is done. There is no Slice 7.** Remaining, both on Charlie's word: merge
-`finale` to `main`, and the fresh artifact republish (D4). A retrospective has been written to
-memory (`orbit-academy-campaign-retrospective`).
+**The campaign is done. There is no Slice 7.** Both wrap-up steps are complete: `finale` is
+merged to `main`, and both hosted artifacts were republished from the merged `main` @ `8ba934b`
+(D4 cleared). A retrospective has been written to memory (`orbit-academy-campaign-retrospective`).
+**A Brief History of Falling is shipped, end to end.**
 
 ---
 
