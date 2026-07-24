@@ -1,14 +1,17 @@
 # PLAN — "A Brief History of Falling" (the story campaign)
 
 **Owner:** Charlie. **Planned:** 23 Jul 2026 (Fable 5 session).
-**Status:** Slices 1-3 DELIVERED (23 Jul 2026).
+**Status:** Slices 1-4 DELIVERED (23 Jul 2026).
 · S1 the spine — branch `journey-spine`, suite `test-journey.js`
 · S2 narrative/fact-check pass — branch `narrative-pass`, report `dev/FACTCHECK-narrative-pass.md`
 · S3 "The Wanderer" — branch `wanderer`, suite `test-wanderer.js`; shipped as a
   micro-mode (`WAND`) rather than a story level, justified in the README
-Slice 4 ready to start — kickoff: `dev/KICKOFF-comet.md`. Its open design decision
-(Halley's 75.3 yr vs the warp ladder) is **settled there**: keep real Halley, append a
-25,000,000x rung gated by per-level `warpMax` (no existing level exceeds 1,000,000).
+· S4 "The Comet" — branch `comet`, suite `test-comet.js`; shipped as a **story level**
+  (`LEVELS` n:16, `free:true`) rather than a micro-mode — the opposite call from S3 and
+  for the same reason: one ship on one trajectory is exactly what the `LEVELS` schema is.
+  The warp decision landed as specced: real Halley, one 25,000,000x rung appended, gated
+  by per-level `warpMax` and pinned by test. Two placeholders remain (slices 5-6).
+Slice 5 ready to start — kickoff: `dev/KICKOFF-invisible-planet.md`.
 
 ## The vision, in one paragraph
 
@@ -99,7 +102,7 @@ section `retrograde`. Ships as a story level or micro-mode — implementer's cho
 justified. Own test coverage.
 **Delivers:** the beat + `KICKOFF-comet.md`.
 
-### Slice 4 — "The Comet" (Halley) · **Opus 4.8** · kickoff: `KICKOFF-comet.md` (ready)
+### Slice 4 — "The Comet" (Halley) · **Opus 4.8** · DELIVERED
 Engine-less, sun-central story level: ride a real high-eccentricity ellipse, Kepler
 sketch on, read your own PERIOD, commit to a return date (predict-card pattern), then
 warp and be right. **Design decision the kickoff must settle** (Slice 3 session
@@ -108,9 +111,9 @@ ladder top when experienced in reasonable real time — either add a higher rung
 per-level `warpMax` (verify missions untouched via suites) or choose a shorter-period
 real comet; do NOT invent a fictional comet. Journal card: Edmond Halley. Scripted
 pilot appended to `test-play.js` (story levels get pilots too).
-**Delivers:** the beat + `KICKOFF-invisible-planet.md`.
+**Delivered:** the beat + `KICKOFF-invisible-planet.md`.
 
-### Slice 5 — "The Invisible Planet" (Neptune) · **Fable 5**
+### Slice 5 — "The Invisible Planet" (Neptune) · **Fable 5** · kickoff: `KICKOFF-invisible-planet.md` (ready)
 The Le Verrier detective mission: a hidden perturber (real rails body, undrawn until
 found) tugs the player's survey orbit off its prediction; the player localizes the tug
 and aims at empty sky to reveal Neptune. Needs: hidden-body rendering state, a

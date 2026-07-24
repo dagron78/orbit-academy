@@ -151,7 +151,7 @@ function elStub(id) {
 }
 const html = fs.readFileSync(path.join(__dirname, '..', 'orbit-academy.html'), 'utf8');
 const src = html.match(/<script>\n([\s\S]*)<\/script>/)[1] +
-  '\n;globalThis.__C={KEP,G,INPUT,LEVELS,SAVE,JRNL,JOURNEY,UI,startLevel,endLevel,warpVal,warpLadderMax,zoomLo};\n';
+  '\n;globalThis.__C={KEP,G,INPUT,LEVELS,SAVE,JRNL,JOURNEY,UI,startLevel,endLevel,warpVal,warpLadderMax,zoomLo,w2s,render};\n';
 
 function boot(seed) {
   const els = {}, store = {};
@@ -180,7 +180,8 @@ function boot(seed) {
 let P;
 try { P = boot(); }
 catch (err) { console.error('FAIL  page script threw on load:\n', err); process.exit(1); }
-const { KEP, G, LEVELS: PL, SAVE, JRNL, JOURNEY, UI, startLevel, warpVal, warpLadderMax, zoomLo } = P;
+const { KEP, G, LEVELS: PL, SAVE, JRNL, JOURNEY, UI, startLevel, warpVal, warpLadderMax, zoomLo,
+  w2s, render } = P;
 const CM = PL.find(l => l.n === 16);
 
 // ---- placement + shape ----
@@ -225,9 +226,25 @@ chk('the wager card is built, hidden on every other level',
 chk('the state vector is the real perihelion, flown clockwise',
   Math.abs(hyp(G.S.x, G.S.y) - HAL_RP) < 1 && (G.S.x * G.S.vy - G.S.y * G.S.vx) < 0 &&
   Math.abs(hyp(G.S.vx, G.S.vy) - vp) < 0.01, 'v = ' + hyp(G.S.vx, G.S.vy).toFixed(2) + ' km/s');
-chk('the level can zoom out far enough to see a 35 AU orbit',
-  zoomLo() === CM.zoomMin && 720 / zoomLo() > HAL_RA,
+/* Layout audit. This level asks the camera to span a 60:1 range in radius, which
+   nothing else in the game does — so both ends are pinned on the 1440×900 stub.
+   G.cam is centred on the Sun (focus0:'sunc'), so w2s maps world km to viewport px. */
+const onScreen = (x, y, pad) => { const [sx, sy] = w2s(x, y);
+  return sx > (pad || 0) && sx < 1440 - (pad || 0) && sy > (pad || 0) && sy < 900 - (pad || 0); };
+chk('at the starting zoom the comet is on screen and clear of the Sun’s disc',
+  onScreen(G.S.x, G.S.y, 20) && hyp(...w2s(G.S.x, G.S.y).map((v, i) => v - w2s(0, 0)[i])) > 40,
+  Math.round(hyp(...w2s(G.S.x, G.S.y).map((v, i) => v - w2s(0, 0)[i]))) + ' px from the Sun at zoom0');
+G.cam.zoom = zoomLo();
+chk('zoomed all the way out, the whole 35 AU orbit fits on screen',
+  zoomLo() === CM.zoomMin && onScreen(-HAL_RA, 0, 10) && onScreen(0, HAL_RA * 0.55, 10),
   'half-screen ' + (720 / zoomLo() / AU).toFixed(0) + ' AU at the floor');
+chk('…and all three reference rings are legible there, none collapsed onto the Sun',
+  CM.rings.length === 3 && CM.rings.every(r => r.r * zoomLo() > 3) &&
+  CM.rings[2].r * zoomLo() < 450,
+  CM.rings.map(r => r.label.split(' ')[0] + ' ' + Math.round(r.r * zoomLo()) + 'px').join(', '));
+render(0);                       // the whole draw path, rings + sketch + prediction, must not throw
+chk('a full render at the zoom floor completes without throwing', true);
+G.cam.zoom = CM.zoom0;
 UI.updateHud();
 chk('the HUD reports the period in YEARS (fmtDur only counts days)',
   /YOUR PERIOD/.test(P.els.telTable.innerHTML) && /75\.\d YEARS/.test(P.els.telTable.innerHTML),

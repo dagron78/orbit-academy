@@ -8,9 +8,11 @@ Friendship 7 reentry flown blind on Katherine Johnson's arithmetic), plus a
 four-lesson **Gravity Basics** on-ramp (Newton's cannonball, made playable), a
 Flight School tutorial, a free-flight sandbox, two standalone teaching labs
 (**Energy Well** and **Event Horizon**), a live **Kepler equal-areas overlay**,
-a collectible **Academy Journal** of the scientists behind it all, and **The Wanderer** —
+a collectible **Academy Journal** of the scientists behind it all, **The Wanderer** —
 retrograde Mars made playable, where one button moves your standpoint from Earth to the
-Sun and the epicycle dissolves. All of it is sequenced by a six-act story campaign,
+Sun and the epicycle dissolves — and **The Comet**, a full engine-less revolution of the
+real 1P/Halley, where you commit to a return date the simulation cannot show you.
+All of it is sequenced by a six-act story campaign,
 **The Journey**. All gameplay runs on real Newtonian gravity — the Δv costs,
 lead angles, and transfer times match textbook values.
 
@@ -45,7 +47,7 @@ trajectories that break if "harmless" constants move.
 ```bash
 cd dev
 python3 extract-core.py   # regenerates core.js from ../orbit-academy.html
-node test-play.js         # scripted pilots fly all 12 missions      -> ALL PASS
+node test-play.js         # scripted pilots fly all 14 missions + The Comet -> ALL PASS
 node test-well.js         # drives the real page loop through the Energy Well Lab -> WELL: ALL PASS
 node test-tutorial.js     # Gravity Basics lessons, physics + full-UI playthrough -> TUTORIAL: ALL PASS
 node test-hole.js         # Event Horizon Lab: ISCO/precession/clocks/escape + UI -> HOLE: ALL PASS
@@ -54,6 +56,7 @@ node test-journal.js      # Academy Journal: card data, unlock hooks, screen    
 node test-node.js         # Maneuver nodes: plan vs vis-viva, execute, warp-ease  -> NODE: ALL PASS
 node test-journey.js      # Journey campaign: act table, completion, launch, saves -> JOURNEY: ALL PASS
 node test-wanderer.js     # The Wanderer: real retrograde, standpoint flip, layout   -> WANDERER: ALL PASS
+node test-comet.js        # The Comet: Halley re-derived, warp gating, sketch restore -> COMET: ALL PASS
 python3 build-field-guide.py && node test-explain.js  # Explain Mode + Field Guide -> EXPLAIN: ALL PASS
 ```
 
@@ -70,7 +73,7 @@ extracted script is the quick syntax gate.
 
 ---
 
-## File map (`orbit-academy.html`, ~4,420 lines)
+## File map (`orbit-academy.html`, ~4,560 lines)
 
 One file: CSS → DOM skeleton → one `<script>`. The script is organized by banner
 comments (these are also the anchors `extract-core.py` depends on — don't rename
@@ -97,21 +100,22 @@ comments (these are also the anchors `extract-core.py` depends on — don't rena
 | `ENERGY WELL LAB` | `WELL` — standalone 3-D gravity-well teaching mode (see below) |
 | `EVENT HORIZON LAB` | `HOLE` — standalone black-hole teaching mode (see below) |
 | `THE WANDERER` | `WAND` — retrograde-Mars micro-mode, Act I's opener (see below) |
+| *(L16 in `LEVEL DATA`)* | **The Comet** — Act III's opener, a story level rather than a mode (see below) |
 | `MAIN LOOP` | rAF frame: rotation (real-time), `step`, particles, prediction refresh cadence, render; routes to `WELL.frame`/`HOLE.frame`/`WAND.frame` by `G.mode` |
 
 ### The Journey — "A Brief History of Falling" (the story campaign)
 
 The campaign master plan is **`dev/PLAN-brief-history-of-falling.md`** — six acts, six
-implementation slices, model routing, and ground rules. Slices 1–3 are shipped (the
-spine, the narrative/fact-check pass, and The Wanderer); read the plan before touching
-campaign material.
+implementation slices, model routing, and ground rules. Slices 1–4 are shipped (the
+spine, the narrative/fact-check pass, The Wanderer, and The Comet); read the plan before
+touching campaign material.
 
 `JOURNEY` (its own banner section, between ACADEMY JOURNAL and UI) is a **pure
 presentation layer**: an `ACTS` array of six acts, each `{key, roman, title, era,
 chapter}` plus ordered beats. Beat kinds: `{kind:'level',n}` · `{kind:'well'}` ·
 `{kind:'hole',lesson?}` · `{kind:'wander'}` · `{kind:'coming',label,sub,patch}`
-(three placeholders remain: The Comet, The Invisible Planet, and the Epilogue —
-slices 4–6). **Story order lives here, never in level `n` arithmetic** — missions keep their numbers, and
+(**two** placeholders remain: The Invisible Planet and the Epilogue — slices 5–6).
+**Story order lives here, never in level `n` arithmetic** — missions keep their numbers, and
 the Act IV sequence deliberately places M14 after M07.
 
 - **Flow:** START TRAINING opens `#journeyScreen` (vertical timeline: act headers,
@@ -197,6 +201,76 @@ is 15.9°, the synodic period is 779.7 d (25.6 months), elongation is exactly 18
 opposition. Plus: strip/map share one record, the flip is a reversible toggle that leaves
 time and geometry untouched, journal unlocks, completion persistence, old-save migration,
 and a layout audit (no label off-canvas across 48 renders, 390px–2560px wide).
+
+### The Comet — Act III's opener (Halley's wager)
+
+`LEVELS` entry **`n:16`, `free:true`** — the campaign's spine, prediction, in its purest
+form. An engine-less sun-central ride on the real 1P/Halley ellipse: you start at
+perihelion doing 54.6 km/s, watch the equal-areas sketch draw itself, read your own
+PERIOD, **commit to a return date before the sim can show you**, then warp a full 75-year
+orbit and are right.
+
+**Shipped as a story level, not a micro-mode** — the opposite call from The Wanderer, and
+for the same reason: this beat *is* one ship on one trajectory with objectives, telemetry,
+a prediction line and a briefing, so the `LEVELS` schema fits it exactly. No new mode, no
+new canvas, no new key handlers.
+
+**Everything derives from two published numbers.** `HAL_RP = 0.586 AU` and
+`HAL_RA = 35.08 AU` are the only values typed in; `a = (rp+ra)/2 = 17.833 AU` follows, and
+from it the period (75.31 yr), eccentricity (0.9671) and both apsidal speeds
+(54.57 / 0.9116 km/s) fall out of vis-viva. `setup()` builds the state vector from those —
+nothing is hand-tuned. It is flown **clockwise**, because Halley really is retrograde
+(inclination 162.3°); in a 2-D sim that costs one minus sign, and it is true.
+
+**The two constraints that shaped the design** (both real, both left alone):
+
+- **`predict()` cannot draw the return, and that is the point.** It is hard-capped at
+  `steps<1600` with `dt ≤ 90,000 s` — a ceiling of ~4.6 years, about 6% of this orbit. The
+  cyan line dwindles into the dark and stops. You cannot *see* the comet come back; you
+  have to compute it from PERIOD, which is exactly the position Halley was in. The cap is
+  shared by every mission and was **not** raised.
+- **`fmtDur` tops out in days** (75.3 years reads `27502d 07h`) and is shared by every
+  readout in the game, so it was not touched. The years live in the level's own
+  `hud()` rows (`YOUR PERIOD`, `SUN DISTANCE`, `ELAPSED`) and in a new optional
+  `resultStat` row on the success card.
+
+**Shared-code changes — all additive, all default-inert:**
+
+| Change | Why it is safe |
+|---|---|
+| `WARP_LADDER` gains a **25,000,000×** top rung | `warpLadderMax(L)` walks *down* from the top until `WARP_LADDER[i] <= L.warpMax`, so every level reaches only the prefix its own `warpMax` admits. The largest `warpMax` anywhere else is **1,000,000** (L12 Mars), so no existing level's ladder changed by a single rung. `test-comet.js` asserts this rather than claiming it. 25e6 continues the ladder's ×5 pattern. |
+| per-level `zoomMin` (default `1.5e-6`) | The zoom floor was a shared literal in the wheel/pinch handlers. A 35 AU orbit simply does not fit above it — half-screen at `1.5e-6` is 2 AU. L16 sets `6e-8`; every other level gets the default, i.e. the exact value it always had. |
+| per-level `kepler:true` | `startLevel` forces `KEP.on` and stashes the player's own setting in `G.kepPrev`; `endLevel` hands it back via `KEP.restorePref()`. **Nothing here writes `SAVE.data.kepler`** — only `KEP.toggle()` (the player's own hand) ever does, and toggling in-level clears the stash so the player wins. Covered three ways in `test-comet.js`. |
+| optional `L.resultStat(S,L) -> [label,value]` | One appended `<div>` on the success card; absent on every other level. |
+| `#cPredict` predict card in the mission panel | Same device as the labs and The Wanderer, sharing their CSS through the comma-extended selector groups (`#wPredict,#hPredict,#nPredict,#cPredict`). Built by `UI.buildPredict(L)` from `L.predict`; levels without a `predict` block never show it. |
+
+**Measured** (`test-comet.js`, against the game's own `rk4`/`adaptDt`): perihelion-to-
+perihelion period **75.311 yr vs Kepler's 75.310 (0.0008%)**; `a` and `e` unchanged after a
+full revolution (Δa −1e-6 %, Δe −1.7e-10); `adaptDt` runs 33,797 s at perihelion to the
+60,000 s clamp at aphelion over ~39,600 substeps; a full orbit at 25,000,000× takes
+**95 s of wall clock** and never exceeds **13 substeps per frame** (the README's high-warp
+worry mark is ~3,500).
+
+**The Kepler sketch handles the clockwise orbit correctly, untouched.** `KEP` accumulates
+the signed shoelace sum and takes `Math.abs` of the total, so a retrograde sweep simply
+produces negative terms and the same area. The suite pins both facts (every signed area
+negative; all slices equal). One honest wrinkle it also pins: the **first** slice after any
+`KEP.reset()` is ~2% light, because `reset()` empties `cur` so slice 1 misses one sample
+interval (T/600 = 1/50 of a slice) of sweep. That is pre-existing and shared by every
+level; slices 2+ agree to **0.001%** here.
+
+**Discoverability** (the whole experience is *waiting*, so this carries the level):
+objective labels name what to watch; the briefing tip says outright that the cyan line
+stops before the return and to read PERIOD instead; a one-time `HINTS.show('comet',…)` on
+first entry names the 25,000,000× rung and the zoom-out; and two one-shot `tick` toasts
+fire in flight — one at 2.2 AU if warp is still below 5,000,000×, one at 6 AU when the
+prediction line has visibly run out. Real reference rings (Earth 1 AU, Jupiter 5.204 AU,
+Neptune 30.07 AU) make 35 AU mean something; they are decoration only, `rails:[]`, so the
+ellipse stays an exact two-body problem and the equal-areas lesson stays exact.
+
+Journal card 17: **Edmond Halley** (1656–1742), unlocked through `JRNL.MISSION_CARDS[16]`.
+Field Guide gained a `comets` section, linked from the two new HUD rows via the EXPLAIN
+registry. Covered by `dev/test-comet.js` plus a scripted pilot in `test-play.js`.
 
 ### Gravity Basics — the tutorial on-ramp
 
@@ -304,7 +378,7 @@ Mode entry and a Field Guide section (`kepler`).
 
 ### Academy Journal
 
-`JRNL` — 16 collectible cards (Copernicus → Hawking), each unlocked by *doing* the thing
+`JRNL` — 17 collectible cards (Copernicus → Hawking), each unlocked by *doing* the thing
 that mind discovered: mission wins via `JRNL.MISSION_CARDS` in `endLevel`, first
 Kepler-sketch toggle, and lesson milestones in the labs and The Wanderer
 (`WELL.setLesson` index 6 → Oberth, last → Noether; `HOLE.setLesson` 1/4/6 →
@@ -486,8 +560,12 @@ central (EARTH_CENTRAL | SUN_CENTRAL), rails: [body...], maxR (lost-in-space bou
 dv (m/s budget), stars: [threeStarMax, twoStarMax] (m/s used)
 accel (km/s²), warpMax, zoom0, focus0 ('ship'|'earthc'|'sunc'|rail key)
 predHorizon (s), predEvery (ms), predC?, caBodies? [keys], caShow? (km), soiShow? [keys]
-rings? [{r,w,label}] (target bands), zone? {center,half} + entryAlt (L7 reentry)
-burnupAlt? (default 70 km; -1 disables), sunMin? (L12)
+rings? [{r,w,label}] (target bands / reference orbits), zone? {center,half} + entryAlt (L7 reentry)
+burnupAlt? (default 70 km; -1 disables), sunMin? (L12, L16)
+zoomMin? (camera zoom floor, default 1.5e-6 — only L16 lowers it)
+kepler? (force the equal-areas sketch on; endLevel restores the player's own setting)
+predict? {q, choices:[{t,ok?}], good, bad}   // predict-first card in the mission panel
+resultStat?(S,L) -> [label,value]            // one extra row on the success card
 setup() -> {x,y,vx,vy,att|null,lock?}      // initial state; att null = face velocity
 objectives: [{label, test(S,L), sticky?, needsPrev?}]   // all true simultaneously = win
 tick?(S,L,objDone)   // per-substep hook (event detection, window-warning toasts)
@@ -538,7 +616,10 @@ for briefing prose. Canvas draws bodies procedurally (gradients, no image assets
 - Objective `test()` functions run every physics substep (up to 3,500/frame at high
   warp) — keep them cheap, no allocation-heavy work.
 - Toasts self-dedupe on identical text within 4 s (`UI.toast`).
-- `WARP_LADDER` is global; per-level `warpMax` picks the usable prefix.
+- `WARP_LADDER` is global; per-level `warpMax` picks the usable prefix — `warpLadderMax`
+  walks DOWN from the top, so appending a rung is invisible to every level whose `warpMax`
+  does not admit it. The 25,000,000× top rung exists for L16 alone (see The Comet).
+- The camera's zoom floor is per-level (`zoomMin`, default `1.5e-6`); only L16 lowers it.
 
 ## Verified per-mission benchmarks (scripted pilots, dev/test-play.js)
 
@@ -558,9 +639,11 @@ for briefing prose. Canvas draws bodies procedurally (gradients, no image assets
 | 12 Mars | 2,961 | 4,500 | 3,300 |
 | 13 Halo | 68 | 100 | 30 |
 | 14 Human Computer | 112 | 200 | 115 |
+| 16 The Comet | 0 | — | — | 
 
 (m/s. The scripted pilots are competent but not optimal; 3★ thresholds sit between
-optimal play and the script's performance.)
+optimal play and the script's performance. L16 is engine-less and unscored — its pilot
+asserts that one full engine-less revolution completes and closes, on Δv 0.)
 
 ## Roadmap / good next tasks
 

@@ -209,7 +209,11 @@
   #wReveal.good .verdict,#hReveal.good .verdict,#nReveal.good .verdict,#cReveal.good .verdict{color:var(--good)} #wReveal.bad .verdict,#hReveal.bad .verdict,#nReveal.bad .verdict,#cReveal.bad .verdict{color:var(--amber)}
   /* the HUD layers are pointer-events:none, so the wager's buttons have to opt back in */
   #cChoices button{pointer-events:auto}
-  #missionPanel:has(#cPredict.on){max-width:330px}
+  /* the wager makes this the tallest mission panel in the game; on a short viewport let it
+     scroll rather than run off the bottom. Scoped to levels that actually show a card, so
+     nothing else gives up its click-through-to-canvas behaviour. */
+  #missionPanel:has(#cPredict.on){max-width:330px;max-height:calc(100vh - 84px);
+    overflow-y:auto;pointer-events:auto}
   .wnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:13px}
   .wnav span{font-size:9.5px;letter-spacing:.13em;color:var(--dim)}
   .wnav button{background:#101a2c;border:1px solid var(--line);color:var(--ink);border-radius:6px;
