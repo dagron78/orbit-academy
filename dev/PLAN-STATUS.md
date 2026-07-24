@@ -21,7 +21,7 @@ so a session inheriting zero context gets the amendments as well as the plan.
 | 2 · Narrative & fact-check | ✅ merged | `narrative-pass` | — | Final-voice chapter prose, `FACTCHECK-narrative-pass.md`, `DRAFT-epilogue.md` |
 | 3 · The Wanderer | ✅ merged | `wanderer` | `test-wanderer.js` | Act I opener as a **micro-mode** (`WAND`) — retrograde Mars, standpoint flip |
 | 4 · The Comet | ✅ merged | `comet` | `test-comet.js` | Act III opener as a **story level** (`LEVELS` n:16) — Halley's wager |
-| 5 · The Invisible Planet | ✅ on branch | `invisible-planet` | `test-invisible-planet.js` | Act III closer as a **story level** (`LEVELS` n:17) — Le Verrier's Neptune; hidden perturber, honest residual. Awaiting Charlie's merge. |
+| 5 · The Invisible Planet | ✅ merged | `invisible-planet` | `test-invisible-planet.js` | Act III closer as a **story level** (`LEVELS` n:17) — Le Verrier's Neptune; hidden perturber, honest residual |
 | 6 · The finale | ⏳ planned | — | *(likely suite 13)* | Epilogue screen, completion state, full-campaign playthrough test |
 
 **The Journey today:** 26 beats — **25 playable, 1 `coming` placeholder**
