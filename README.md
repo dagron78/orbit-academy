@@ -27,8 +27,10 @@ lead angles, and transfer times match textbook values.
   - **Publish procedure** (repo files stay relative for local `file://` play; swap the two
     cross-links in publish copies only): in the game copy, point `const DOCS_URL` at the
     hosted Field Guide URL; in the guide copy, point the header `.backlink` href at the
-    hosted game URL. Publish the guide first if its URL ever changes. Republished current
-    build 23 Jul 2026 (14 missions / labs / nodes / journal).
+    hosted game URL. Publish the guide first if its URL ever changes. Both hosted copies
+    republished 23 Jul 2026 from merged `main` at `908ca42` — current build (14 missions /
+    labs / nodes / journal / The Journey / The Wanderer). Favicons in use: 🚀 game,
+    📖 Field Guide.
 - Built with Claude (Fable 5), July 2026. This README is the handoff doc for future
   sessions (including Opus) working on the code.
 
