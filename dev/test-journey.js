@@ -1,0 +1,217 @@
+#!/usr/bin/env node
+/* Headless test for THE JOURNEY ("A Brief History of Falling" campaign spine):
+   act/beat data matches the plan table, every non-coming beat resolves to real
+   content, completion derives correctly from SAVE, NEXT STOP launches the right
+   thing, free-level done tracking + lab flags persist, old saves migrate clean,
+   and the unlock chain survives out-of-order Journey wins.
+   Usage: node test-journey.js -> JOURNEY: ALL PASS */
+'use strict';
+const fs = require('fs'), path = require('path'), vm = require('vm');
+
+let clock = 0;
+function ctxStub() {
+  const grad = { addColorStop() {} };
+  const c = { canvas: null, globalAlpha: 1, shadowBlur: 0, globalCompositeOperation: 'source-over', textAlign: 'left',
+    createLinearGradient: () => grad, createRadialGradient: () => grad,
+    createPattern: () => null, measureText: t => ({ width: String(t).length * 6 }), getImageData: () => ({ data: [] }) };
+  for (const m of ['setTransform','transform','save','restore','translate','rotate','scale','clearRect',
+    'fillRect','strokeRect','beginPath','closePath','moveTo','lineTo','arc','arcTo','ellipse','quadraticCurveTo',
+    'bezierCurveTo','rect','fill','stroke','clip','fillText','strokeText','setLineDash','drawImage']) c[m] = () => {};
+  return c;
+}
+function elStub(id) {
+  return { id, style: {}, dataset: {}, children: [], textContent: '', value: '', disabled: false, onclick: null,
+    _html: '', get innerHTML() { return this._html; },
+    set innerHTML(v) { this._html = v; if (v === '') this.children.length = 0; },
+    classList: { s: new Set(), add(...c) { c.forEach(x => this.s.add(x)); }, remove(...c) { c.forEach(x => this.s.delete(x)); },
+      contains(c) { return this.s.has(c); },
+      toggle(c, f) { const on = f === undefined ? !this.s.has(c) : !!f; on ? this.s.add(c) : this.s.delete(c); return on; } },
+    get className() { return [...this.classList.s].join(' '); },
+    set className(v) { this.classList.s = new Set(String(v).split(/\s+/).filter(Boolean)); },
+    appendChild(k) { this.children.push(k); return k; },
+    removeChild(k) { const i = this.children.indexOf(k); if (i >= 0) this.children.splice(i, 1); },
+    remove() {}, addEventListener() {}, removeEventListener() {},
+    setAttribute() {}, getContext: () => ctxStub(), getBoundingClientRect: () => ({ left: 0, top: 0, width: 1440, height: 900 }),
+    focus() {}, blur() {} };
+}
+
+const html = fs.readFileSync(path.join(__dirname, '..', 'orbit-academy.html'), 'utf8');
+const src = html.match(/<script>\n([\s\S]*)<\/script>/)[1] +
+  '\n;globalThis.__J={JOURNEY,JRNL,WELL,HOLE,G,SAVE,LEVELS,UI,startLevel,endLevel};\n';
+
+/* Boot the whole page in a fresh stub DOM. `seed` (optional) is a save object
+   written to localStorage BEFORE the script runs — how we model returning players
+   and old-format saves. Returns live handles + the stub element/table stores. */
+function boot(seed) {
+  const els = {}, store = {};
+  if (seed) store['orbit-academy-v1'] = JSON.stringify(seed);
+  const doc = { getElementById(id) { return els[id] || (els[id] = elStub(id)); },
+    createElement(tag) { return elStub(tag); }, addEventListener() {}, body: elStub('body'), documentElement: elStub('html') };
+  const win = { innerWidth: 1440, innerHeight: 900, devicePixelRatio: 2,
+    addEventListener() {}, removeEventListener() {},
+    requestAnimationFrame() { return 1; },
+    localStorage: { getItem: k => store[k] || null, setItem(k, v) { store[k] = String(v); }, removeItem(k) { delete store[k]; } },
+    performance: { now: () => clock },
+    AudioContext: undefined, webkitAudioContext: undefined };
+  const sandbox = { document: doc, window: win, localStorage: win.localStorage, performance: win.performance,
+    requestAnimationFrame: win.requestAnimationFrame,
+    setTimeout: () => 0, clearTimeout() {}, console,
+    Math, JSON, Date, isFinite, isNaN, parseFloat, parseInt, Number, String, Array, Object, Set, Map, Error,
+    navigator: { userAgent: 'node' }, globalThis: null };
+  sandbox.globalThis = sandbox; sandbox.self = sandbox; sandbox.top = sandbox;
+  vm.createContext(sandbox);
+  vm.runInContext(src, sandbox, { filename: 'orbit-academy.html<script>' });
+  return { ...sandbox.__J, els, store };
+}
+
+let ok = true;
+const chk = (name, cond, detail) => {
+  console.log((cond ? 'PASS  ' : 'FAIL  ') + name + (detail ? '  ' + detail : ''));
+  if (!cond) ok = false;
+};
+
+/* ---------------- fresh save: data shape + the whole flow ---------------- */
+let P;
+try { P = boot(); }
+catch (e) { console.error('FAIL  page script threw on load:\n', e); process.exit(1); }
+const { JOURNEY, JRNL, WELL, HOLE, G, SAVE, LEVELS, UI, startLevel, endLevel } = P;
+
+// --- act table matches the plan (PLAN-brief-history-of-falling.md) ---
+chk('six acts, plan order', JOURNEY.ACTS.length === 6 &&
+  JOURNEY.ACTS.map(a => a.key).join(',') === 'wanderers,lawgivers,clockwork,engineers,crack,modern');
+chk('acts carry title, era, and real chapter prose (no lorem, substantial)',
+  JOURNEY.ACTS.every(a => a.title && a.era && a.chapter && a.chapter.length > 400 && !/lorem/i.test(a.chapter)));
+const beatsOf = k => JOURNEY.ACTS.find(a => a.key === k).beats;
+const lvSeq = k => beatsOf(k).filter(b => b.kind === 'level').map(b => b.n).join(',');
+chk('Act I: The Wanderer placeholder then Basics 1–2',
+  beatsOf('wanderers')[0].kind === 'coming' && lvSeq('wanderers') === '-4,-3');
+chk('Act II: Basics 3–4 then Flight School', lvSeq('lawgivers') === '-2,-1,0');
+chk('Act III: Comet + Invisible Planet placeholders only',
+  beatsOf('clockwork').every(b => b.kind === 'coming') && beatsOf('clockwork').length === 2);
+chk('Act IV: Energy Well first, then M1–7, M14 after M7, then M8–10',
+  beatsOf('engineers')[0].kind === 'well' && lvSeq('engineers') === '1,2,3,4,5,6,7,14,8,9,10');
+chk('Act V: the Event Horizon Lab', beatsOf('crack').length === 1 && beatsOf('crack')[0].kind === 'hole');
+chk('Act VI: M11–13, EHT reprise (hole lesson), epilogue placeholder',
+  lvSeq('modern') === '11,12,13' &&
+  beatsOf('modern').some(b => b.kind === 'hole' && b.lesson !== undefined) &&
+  beatsOf('modern')[beatsOf('modern').length - 1].kind === 'coming');
+
+// --- every non-coming beat resolves to something real ---
+chk('every level beat resolves to a real level', JOURNEY.flat().filter(b => b.kind === 'level')
+  .every(b => LEVELS.some(l => l.n === b.n)));
+chk('hole lesson beats point at a real lesson', JOURNEY.flat().filter(b => b.kind === 'hole' && b.lesson !== undefined)
+  .every(b => b.lesson >= 0 && b.lesson < HOLE.LESSONS.length));
+const eht = JOURNEY.flat().find(b => b.kind === 'hole' && b.lesson !== undefined);
+chk('the EHT reprise targets the EHT lesson', /event horizon telescope|eht|picture/i.test(
+  HOLE.LESSONS[eht.lesson].name + ' ' + HOLE.LESSONS[eht.lesson].body), HOLE.LESSONS[eht.lesson].name);
+chk('every playable level except the sandbox appears exactly once',
+  LEVELS.filter(l => l.n !== 15).every(l => JOURNEY.flat().filter(b => b.kind === 'level' && b.n === l.n).length === 1));
+chk('coming beats are labelled placeholders', JOURNEY.flat().filter(b => b.kind === 'coming')
+  .every(b => b.label && b.sub) && JOURNEY.flat().filter(b => b.kind === 'coming').length === 4);
+
+// --- save shape ---
+chk('fresh save carries done/wellDone/holeDone defaults',
+  typeof SAVE.data.done === 'object' && SAVE.data.wellDone === false && SAVE.data.holeDone === false);
+
+// --- next-up on a fresh save ---
+chk('fresh save: next up is The Fall (first real beat, coming skipped)',
+  JOURNEY.nextUp() && JOURNEY.nextUp().kind === 'level' && JOURNEY.nextUp().n === -4);
+
+// --- the screen ---
+G.demo = true; // keep startDemo from re-arming in stubs
+JOURNEY.open();
+chk('START-path screen opens in journey mode', G.mode === 'journey');
+const tl = P.els.jnyTimeline._html;
+chk('timeline renders all six act titles', ['THE WANDERERS','THE LAWGIVERS','THE CLOCKWORK','THE ENGINEERS','THE CRACK','THE MODERN SKY']
+  .every(t => tl.includes(t)));
+chk('timeline renders chapter prose and mission rows', tl.includes('Copernicus') && tl.includes('First Leap') &&
+  tl.includes('The Energy Well') && tl.includes('COMING SOON'));
+chk('next beat is highlighted, coming beats disabled', tl.includes('jnyBeat next') && tl.includes('jnyBeat coming'));
+chk('NEXT STOP button names the next beat', P.els.jnyNextBtn.textContent.includes('The Fall') && !P.els.jnyNextBtn.disabled);
+chk('progress note counts stops', /^0 \/ \d+ stops/.test(P.els.jnyNote.textContent), P.els.jnyNote.textContent);
+
+// --- NEXT STOP launches the right things headlessly ---
+JOURNEY.launch(JOURNEY.nextUp());
+chk('NEXT STOP on a level opens its briefing', G.mode === 'brief' && G.pendingLevel && G.pendingLevel.n === -4);
+P.els.bfBackBtn.onclick();
+chk('briefing BACK returns to the journey (not the grid)', G.mode === 'journey');
+JOURNEY.launch(JOURNEY.flat().find(b => b.kind === 'well'));
+chk('a well beat opens the Energy Well Lab', G.mode === 'well');
+WELL.close();
+JOURNEY.launch(eht);
+chk('the EHT beat opens the Event Horizon Lab at its lesson', G.mode === 'hole' && HOLE.lesson === eht.lesson);
+HOLE.close();
+
+// --- completion: free levels via endLevel, missions via stars, labs via flags ---
+G.demo = false;
+startLevel(LEVELS.find(l => l.n === -4)); endLevel(true);
+chk('winning a free level records it in SAVE.data.done', SAVE.data.done['l-4'] === true);
+chk('…and persists', JSON.parse(P.store['orbit-academy-v1']).done['l-4'] === true);
+chk('…and the beat now reads done, next moves on',
+  JOURNEY.isDone(JOURNEY.flat().find(b => b.n === -4)) && JOURNEY.nextUp().n === -3);
+WELL.open(); WELL.setLesson(WELL.LESSONS.length - 1); WELL.close();
+chk('finishing the Well journey sets wellDone', SAVE.data.wellDone === true &&
+  JOURNEY.isDone(JOURNEY.flat().find(b => b.kind === 'well')));
+HOLE.open(); HOLE.setLesson(HOLE.LESSONS.length - 1); HOLE.close();
+chk('finishing the Horizon journey sets holeDone', SAVE.data.holeDone === true && JOURNEY.isDone(eht));
+
+// --- unlock chain survives an out-of-order Journey win (M14 after M07) ---
+SAVE.data.unlocked = 8; // grid state after winning M07
+startLevel(LEVELS.find(l => l.n === 14)); endLevel(true);
+chk('journey-early M14 win records stars but does not blow the unlock chain open',
+  (SAVE.data.stars.l14 || 0) > 0 && SAVE.data.unlocked === 8);
+SAVE.data.unlocked = 14; // grid state after winning M13
+startLevel(LEVELS.find(l => l.n === 14)); endLevel(true);
+chk('in-order M14 win still advances the chain', SAVE.data.unlocked === 15);
+
+// --- free play must not regress ---
+P.els.jnyGridBtn.onclick();
+chk('FREE FLIGHT routes to the level grid', G.mode === 'levels' && P.els.levelGrid.children.length === LEVELS.length);
+
+// --- journal reads chronologically ---
+JRNL.DATA.forEach(d => JRNL.unlock(d.k));
+JRNL.build();
+const jg = P.els.jGrid._html;
+chk('journal default order is chronological (Galileo → … → Hawking)',
+  jg.indexOf('Galileo') < jg.indexOf('Johannes Kepler') &&
+  jg.indexOf('Johannes Kepler') < jg.indexOf('Isaac Newton') &&
+  jg.indexOf('Isaac Newton') < jg.indexOf('Leonhard Euler') &&
+  jg.indexOf('Katherine Johnson') < jg.indexOf('Stephen Hawking'));
+
+/* ---------------- old save (pre-journey shape): migration + the hint ---------------- */
+const OLD = { unlocked: 6, stars: { l1: 3, l2: 2, l3: 3, l4: 1, l5: 2 }, best: { l1: 900 },
+  muted: false, explain: true, kepler: true, journal: { kepler: true }, hints: { explain: true } };
+const Q = boot(OLD);
+chk('old save loads clean and gains the new keys',
+  typeof Q.SAVE.data.done === 'object' && Q.SAVE.data.wellDone === false && Q.SAVE.data.holeDone === false &&
+  Q.SAVE.data.unlocked === 6 && Q.SAVE.data.stars.l1 === 3 && Q.SAVE.data.explain === true);
+chk('old save: mission completion derives from existing stars',
+  Q.JOURNEY.isDone(Q.JOURNEY.flat().find(b => b.n === 1)) && !Q.JOURNEY.isDone(Q.JOURNEY.flat().find(b => b.n === 6)));
+chk('old save: next up is the first thing they never finished (Basics 1)',
+  Q.JOURNEY.nextUp().kind === 'level' && Q.JOURNEY.nextUp().n === -4);
+const toasts = Q.els.toasts.children.map(c => c.textContent).join(' | ');
+chk('returning player gets the one-time Journey hint at load', toasts.includes('THE JOURNEY'), toasts);
+chk('…persisted so it never repeats', JSON.parse(Q.store['orbit-academy-v1']).hints.journey === true);
+Q.JOURNEY.open();
+chk('old save renders the journey with earned stars shown', Q.els.jnyTimeline._html.includes('★★★') &&
+  /^5 \/ \d+ stops/.test(Q.els.jnyNote.textContent), Q.els.jnyNote.textContent);
+
+/* ---------------- brand-new player: no hint, journey is simply the default ---------------- */
+const R = boot();
+// (the toasts stub is created lazily — untouched means no toast ever fired)
+chk('brand-new player gets no journey hint', !R.els.toasts || !R.els.toasts.children.length);
+R.els.startBtn.onclick();
+chk('START TRAINING opens the Journey', R.G.mode === 'journey');
+
+/* ---------------- everything done → journey complete state ---------------- */
+const ALLDONE = { unlocked: 15, stars: {}, done: {}, wellDone: true, holeDone: true };
+for (let n = 1; n <= 14; n++) ALLDONE.stars['l' + n] = 3;
+for (const n of [-4, -3, -2, -1, 0]) ALLDONE.done['l' + n] = true;
+const Z = boot(ALLDONE);
+chk('all stops flown: nextUp is null', Z.JOURNEY.nextUp() === null);
+Z.JOURNEY.open();
+chk('NEXT STOP disables and reads complete', Z.els.jnyNextBtn.disabled &&
+  Z.els.jnyNextBtn.textContent === 'ALL STOPS COMPLETE');
+
+console.log(ok ? '\nJOURNEY: ALL PASS' : '\nJOURNEY: SOME FAILED');
+process.exitCode = ok ? 0 : 1;
