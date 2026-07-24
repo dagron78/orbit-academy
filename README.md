@@ -14,8 +14,9 @@ Sun and the epicycle dissolves — **The Comet**, a full engine-less revolution 
 real 1P/Halley, where you commit to a return date the simulation cannot show you — and
 **The Invisible Planet**, Le Verrier's detective story, where a real Neptune you cannot
 see tugs your survey orbit off its computed path and you find it with arithmetic.
-All of it is sequenced by a six-act story campaign,
-**The Journey**. All gameplay runs on real Newtonian gravity — the Δv costs,
+All of it is sequenced by a **complete** six-act story campaign, **The Journey**, that
+runs from a falling apple to a black hole's shadow and closes on an Epilogue of the
+questions still open. All gameplay runs on real Newtonian gravity — the Δv costs,
 lead angles, and transfer times match textbook values.
 
 - **Play locally:** open `orbit-academy.html` (single self-contained file, no build step).
@@ -62,6 +63,7 @@ node test-journey.js      # Journey campaign: act table, completion, launch, sav
 node test-wanderer.js     # The Wanderer: real retrograde, standpoint flip, layout   -> WANDERER: ALL PASS
 node test-comet.js        # The Comet: Halley re-derived, warp gating, sketch restore -> COMET: ALL PASS
 node test-invisible-planet.js  # Neptune re-derived, drift honest, planet hidden -> INVISIBLE PLANET: ALL PASS
+node test-finale.js       # Epilogue screen + full-campaign playthrough + D2      -> FINALE: ALL PASS
 python3 build-field-guide.py && node test-explain.js  # Explain Mode + Field Guide -> EXPLAIN: ALL PASS
 ```
 
@@ -88,7 +90,7 @@ comments (these are also the anchors `extract-core.py` depends on — don't rena
 |---|---|
 | `CONSTANTS` | μ values (km³/s²), radii, warp ladder, formatters (`fmtKm/fmtV/fmtDur/fmtMET`) |
 | `AUDIO` | Lazy WebAudio: noise-loop thrust, blips, win/fail cues |
-| `SAVE` | `localStorage` key `orbit-academy-v1`: `{unlocked, stars{}, best{}, muted, explain, kepler, journal{}, hints{}, done{}, wellDone, holeDone, wanderDone}` |
+| `SAVE` | `localStorage` key `orbit-academy-v1`: `{unlocked, stars{}, best{}, muted, explain, kepler, journal{}, hints{}, done{}, wellDone, holeDone, wanderDone, epilogueSeen}` |
 | `PHYSICS` | `railPos/railVel`, `accelAt`, `adaptDt`, `rk4`, `elements`, `dominant`, `relTo` |
 | `LEVEL DATA` | `LEVELS` array — every mission is pure config (schema below) |
 | `GAME STATE` | canvas setup, `G` (game), `INPUT`, `startLevel`, `startDemo` (title-screen attract sim) |
@@ -101,7 +103,7 @@ comments (these are also the anchors `extract-core.py` depends on — don't rena
 | `INPUT` | keyboard, hold-buttons, wheel/pinch zoom, drag pan |
 | `KEPLER SKETCH` | `KEP` — equal-areas overlay (in CAMERA & RENDER, after `drawScaleBar`) |
 | `ACADEMY JOURNAL` | `JRNL` — collectible scientist cards + unlock hooks (just above UI) |
-| `JOURNEY` | `JOURNEY` — the six-act campaign timeline (acts/beats data + `#journeyScreen`; see below) |
+| `JOURNEY` | `JOURNEY` — the six-act campaign timeline (acts/beats data + `#journeyScreen`, `#epilogueScreen`, completion state; see below) |
 | `ENERGY WELL LAB` | `WELL` — standalone 3-D gravity-well teaching mode (see below) |
 | `EVENT HORIZON LAB` | `HOLE` — standalone black-hole teaching mode (see below) |
 | `THE WANDERER` | `WAND` — retrograde-Mars micro-mode, Act I's opener (see below) |
@@ -112,8 +114,9 @@ comments (these are also the anchors `extract-core.py` depends on — don't rena
 ### The Journey — "A Brief History of Falling" (the story campaign)
 
 The campaign master plan is **`dev/PLAN-brief-history-of-falling.md`** — six acts, six
-implementation slices, model routing, and ground rules. Slices 1–4 are shipped (the
-spine, the narrative/fact-check pass, The Wanderer, and The Comet). Its living companion
+implementation slices, model routing, and ground rules. **All six slices are shipped**
+(the spine, the narrative/fact-check pass, The Wanderer, The Comet, The Invisible Planet,
+and the finale) — the campaign is complete. Its living companion
 is **`dev/PLAN-STATUS.md`** — shipped state, the decisions each slice made that the plan
 could not anticipate, the campaign contracts that are now load-bearing (and the test that
 pins each), and the open debts. **Read both before touching campaign material**, and
@@ -122,8 +125,8 @@ update the status doc as part of any slice.
 `JOURNEY` (its own banner section, between ACADEMY JOURNAL and UI) is a **pure
 presentation layer**: an `ACTS` array of six acts, each `{key, roman, title, era,
 chapter}` plus ordered beats. Beat kinds: `{kind:'level',n}` · `{kind:'well'}` ·
-`{kind:'hole',lesson?}` · `{kind:'wander'}` · `{kind:'coming',label,sub,patch}`
-(**one** placeholder remains: the Epilogue — slice 6).
+`{kind:'hole',lesson?}` · `{kind:'wander'}` · `{kind:'epilogue'}` (the terminal beat) ·
+`{kind:'coming',label,sub,patch}` (**none remain — the campaign is fully built out**).
 **Story order lives here, never in level `n` arithmetic** — missions keep their numbers, and
 the Act IV sequence deliberately places M14 after M07.
 
@@ -138,8 +141,20 @@ the Act IV sequence deliberately places M14 after M07.
 - **Completion is derived, not duplicated:** missions from `SAVE.data.stars`; free/
   tutorial levels from the new `SAVE.data.done` map (set in `endLevel(win)` for
   `free` levels, keyed `'l'+n`); labs and micro-modes from `SAVE.data.wellDone`/
-  `holeDone`/`wanderDone` (set when `setLesson` reaches each one's final lesson).
+  `holeDone`/`wanderDone` (set when `setLesson` reaches each one's final lesson); the
+  **Epilogue** from `SAVE.data.epilogueSeen` (set when its screen opens).
   Old saves migrate via the `Object.assign` defaults — covered in the test.
+- **The Epilogue = the ending (Slice 6).** The final Act VI beat is `{kind:'epilogue'}`;
+  `JOURNEY.openEpilogue()` shows `#epilogueScreen` ("The Open Questions" — dark matter,
+  Hawking radiation, gravitational waves, the Journal as reading list) and sets
+  `epilogueSeen`. Because that is the last incomplete beat, seeing it makes `nextUp()`
+  return `null`, and the Journey renders its complete state (`★ CAMPAIGN COMPLETE`, a
+  celebratory note). The prose lives in `JOURNEY.EPILOGUE_HTML` (JS, so the suite reads it).
+- **The result-screen NEXT follows the Journey (Slice 6, debt D2 fixed).** A run launched
+  from the Journey (`G.journeyRun`, set in `launchBtn` from `G.fromJourney`) routes its
+  `#rsNextBtn` to `JOURNEY.nextUp()` ("NEXT STOP · …") instead of grid `n+1` — which also
+  fixes the old gap where a Journey run's result had no path back to the Journey. Grid
+  launches keep the `n+1` convenience. `rsNextBtn.dataset.journey` flags which mode.
 - **Unlock-chain guard:** the Journey can launch a mission ahead of the grid's unlock
   chain, so `endLevel` now only advances `SAVE.data.unlocked` when `L.n<=unlocked`
   (grid-path wins always satisfy this; an early Journey win of M14 records stars but
@@ -152,7 +167,9 @@ the Act IV sequence deliberately places M14 after M07.
   `dev/FACTCHECK-narrative-pass.md`; hold any text you add to the same standard.
 - Covered by `dev/test-journey.js` (act table vs plan, every beat resolves, completion
   derivation, headless launches, old-save migration, unlock guard, journal order,
-  new-vs-returning player hint behavior).
+  new-vs-returning player hint behavior) and `dev/test-finale.js` (the Epilogue screen,
+  a full-campaign playthrough from the title to the complete state, and the D2 NEXT-button
+  routing).
 
 ### The Wanderer — Act I's opener (retrograde Mars)
 
