@@ -1,8 +1,14 @@
 # PLAN — "A Brief History of Falling" (the story campaign)
 
 **Owner:** Charlie. **Planned:** 23 Jul 2026 (Fable 5 session).
-**Status:** Slice 1 DELIVERED (23 Jul 2026, branch `journey-spine`, suite `test-journey.js`);
-Slice 2 ready to start — kickoff: `dev/KICKOFF-narrative-pass.md`.
+**Status:** Slices 1-3 DELIVERED (23 Jul 2026).
+· S1 the spine — branch `journey-spine`, suite `test-journey.js`
+· S2 narrative/fact-check pass — branch `narrative-pass`, report `dev/FACTCHECK-narrative-pass.md`
+· S3 "The Wanderer" — branch `wanderer`, suite `test-wanderer.js`; shipped as a
+  micro-mode (`WAND`) rather than a story level, justified in the README
+Slice 4 ready to start — kickoff: `dev/KICKOFF-comet.md`. Its open design decision
+(Halley's 75.3 yr vs the warp ladder) is **settled there**: keep real Halley, append a
+25,000,000x rung gated by per-level `warpMax` (no existing level exceeds 1,000,000).
 
 ## The vision, in one paragraph
 
@@ -64,7 +70,7 @@ who asked where — and were right."*
 
 ## The slices
 
-### Slice 1 — The Journey spine · **Fable 5** · kickoff: `KICKOFF-journey-spine.md` (ready)
+### Slice 1 — The Journey spine · **Fable 5** · DELIVERED
 The campaign structure as a presentation layer: a JOURNEY timeline screen (default
 path from START TRAINING; mission select/labs remain for free play), an `ACTS`/beat
 data structure mapping every existing piece of content in act order, six chapter cards
@@ -75,7 +81,7 @@ headlessly; completion derivation correct). Placeholder rows for the three futur
 beats, marked "COMING" and skippable.
 **Delivers:** working journey over existing content + `KICKOFF-narrative-pass.md`.
 
-### Slice 2 — Narrative & history pass · **Opus 4.8**
+### Slice 2 — Narrative & history pass · **Opus 4.8** · DELIVERED
 Polish every chapter card, beat blurb, and the epilogue draft to final voice; verify
 every date, name, and quote in chapter cards, briefs, Journal, and Field Guide against
 sources; fix or flag discrepancies. Text-only changes (strings and
@@ -83,7 +89,7 @@ sources; fix or flag discrepancies. Text-only changes (strings and
 themes to existing sections.
 **Delivers:** final prose + fact-check report + `KICKOFF-wanderer.md`.
 
-### Slice 3 — "The Wanderer" · **Fable 5**
+### Slice 3 — "The Wanderer" · **Fable 5** · DELIVERED
 Act I's opener: retrograde motion made playable. Sun-central sim (machinery exists),
 split presentation: overhead solar system + a star-strip showing Mars's apparent
 position as seen from Earth, looping backwards. One button — CHANGE YOUR STANDPOINT —
@@ -93,7 +99,7 @@ section `retrograde`. Ships as a story level or micro-mode — implementer's cho
 justified. Own test coverage.
 **Delivers:** the beat + `KICKOFF-comet.md`.
 
-### Slice 4 — "The Comet" (Halley) · **Opus 4.8**
+### Slice 4 — "The Comet" (Halley) · **Opus 4.8** · kickoff: `KICKOFF-comet.md` (ready)
 Engine-less, sun-central story level: ride a real high-eccentricity ellipse, Kepler
 sketch on, read your own PERIOD, commit to a return date (predict-card pattern), then
 warp and be right. **Design decision the kickoff must settle** (Slice 3 session
