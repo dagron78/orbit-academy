@@ -119,9 +119,9 @@ chk('the wander beat resolves to the shipped mode',
   JOURNEY.flat().filter(b => b.kind === 'wander').length === 1 && WAND.LESSONS.length > 0);
 
 // --- save shape ---
-chk('fresh save carries done/wellDone/holeDone/wanderDone defaults',
+chk('fresh save carries done/wellDone/holeDone/wanderDone/ehtSeen defaults',
   typeof SAVE.data.done === 'object' && SAVE.data.wellDone === false && SAVE.data.holeDone === false &&
-  SAVE.data.wanderDone === false);
+  SAVE.data.wanderDone === false && SAVE.data.ehtSeen === false);
 
 // --- next-up on a fresh save ---
 chk('fresh save: next up is The Wanderer (Act I now opens the campaign)',
@@ -154,6 +154,9 @@ chk('a well beat opens the Energy Well Lab', G.mode === 'well');
 WELL.close();
 JOURNEY.launch(eht);
 chk('the EHT beat opens the Event Horizon Lab at its lesson', G.mode === 'hole' && HOLE.lesson === eht.lesson);
+chk('…and visiting the reprise completes it via its OWN flag (holeDone untouched)',
+  SAVE.data.ehtSeen === true && JOURNEY.isDone(eht) && SAVE.data.holeDone === false &&
+  JSON.parse(P.store['orbit-academy-v1']).ehtSeen === true);
 HOLE.close();
 
 // --- completion: free levels via endLevel, missions via stars, labs+wander via flags ---
@@ -170,7 +173,9 @@ WELL.open(); WELL.setLesson(WELL.LESSONS.length - 1); WELL.close();
 chk('finishing the Well journey sets wellDone', SAVE.data.wellDone === true &&
   JOURNEY.isDone(JOURNEY.flat().find(b => b.kind === 'well')));
 HOLE.open(); HOLE.setLesson(HOLE.LESSONS.length - 1); HOLE.close();
-chk('finishing the Horizon journey sets holeDone', SAVE.data.holeDone === true && JOURNEY.isDone(eht));
+chk('finishing the Horizon journey sets holeDone — completing the Act V lab beat, not the reprise',
+  SAVE.data.holeDone === true &&
+  JOURNEY.isDone(JOURNEY.flat().find(b => b.kind === 'hole' && b.lesson === undefined)));
 
 // --- unlock chain survives an out-of-order Journey win (M14 after M07) ---
 SAVE.data.unlocked = 8; // grid state after winning M07
@@ -201,6 +206,7 @@ const OLD = { unlocked: 6, stars: { l1: 3, l2: 2, l3: 3, l4: 1, l5: 2 }, best: {
 const Q = boot(OLD);
 chk('old save loads clean and gains the new keys',
   typeof Q.SAVE.data.done === 'object' && Q.SAVE.data.wellDone === false && Q.SAVE.data.holeDone === false &&
+  Q.SAVE.data.ehtSeen === false &&   // mid-campaign: no ehtSeen migration — the reprise still lies ahead
   Q.SAVE.data.unlocked === 6 && Q.SAVE.data.stars.l1 === 3 && Q.SAVE.data.explain === true);
 chk('old save: mission completion derives from existing stars',
   Q.JOURNEY.isDone(Q.JOURNEY.flat().find(b => b.n === 1)) && !Q.JOURNEY.isDone(Q.JOURNEY.flat().find(b => b.n === 6)));
@@ -221,10 +227,14 @@ R.els.startBtn.onclick();
 chk('START TRAINING opens the Journey', R.G.mode === 'journey');
 
 /* ---------------- everything done (incl. the Epilogue) → journey complete state ---------------- */
+// deliberately a PRE-ehtSeen save (the reprise used to share holeDone): a finished
+// campaign must migrate finished, not reopen at the EHT beat
 const ALLDONE = { unlocked: 15, stars: {}, done: {}, wellDone: true, holeDone: true, wanderDone: true, epilogueSeen: true };
 for (let n = 1; n <= 14; n++) ALLDONE.stars['l' + n] = 3;
 for (const n of [-4, -3, -2, -1, 0, 16, 17]) ALLDONE.done['l' + n] = true;   // 16 The Comet, 17 The Invisible Planet
 const Z = boot(ALLDONE);
+chk('pre-ehtSeen finished campaign migrates finished (ehtSeen granted at load)',
+  Z.SAVE.data.ehtSeen === true);
 chk('all stops flown (Epilogue seen): nextUp is null', Z.JOURNEY.nextUp() === null);
 Z.JOURNEY.open();
 chk('NEXT STOP disables and reads campaign-complete', Z.els.jnyNextBtn.disabled &&

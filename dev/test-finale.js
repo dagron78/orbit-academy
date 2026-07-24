@@ -124,7 +124,9 @@ chk('START TRAINING opens the Journey on a fresh save', Q.G.mode === 'journey');
 function complete(b) {
   if (b.kind === 'level') { Q.startLevel(Q.LEVELS.find(l => l.n === b.n)); Q.endLevel(true); }
   else if (b.kind === 'well') { Q.WELL.open(); Q.WELL.setLesson(Q.WELL.LESSONS.length - 1); Q.WELL.close(); }
-  else if (b.kind === 'hole') { Q.HOLE.open(); Q.HOLE.setLesson(Q.HOLE.LESSONS.length - 1); Q.HOLE.close(); }
+  // hole beats go through the real Journey launch: the Act V lab completes by reaching its
+  // last lesson (holeDone); the Act VI EHT reprise completes by being visited (ehtSeen)
+  else if (b.kind === 'hole') { Q.JOURNEY.launch(b); Q.HOLE.setLesson(Q.HOLE.LESSONS.length - 1); Q.HOLE.close(); }
   else if (b.kind === 'wander') { Q.WAND.open(); Q.WAND.setLesson(Q.WAND.LESSONS.length - 1); Q.WAND.close(); }
   else if (b.kind === 'epilogue') { Q.JOURNEY.openEpilogue(); }
 }
@@ -142,10 +144,11 @@ chk('the campaign plays through to completion from a fresh save',
 chk('the last stop flown was the Epilogue', last && last.kind === 'epilogue');
 chk('every non-coming beat is done at the end',
   Q.JOURNEY.flat().filter(b => b.kind !== 'coming').every(b => Q.JOURNEY.isDone(b)));
-// 26 beats; the Act VI EHT reprise shares holeDone with the Act V lab, so it is auto-done
-// once Act V is cleared — exactly one shared completion, hence 25 distinct steps.
-chk('the walk took 25 steps — 26 beats with one shared (the EHT reprise ← the horizon lab)',
-  steps === 25, steps + ' steps: ' + walked.join(' '));
+// 26 beats, 26 distinct stops: the Act VI EHT reprise no longer shares holeDone — it has
+// its own ehtSeen, so NEXT STOP actually stops there instead of skipping to the Epilogue.
+chk('the walk took 26 steps — every beat is a distinct stop, the EHT reprise included',
+  steps === 26 && walked.filter(k => k === 'hole').length === 2,
+  steps + ' steps: ' + walked.join(' '));
 Q.JOURNEY.open();
 chk('the completed Journey reads campaign-complete and celebrates',
   Q.els.jnyNextBtn.textContent === '★ CAMPAIGN COMPLETE' && Q.els.jnyNextBtn.disabled &&

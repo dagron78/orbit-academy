@@ -210,8 +210,9 @@ The campaign is complete. What shipped:
 - **Debt D3 resolved** — prose is the final answer; both concepts are taught by existing
   playable content (see §4).
 - **`test-finale.js`** (suite 13) — walks the whole Journey from a fresh save to complete
-  (25 distinct completions across 26 beats; the EHT reprise shares `holeDone`), plus the
-  epilogue screen wiring and D2. **Note the shortcut:** the playthrough jumps each lab to its
+  (as shipped: 25 distinct completions across 26 beats, the EHT reprise sharing `holeDone` —
+  **amended post-ship, see §7: the reprise now has its own `ehtSeen`, and the walk is 26
+  distinct stops**), plus the epilogue screen wiring and D2. **Note the shortcut:** the playthrough jumps each lab to its
   *last* lesson, so it does not unlock the intermediate-lesson journal cards — the journal is
   `test-journal.js`'s job, not a completion requirement.
 
@@ -242,7 +243,34 @@ per-level answers.
 
 ---
 
-## 7. Revised budget
+## 7. Post-ship review fixes · 24 Jul 2026 · branch `review-fixes`
+
+A full review against the plan (all 13 suites green before and after) found four lapses;
+all four are fixed on this branch. No physics, tuned constants, or §3 contracts touched.
+
+1. **The EHT reprise could never be the NEXT STOP.** `{kind:'hole',lesson:2}` derived
+   completion from `holeDone`, which Act V's lab necessarily sets before the player reaches
+   Act VI — so the guided path always skipped "The Picture of a Shadow" and jumped M13 →
+   Epilogue. Fixed: the reprise has its own `SAVE.data.ehtSeen`, set when the beat is
+   launched (visiting is completing, like the Epilogue). `SAVE.load()` grants `ehtSeen` to
+   pre-fix saves that have `epilogueSeen`, so a finished campaign migrates finished; a
+   mid-campaign save gains the reprise as a real upcoming stop. `test-finale.js`'s walk is
+   now **26 distinct stops**; `test-journey.js` pins the flag split and both migration
+   directions.
+2. **The title screen undersold the finished game** — "FROM A FALLING APPLE TO MARS"
+   predates the campaign. Now: "FROM A FALLING APPLE TO A BLACK HOLE'S SHADOW".
+3. **README count drift (D6's pattern, in the README):** the Academy Journal section said
+   17 cards; `JRNL.DATA` has 18 (Halley and Le Verrier were appended without updating it).
+4. **Act I's chapter contradicted its own beat order** ("This act begins … with a falling
+   ball", but the act begins with The Wanderer). Now "This act ends where he began —" which
+   is also the true history: Galileo's motion experiments predate his telescope.
+
+Still open after this pass: **D1** (Kepler first-slice underweight) and **D5** (predict
+card / survey affordances still never rendered in a real browser — the extension was
+unavailable in this session too; three sessions running. Open with the D5 checklist next
+time a browser is available).
+
+## 8. Revised budget
 
 The plan estimated ~6 sessions and "suites grow to ~11 by the end". Actual: **all six slices,
 one session each, 13 suites** (`ls dev/test-*.js` = 13). The suite count ran higher than the

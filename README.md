@@ -89,7 +89,7 @@ comments (these are also the anchors `extract-core.py` depends on — don't rena
 |---|---|
 | `CONSTANTS` | μ values (km³/s²), radii, warp ladder, formatters (`fmtKm/fmtV/fmtDur/fmtMET`) |
 | `AUDIO` | Lazy WebAudio: noise-loop thrust, blips, win/fail cues |
-| `SAVE` | `localStorage` key `orbit-academy-v1`: `{unlocked, stars{}, best{}, muted, explain, kepler, journal{}, hints{}, done{}, wellDone, holeDone, wanderDone, epilogueSeen}` |
+| `SAVE` | `localStorage` key `orbit-academy-v1`: `{unlocked, stars{}, best{}, muted, explain, kepler, journal{}, hints{}, done{}, wellDone, holeDone, wanderDone, ehtSeen, epilogueSeen}` — `load()` migrates pre-`ehtSeen` finished campaigns (grants `ehtSeen` when `epilogueSeen` is set) |
 | `PHYSICS` | `railPos/railVel`, `accelAt`, `adaptDt`, `rk4`, `elements`, `dominant`, `relTo` |
 | `LEVEL DATA` | `LEVELS` array — every mission is pure config (schema below) |
 | `GAME STATE` | canvas setup, `G` (game), `INPUT`, `startLevel`, `startDemo` (title-screen attract sim) |
@@ -141,8 +141,13 @@ the Act IV sequence deliberately places M14 after M07.
   tutorial levels from the new `SAVE.data.done` map (set in `endLevel(win)` for
   `free` levels, keyed `'l'+n`); labs and micro-modes from `SAVE.data.wellDone`/
   `holeDone`/`wanderDone` (set when `setLesson` reaches each one's final lesson); the
+  **Act VI EHT reprise** (`{kind:'hole',lesson:2}`) from its own `SAVE.data.ehtSeen`,
+  set when the beat is *launched* — it used to share `holeDone`, which Act V necessarily
+  sets first, so NEXT STOP silently skipped the reprise; the
   **Epilogue** from `SAVE.data.epilogueSeen` (set when its screen opens).
-  Old saves migrate via the `Object.assign` defaults — covered in the test.
+  Old saves migrate via the `Object.assign` defaults, plus one explicit step in
+  `SAVE.load()`: a pre-`ehtSeen` save with `epilogueSeen` set gets `ehtSeen` too, so a
+  finished campaign stays finished — covered in the tests.
 - **The Epilogue = the ending (Slice 6).** The final Act VI beat is `{kind:'epilogue'}`;
   `JOURNEY.openEpilogue()` shows `#epilogueScreen` ("The Open Questions" — dark matter,
   Hawking radiation, gravitational waves, the Journal as reading list) and sets
@@ -466,7 +471,7 @@ Mode entry and a Field Guide section (`kepler`).
 
 ### Academy Journal
 
-`JRNL` — 17 collectible cards (Copernicus → Hawking), each unlocked by *doing* the thing
+`JRNL` — 18 collectible cards (Copernicus → Hawking), each unlocked by *doing* the thing
 that mind discovered: mission wins via `JRNL.MISSION_CARDS` in `endLevel`, first
 Kepler-sketch toggle, and lesson milestones in the labs and The Wanderer
 (`WELL.setLesson` index 6 → Oberth, last → Noether; `HOLE.setLesson` 1/4/6 →
