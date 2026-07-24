@@ -217,6 +217,41 @@ SECTIONS = [
    "simply stops in the dark. You cannot see the comet come back; you have to compute it from "
    "the period. Which is the whole point, and the exact position Halley was in.",
  ]},
+{"id":"residuals", "title":"Residuals: reading the error",
+ "body":[
+   "A <b>residual</b> is the gap between where a body actually is and where your theory said "
+   "it would be — observed minus computed. Once you can predict an orbit to high precision "
+   "(and after Newton, astronomers could), the residual becomes the most informative number "
+   "you have. A residual that stays near zero says your model is complete. A residual that "
+   "climbs steadily says it is not — that some force you have not accounted for is at work.",
+   "In <em>The Invisible Planet</em> you fly a survey probe on a well-determined, near-circular "
+   "orbit at 19.2 AU — the orbit of Uranus. The game carries a second, invisible copy of your "
+   "craft integrated against the Sun alone: the path you would follow if nothing else existed. "
+   "The <b>RESIDUAL</b> readout is simply the distance between the two. It starts at zero and "
+   "grows, because a real Neptune — its true mass, on its real orbit, undrawn — is pulling on "
+   "you through the same gravity math that runs every other body in the game. Nothing about the "
+   "drift is scripted; it is the difference between an orbit with Neptune and one without.",
+   "The direction of the pull is the detective work. As you catch up to the hidden mass it sits "
+   "ahead of you and drags you <b>forward</b> — you run ahead of the timetable. As you pass it, "
+   "it sits behind and <b>holds you back</b>. The instant the tug reverses, you are level with "
+   "it: at that moment it lies straight out from the Sun, directly beyond your ship. That is the "
+   "one geometry where the residual points cleanly at its cause, and it is when you sight the "
+   "telescope and expose a plate. Aim too early or too late and you are pointing at empty sky, "
+   "because the pull does not point at the planet except as you draw abreast of it.",
+   "This is exactly how Neptune was found. Uranus, discovered by Herschel in 1781, would not "
+   "keep to its computed path; the residuals reached a couple of arcminutes and kept growing. "
+   "In 1846 Urbain Le Verrier assumed an eighth planet, computed the orbit and mass that would "
+   "erase every residual, and sent a single position to Johann Galle in Berlin. Galle found "
+   "Neptune that same night, within a degree — a planet discovered, in Arago's phrase, with the "
+   "point of a pen. John Couch Adams reached much the same answer in England and was not acted "
+   "on; the two share the credit.",
+   "The method has one more lesson, taught in the very next act. Le Verrier tried the same trick "
+   "on Mercury, whose <a href=\"#apsides\">perihelion</a> creeps forward 43 arcseconds a century "
+   "faster than Newton allows, and predicted a planet <em>Vulcan</em> inside its orbit. Vulcan "
+   "does not exist: that residual was not an unseen mass but a flaw in the law itself, resolved "
+   "only by Einstein's gravity. A residual tells you your model is wrong. It does not tell you "
+   "which part.",
+ ]},
 {"id":"energy", "title":"Orbital energy",
  "body":[
    "An orbit's <b>specific orbital energy</b> (shown as <span class=\"tt\">ENERGY ε</span>) "

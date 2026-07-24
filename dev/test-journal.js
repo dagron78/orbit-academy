@@ -64,7 +64,7 @@ const chk = (name, cond, detail) => {
 };
 
 // ---- data integrity ----
-chk('17 minds, all fields present', JRNL.DATA.length === 17 &&
+chk('18 minds, all fields present', JRNL.DATA.length === 18 &&
   JRNL.DATA.every(d => d.k && d.n && d.y && d.init && d.hint && d.note && d.q));
 chk('card keys are unique', new Set(JRNL.DATA.map(d => d.k)).size === JRNL.DATA.length);
 chk('every mission-card mapping points at a real card and level',
@@ -116,9 +116,14 @@ JRNL.open('title');
 chk('journal screen opens', G.mode === 'journal');
 chk('grid renders unlocked and locked cards', els.jGrid._html.includes('Isaac Newton') &&
   els.jGrid._html.includes('locked') && els.jGrid._html.includes('not yet met'));
-chk('count reads 10 / 17', els.jCount.textContent.startsWith('10 / 17'), els.jCount.textContent);
+chk('count reads 10 / 18', els.jCount.textContent.startsWith('10 / 18'), els.jCount.textContent);
 JRNL.close();
 chk('back returns to title', G.mode === 'title');
+
+// The Invisible Planet (L17) unlocks Le Verrier through the same MISSION_CARDS hook in endLevel
+startLevel(LEVELS.find(l => l.n === 17)); endLevel(true);
+chk('finding the invisible planet unlocks Le Verrier',
+  JRNL.got().leverrier === true && JRNL.DATA.some(d => d.k === 'leverrier' && /1811/.test(d.y)));
 
 console.log(ok ? '\nJOURNAL: ALL PASS' : '\nJOURNAL: SOME FAILED');
 process.exitCode = ok ? 0 : 1;

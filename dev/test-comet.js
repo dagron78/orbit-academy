@@ -187,7 +187,7 @@ const CM = PL.find(l => l.n === 16);
 // ---- placement + shape ----
 chk('L16 exists, is a free story beat, and never renumbered a mission',
   !!CM && CM.free === true && PL.filter(l => l.n >= 1 && l.n <= 14).length === 14 &&
-  PL[PL.length - 1] === CM && PL.find(l => l.n === 15).name === 'Free Flight');
+  PL[PL.length - 1].n === 17 && PL[PL.length - 2] === CM && PL.find(l => l.n === 15).name === 'Free Flight');
 chk('it is sun-central, engine-less, and has no third bodies',
   CM.central.name === 'SUN' && CM.rails.length === 0 && CM.dv === 0 && CM.accel === 0);
 chk('its perihelion clears the sun-min fail bound with room to spare',
@@ -205,13 +205,20 @@ chk('the ladder gained one rung, continuing its ×5 pattern',
   WARP_LADDER[WARP_LADDER.length - 1] / WARP_LADDER[WARP_LADDER.length - 2] === 5,
   WARP_LADDER.slice(-3).map(x => x.toLocaleString('en-US')).join(' → '));
 chk('The Comet can reach 25,000,000×', WARP_LADDER[warpLadderMax(CM)] === TOP);
+// The top rung and the low zoom floor are shared by the two outer-solar-system STORY
+// levels (L16 The Comet, L17 The Invisible Planet) and NO mission. Slice 5 widened these
+// two assertions from "L16 only" to "these story levels only" — deliberately, per its
+// kickoff — while keeping the load-bearing pin that no mission can reach either.
+const STORY = [16, 17];
+const isStory = l => STORY.includes(l.n);
 const others = PL.filter(l => l !== CM);
-const reachers = others.filter(l => WARP_LADDER[warpLadderMax(l)] >= TOP);
-chk('…and NO other level can — every one keeps exactly the prefix it had before',
-  reachers.length === 0 && Math.max(...others.map(l => l.warpMax)) === 1000000,
-  reachers.map(l => 'l' + l.n).join(',') || 'largest other warpMax is 1,000,000 (L12 Mars)');
-chk('the zoom floor is per-level and defaults to the value every mission always had',
-  CM.zoomMin < 1.5e-6 && others.every(l => l.zoomMin === undefined));
+const missionReachers = PL.filter(l => !isStory(l) && WARP_LADDER[warpLadderMax(l)] >= TOP);
+chk('…and NO mission can — only the two outer-solar-system story levels reach it',
+  missionReachers.length === 0 && Math.max(...PL.filter(l => !isStory(l)).map(l => l.warpMax)) === 1000000,
+  missionReachers.map(l => 'l' + l.n).join(',') || 'largest non-story warpMax is 1,000,000 (L12 Mars)');
+chk('the zoom floor is per-level: only the two story levels lower it, missions keep the default',
+  CM.zoomMin < 1.5e-6 &&
+  others.every(l => isStory(l) ? l.zoomMin < 1.5e-6 : l.zoomMin === undefined));
 
 // ---- start the level: sketch forced on, wager card built ----
 SAVE.data.kepler = false; KEP.on = false;      // a player who has never touched K
