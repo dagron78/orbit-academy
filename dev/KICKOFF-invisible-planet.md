@@ -25,7 +25,9 @@ cd dev && python3 extract-core.py && node test-play.js && node test-well.js && \
   node test-tutorial.js && python3 build-field-guide.py && node test-explain.js && \
   node test-hole.js && node test-kepler.js && node test-journal.js && \
   node test-node.js && node test-journey.js && node test-wanderer.js && node test-comet.js
-# all 12 suites must print their ALL PASS line before you begin
+# all 11 suites must print their ALL PASS line before you begin
+# (count them: the 11 test-*.js files in dev/. KICKOFF-comet.md said "11" when there
+#  were only 10 — verify against `ls dev/test-*.js`, don't trust a prose count.)
 ```
 
 Whole-file syntax gate (run after every edit session):
@@ -177,7 +179,7 @@ them, and correct this list in your own report:
 - **A scripted pilot in `test-play.js`.** Story levels get pilots too — this is the house
   rule, and `test-play.js` drives the game's own integrator and level data rather than a
   copy. Append a benchmark row to the README table.
-- **Your own suite** (`test-invisible-planet.js` → suite 13), modelled on `test-comet.js`:
+- **Your own suite** (`test-invisible-planet.js` → suite 12), modelled on `test-comet.js`:
   half A re-derives the physics *independently of the level config*, half B boots the whole
   page in a stubbed DOM and drives the real `requestAnimationFrame` loop. `test-comet.js`
   is the cleanest template in the repo for this shape.
@@ -201,7 +203,7 @@ feedback, is that capability outruns intuitiveness — ship the teaching *with* 
 
 ## Ground rules (from the plan — binding)
 
-1. Full suite before AND after; all 12 (soon 13, with your suite) must print ALL PASS,
+1. Full suite before AND after; all 11 (soon 12, with your suite) must print ALL PASS,
    plus the whole-file `node --check` gate above.
 2. **Never** touch the PHYSICS section, tuned mission constants, or mission `n` values
    1–14. New story levels are `free:true` story beats — **never renumber missions**; the
@@ -223,7 +225,7 @@ feedback, is that capability outruns intuitiveness — ship the teaching *with* 
 
 ## Verification
 
-- All 12 existing suites green + your new coverage.
+- All 11 existing suites green + your new coverage.
 - `python3 build-field-guide.py` after any guide edit; `node --check` the whole script.
 - `test-journey.js` asserts every non-`coming` beat resolves, chapter prose stays
   >400 chars, and the placeholder count (2 → 1); the ALLDONE fixture near the bottom lists
