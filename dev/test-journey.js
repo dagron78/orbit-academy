@@ -37,7 +37,7 @@ function elStub(id) {
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'orbit-academy.html'), 'utf8');
 const src = html.match(/<script>\n([\s\S]*)<\/script>/)[1] +
-  '\n;globalThis.__J={JOURNEY,JRNL,WELL,HOLE,G,SAVE,LEVELS,UI,startLevel,endLevel};\n';
+  '\n;globalThis.__J={JOURNEY,JRNL,WELL,HOLE,WAND,G,SAVE,LEVELS,UI,startLevel,endLevel};\n';
 
 /* Boot the whole page in a fresh stub DOM. `seed` (optional) is a save object
    written to localStorage BEFORE the script runs — how we model returning players
@@ -74,7 +74,7 @@ const chk = (name, cond, detail) => {
 let P;
 try { P = boot(); }
 catch (e) { console.error('FAIL  page script threw on load:\n', e); process.exit(1); }
-const { JOURNEY, JRNL, WELL, HOLE, G, SAVE, LEVELS, UI, startLevel, endLevel } = P;
+const { JOURNEY, JRNL, WELL, HOLE, WAND, G, SAVE, LEVELS, UI, startLevel, endLevel } = P;
 
 // --- act table matches the plan (PLAN-brief-history-of-falling.md) ---
 chk('six acts, plan order', JOURNEY.ACTS.length === 6 &&
@@ -83,8 +83,8 @@ chk('acts carry title, era, and real chapter prose (no lorem, substantial)',
   JOURNEY.ACTS.every(a => a.title && a.era && a.chapter && a.chapter.length > 400 && !/lorem/i.test(a.chapter)));
 const beatsOf = k => JOURNEY.ACTS.find(a => a.key === k).beats;
 const lvSeq = k => beatsOf(k).filter(b => b.kind === 'level').map(b => b.n).join(',');
-chk('Act I: The Wanderer placeholder then Basics 1–2',
-  beatsOf('wanderers')[0].kind === 'coming' && lvSeq('wanderers') === '-4,-3');
+chk('Act I: The Wanderer (shipped, slice 3) then Basics 1–2',
+  beatsOf('wanderers')[0].kind === 'wander' && lvSeq('wanderers') === '-4,-3');
 chk('Act II: Basics 3–4 then Flight School', lvSeq('lawgivers') === '-2,-1,0');
 chk('Act III: Comet + Invisible Planet placeholders only',
   beatsOf('clockwork').every(b => b.kind === 'coming') && beatsOf('clockwork').length === 2);
@@ -107,15 +107,19 @@ chk('the EHT reprise targets the EHT lesson', /event horizon telescope|eht|pictu
 chk('every playable level except the sandbox appears exactly once',
   LEVELS.filter(l => l.n !== 15).every(l => JOURNEY.flat().filter(b => b.kind === 'level' && b.n === l.n).length === 1));
 chk('coming beats are labelled placeholders', JOURNEY.flat().filter(b => b.kind === 'coming')
-  .every(b => b.label && b.sub) && JOURNEY.flat().filter(b => b.kind === 'coming').length === 4);
+  .every(b => b.label && b.sub) && JOURNEY.flat().filter(b => b.kind === 'coming').length === 3,
+  'Comet, Invisible Planet, Epilogue — slices 4-6');
+chk('the wander beat resolves to the shipped mode',
+  JOURNEY.flat().filter(b => b.kind === 'wander').length === 1 && WAND.LESSONS.length > 0);
 
 // --- save shape ---
-chk('fresh save carries done/wellDone/holeDone defaults',
-  typeof SAVE.data.done === 'object' && SAVE.data.wellDone === false && SAVE.data.holeDone === false);
+chk('fresh save carries done/wellDone/holeDone/wanderDone defaults',
+  typeof SAVE.data.done === 'object' && SAVE.data.wellDone === false && SAVE.data.holeDone === false &&
+  SAVE.data.wanderDone === false);
 
 // --- next-up on a fresh save ---
-chk('fresh save: next up is The Fall (first real beat, coming skipped)',
-  JOURNEY.nextUp() && JOURNEY.nextUp().kind === 'level' && JOURNEY.nextUp().n === -4);
+chk('fresh save: next up is The Wanderer (Act I now opens the campaign)',
+  JOURNEY.nextUp() && JOURNEY.nextUp() === beatsOf('wanderers')[0]);
 
 // --- the screen ---
 G.demo = true; // keep startDemo from re-arming in stubs
@@ -127,12 +131,15 @@ chk('timeline renders all six act titles', ['THE WANDERERS','THE LAWGIVERS','THE
 chk('timeline renders chapter prose and mission rows', tl.includes('Copernicus') && tl.includes('First Leap') &&
   tl.includes('The Energy Well') && tl.includes('COMING SOON'));
 chk('next beat is highlighted, coming beats disabled', tl.includes('jnyBeat next') && tl.includes('jnyBeat coming'));
-chk('NEXT STOP button names the next beat', P.els.jnyNextBtn.textContent.includes('The Fall') && !P.els.jnyNextBtn.disabled);
+chk('NEXT STOP button names the next beat', P.els.jnyNextBtn.textContent.includes('The Wanderer') && !P.els.jnyNextBtn.disabled);
 chk('progress note counts stops', /^0 \/ \d+ stops/.test(P.els.jnyNote.textContent), P.els.jnyNote.textContent);
 
 // --- NEXT STOP launches the right things headlessly ---
 JOURNEY.launch(JOURNEY.nextUp());
-chk('NEXT STOP on a level opens its briefing', G.mode === 'brief' && G.pendingLevel && G.pendingLevel.n === -4);
+chk('NEXT STOP on the wander beat opens The Wanderer', G.mode === 'wander');
+WAND.close();
+JOURNEY.launch(JOURNEY.flat().find(b => b.n === -4));
+chk('a level beat opens its briefing', G.mode === 'brief' && G.pendingLevel && G.pendingLevel.n === -4);
 P.els.bfBackBtn.onclick();
 chk('briefing BACK returns to the journey (not the grid)', G.mode === 'journey');
 JOURNEY.launch(JOURNEY.flat().find(b => b.kind === 'well'));
@@ -142,12 +149,15 @@ JOURNEY.launch(eht);
 chk('the EHT beat opens the Event Horizon Lab at its lesson', G.mode === 'hole' && HOLE.lesson === eht.lesson);
 HOLE.close();
 
-// --- completion: free levels via endLevel, missions via stars, labs via flags ---
+// --- completion: free levels via endLevel, missions via stars, labs+wander via flags ---
 G.demo = false;
+WAND.open(); WAND.setLesson(WAND.LESSONS.length - 1); WAND.close();
+chk('finishing The Wanderer sets wanderDone', SAVE.data.wanderDone === true &&
+  JOURNEY.isDone(JOURNEY.flat().find(b => b.kind === 'wander')));
 startLevel(LEVELS.find(l => l.n === -4)); endLevel(true);
 chk('winning a free level records it in SAVE.data.done', SAVE.data.done['l-4'] === true);
 chk('…and persists', JSON.parse(P.store['orbit-academy-v1']).done['l-4'] === true);
-chk('…and the beat now reads done, next moves on',
+chk('…and the beat now reads done, next moves on (Wanderer → Basics 1 → Basics 2)',
   JOURNEY.isDone(JOURNEY.flat().find(b => b.n === -4)) && JOURNEY.nextUp().n === -3);
 WELL.open(); WELL.setLesson(WELL.LESSONS.length - 1); WELL.close();
 chk('finishing the Well journey sets wellDone', SAVE.data.wellDone === true &&
@@ -187,8 +197,8 @@ chk('old save loads clean and gains the new keys',
   Q.SAVE.data.unlocked === 6 && Q.SAVE.data.stars.l1 === 3 && Q.SAVE.data.explain === true);
 chk('old save: mission completion derives from existing stars',
   Q.JOURNEY.isDone(Q.JOURNEY.flat().find(b => b.n === 1)) && !Q.JOURNEY.isDone(Q.JOURNEY.flat().find(b => b.n === 6)));
-chk('old save: next up is the first thing they never finished (Basics 1)',
-  Q.JOURNEY.nextUp().kind === 'level' && Q.JOURNEY.nextUp().n === -4);
+chk('old save: next up is the first thing they never finished (The Wanderer)',
+  Q.JOURNEY.nextUp().kind === 'wander');
 const toasts = Q.els.toasts.children.map(c => c.textContent).join(' | ');
 chk('returning player gets the one-time Journey hint at load', toasts.includes('THE JOURNEY'), toasts);
 chk('…persisted so it never repeats', JSON.parse(Q.store['orbit-academy-v1']).hints.journey === true);
@@ -204,7 +214,7 @@ R.els.startBtn.onclick();
 chk('START TRAINING opens the Journey', R.G.mode === 'journey');
 
 /* ---------------- everything done → journey complete state ---------------- */
-const ALLDONE = { unlocked: 15, stars: {}, done: {}, wellDone: true, holeDone: true };
+const ALLDONE = { unlocked: 15, stars: {}, done: {}, wellDone: true, holeDone: true, wanderDone: true };
 for (let n = 1; n <= 14; n++) ALLDONE.stars['l' + n] = 3;
 for (const n of [-4, -3, -2, -1, 0]) ALLDONE.done['l' + n] = true;
 const Z = boot(ALLDONE);

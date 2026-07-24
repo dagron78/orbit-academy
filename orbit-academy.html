@@ -175,43 +175,43 @@
   .wpanel{position:absolute;background:var(--panel);border:1px solid var(--line);border-radius:9px;
     padding:11px 13px;backdrop-filter:blur(6px);z-index:2}
   #wLesson{top:12px;left:12px;width:352px;max-height:calc(100vh - 150px);overflow-y:auto}
-  #wLesson .weyebrow,#hLesson .weyebrow{font-size:9.5px;letter-spacing:.14em;color:var(--amber);
+  #wLesson .weyebrow,#hLesson .weyebrow,#nLesson .weyebrow{font-size:9.5px;letter-spacing:.14em;color:var(--amber);
     display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-  #wLesson .weyebrow .wact,#hLesson .weyebrow .wact{color:var(--amber)}
-  #wLesson .weyebrow .wof,#hLesson .weyebrow .wof{color:var(--faint);letter-spacing:.1em}
-  #wActBar,#hActBar{display:flex;gap:3px;margin:7px 0 2px}
-  #wActBar i,#hActBar i{flex:1;height:3px;border-radius:2px;background:#1a2740}
-  #wActBar i.on,#hActBar i.on{background:var(--amber)} #wActBar i.done,#hActBar i.done{background:rgba(255,180,87,.4)}
-  #wLesson h4,#hLesson h4{font-size:15px;margin:6px 0 8px;letter-spacing:.02em;color:var(--ink);
+  #wLesson .weyebrow .wact,#hLesson .weyebrow .wact,#nLesson .weyebrow .wact{color:var(--amber)}
+  #wLesson .weyebrow .wof,#hLesson .weyebrow .wof,#nLesson .weyebrow .wof{color:var(--faint);letter-spacing:.1em}
+  #wActBar,#hActBar,#nActBar{display:flex;gap:3px;margin:7px 0 2px}
+  #wActBar i,#hActBar i,#nActBar i{flex:1;height:3px;border-radius:2px;background:#1a2740}
+  #wActBar i.on,#hActBar i.on,#nActBar i.on{background:var(--amber)} #wActBar i.done,#hActBar i.done,#nActBar i.done{background:rgba(255,180,87,.4)}
+  #wLesson h4,#hLesson h4,#nLesson h4{font-size:15px;margin:6px 0 8px;letter-spacing:.02em;color:var(--ink);
     font-family:var(--sans);font-weight:650;text-transform:none;line-height:1.25}
-  #wLesson p,#hLesson p{font-family:var(--sans);font-size:12.5px;line-height:1.62;color:var(--ink);margin:0}
-  #wLesson .whint,#hLesson .whint{margin-top:9px;border-left:2px solid var(--amber);padding-left:9px;
+  #wLesson p,#hLesson p,#nLesson p{font-family:var(--sans);font-size:12.5px;line-height:1.62;color:var(--ink);margin:0}
+  #wLesson .whint,#hLesson .whint,#nLesson .whint{margin-top:9px;border-left:2px solid var(--amber);padding-left:9px;
     color:var(--amber);font-size:11.5px;line-height:1.5}
-  #wLesson b,#hLesson b{color:var(--cyan);font-weight:600}
-  #wLesson b.hot,#hLesson b.hot{color:var(--amber)}
+  #wLesson b,#hLesson b,#nLesson b{color:var(--cyan);font-weight:600}
+  #wLesson b.hot,#hLesson b.hot,#nLesson b.hot{color:var(--amber)}
   /* prediction card */
-  #wPredict,#hPredict{margin-top:11px;padding:10px 11px;border:1px solid rgba(255,180,87,.4);border-radius:8px;
+  #wPredict,#hPredict,#nPredict{margin-top:11px;padding:10px 11px;border:1px solid rgba(255,180,87,.4);border-radius:8px;
     background:rgba(255,180,87,.06);display:none}
-  #wPredict.on,#hPredict.on{display:block}
-  #wPredict .pq,#hPredict .pq{font-family:var(--sans);font-size:12px;line-height:1.5;color:var(--ink);margin:0 0 9px}
-  #wPredict .pq b,#hPredict .pq b{color:var(--amber)}
-  #wPredict .plabel,#hPredict .plabel{font-size:9px;letter-spacing:.18em;color:var(--amber);margin-bottom:6px}
-  #wChoices,#hChoices{display:flex;flex-direction:column;gap:6px}
-  #wChoices button,#hChoices button{text-align:left;background:#101a2c;border:1px solid var(--line);color:var(--ink);
+  #wPredict.on,#hPredict.on,#nPredict.on{display:block}
+  #wPredict .pq,#hPredict .pq,#nPredict .pq{font-family:var(--sans);font-size:12px;line-height:1.5;color:var(--ink);margin:0 0 9px}
+  #wPredict .pq b,#hPredict .pq b,#nPredict .pq b{color:var(--amber)}
+  #wPredict .plabel,#hPredict .plabel,#nPredict .plabel{font-size:9px;letter-spacing:.18em;color:var(--amber);margin-bottom:6px}
+  #wChoices,#hChoices,#nChoices{display:flex;flex-direction:column;gap:6px}
+  #wChoices button,#hChoices button,#nChoices button{text-align:left;background:#101a2c;border:1px solid var(--line);color:var(--ink);
     border-radius:6px;padding:8px 11px;font-family:var(--sans);font-size:12px;line-height:1.35;transition:.12s}
-  #wChoices button:hover:not(:disabled),#hChoices button:hover:not(:disabled){border-color:var(--amber)}
-  #wChoices button:disabled,#hChoices button:disabled{cursor:default}
-  #wChoices button.right,#hChoices button.right{border-color:var(--good);background:rgba(87,224,141,.13);color:var(--good)}
-  #wChoices button.wrong,#hChoices button.wrong{border-color:var(--bad);background:rgba(255,111,97,.12);color:var(--bad);opacity:.75}
-  #wReveal,#hReveal{display:none;margin-top:9px;font-family:var(--sans);font-size:11.5px;line-height:1.5;color:var(--ink)}
-  #wReveal.on,#hReveal.on{display:block}
-  #wReveal .verdict,#hReveal .verdict{font-weight:700;letter-spacing:.02em}
-  #wReveal.good .verdict,#hReveal.good .verdict{color:var(--good)} #wReveal.bad .verdict,#hReveal.bad .verdict{color:var(--amber)}
+  #wChoices button:hover:not(:disabled),#hChoices button:hover:not(:disabled),#nChoices button:hover:not(:disabled){border-color:var(--amber)}
+  #wChoices button:disabled,#hChoices button:disabled,#nChoices button:disabled{cursor:default}
+  #wChoices button.right,#hChoices button.right,#nChoices button.right{border-color:var(--good);background:rgba(87,224,141,.13);color:var(--good)}
+  #wChoices button.wrong,#hChoices button.wrong,#nChoices button.wrong{border-color:var(--bad);background:rgba(255,111,97,.12);color:var(--bad);opacity:.75}
+  #wReveal,#hReveal,#nReveal{display:none;margin-top:9px;font-family:var(--sans);font-size:11.5px;line-height:1.5;color:var(--ink)}
+  #wReveal.on,#hReveal.on,#nReveal.on{display:block}
+  #wReveal .verdict,#hReveal .verdict,#nReveal .verdict{font-weight:700;letter-spacing:.02em}
+  #wReveal.good .verdict,#hReveal.good .verdict,#nReveal.good .verdict{color:var(--good)} #wReveal.bad .verdict,#hReveal.bad .verdict,#nReveal.bad .verdict{color:var(--amber)}
   .wnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:13px}
   .wnav span{font-size:9.5px;letter-spacing:.13em;color:var(--dim)}
   .wnav button{background:#101a2c;border:1px solid var(--line);color:var(--ink);border-radius:6px;
     padding:6px 13px;font-size:11px}
-  .wnav button#wNext,.wnav button#hNext{background:var(--amber);color:#1a1006;border-color:var(--amber);font-weight:700}
+  .wnav button#wNext,.wnav button#hNext,.wnav button#nNext{background:var(--amber);color:#1a1006;border-color:var(--amber);font-weight:700}
   .wnav button:hover:not(:disabled){filter:brightness(1.12);border-color:var(--amber)}
   .wnav button:disabled{opacity:.3;cursor:not-allowed}
 
@@ -249,9 +249,9 @@
   #wEnergy tr.hi td:last-child{color:var(--amber)}
   #wEnergy .techhead{font-size:8.5px;letter-spacing:.12em;color:var(--faint);padding-top:8px}
 
-  #wBar,#hBar{position:absolute;bottom:0;left:0;right:0;display:flex;align-items:flex-end;
+  #wBar,#hBar,#nBar{position:absolute;bottom:0;left:0;right:0;display:flex;align-items:flex-end;
     justify-content:center;gap:10px;padding:10px;flex-wrap:wrap;z-index:2}
-  #wBar .pod,#hBar .pod{background:var(--panel);border:1px solid var(--line)}
+  #wBar .pod,#hBar .pod,#nBar .pod{background:var(--panel);border:1px solid var(--line)}
   #wDv,#hDv{font-size:12.5px;color:var(--amber);font-variant-numeric:tabular-nums;min-width:74px;text-align:center}
   #wSpeedVal,#hSpeedVal{min-width:58px;text-align:center;font-size:12.5px;color:var(--cyan);font-variant-numeric:tabular-nums}
   #wPro.on,#hPro.on{background:#3a2a14;border-color:var(--amber);color:var(--amber)}
@@ -311,6 +311,39 @@
   #hMsg b{color:var(--bad)}
   #hMsg.esc{border-color:rgba(87,224,141,.55)} #hMsg.esc b{color:var(--good)}
 
+  /* ---------- the wanderer (retrograde Mars) ---------- */
+  #wandScreen{display:block;background:#03050c;backdrop-filter:none}
+  #wandScreen.hidden{display:none}
+  #wandCv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  #nLesson{top:12px;left:12px;width:352px;max-height:calc(100vh - 150px);overflow-y:auto}
+  #nSide{top:12px;right:12px;width:262px}
+  #nSide .tsec{font-size:9.5px;letter-spacing:.14em;color:#ff7a5c;margin:0 0 3px}
+  #nSide .tsub{font-size:9.5px;color:var(--dim);margin:0 0 8px;font-family:var(--sans)}
+  #nSide table{width:100%;border-collapse:collapse;font-size:11px}
+  #nSide td{padding:1.5px 0;font-variant-numeric:tabular-nums}
+  #nSide td:first-child{color:var(--dim);font-size:9.5px;letter-spacing:.05em}
+  #nSide td:last-child{text-align:right}
+  #nSide tr.rule td{border-top:1px solid var(--line);padding-top:5px}
+  /* the headline readout: which way Mars is moving against the stars */
+  #nDir{margin:2px 0 9px;padding:8px 10px;border-radius:7px;border:1px solid rgba(95,208,255,.4);
+    background:rgba(95,208,255,.07);font-size:14px;letter-spacing:.06em;color:var(--cyan);text-align:center}
+  #nDir small{display:block;font-size:9px;letter-spacing:.14em;color:var(--dim);margin-top:3px}
+  #nDir.retro{border-color:rgba(255,111,97,.65);background:rgba(255,111,97,.10);color:var(--bad)}
+  #nDir.retro small{color:rgba(255,111,97,.75)}
+  #nGoal{margin-top:9px;font-size:10.5px;letter-spacing:.07em;color:var(--dim);min-height:14px;transition:.15s}
+  #nGoal.done{color:var(--good)}
+  #nDocs{display:block;margin-top:10px;font-family:var(--sans);font-size:10.5px;color:var(--cyan);
+    text-decoration:none;border-top:1px solid var(--line);padding-top:8px}
+  #nDocs:hover{text-decoration:underline}
+  /* standpoint button — the payoff control, so it is the loudest thing on the bar */
+  #nFlip{padding:9px 15px;font-size:11.5px;letter-spacing:.07em;background:#3a2a14;border-color:var(--amber);
+    color:var(--amber);font-weight:700;min-width:236px}
+  #nFlip:disabled{background:#101a2c;border-color:var(--line);color:var(--faint);font-weight:400;cursor:not-allowed}
+  #nFlip.live{animation:flipPulse 1.5s ease-in-out infinite}
+  @keyframes flipPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,180,87,0)}50%{box-shadow:0 0 0 6px rgba(255,180,87,.22)}}
+  #nFrameVal{min-width:112px;text-align:center;font-size:12.5px;color:var(--amber);letter-spacing:.04em}
+  #nSpeedVal{min-width:74px;text-align:center;font-size:12.5px;color:var(--cyan);font-variant-numeric:tabular-nums}
+
   @media (max-width:760px){
     #telemetry{display:none}
     #missionPanel{max-width:230px}
@@ -319,7 +352,11 @@
     #wEnergy{top:auto;bottom:120px;right:12px;width:172px}
     #wTube{height:150px;width:40px}
     #wEnergy table{display:none}
-    #wBar{gap:6px;padding:6px}
+    #wBar,#nBar{gap:6px;padding:6px}
+    #nLesson{width:calc(100% - 24px);max-height:38vh}
+    #nSide{top:auto;bottom:132px;right:12px;width:188px}
+    #nSide table{display:none}
+    #nFlip{min-width:0}
   }
 </style>
 
@@ -601,6 +638,53 @@
   </div>
 </div>
 
+<div class="screen hidden" id="wandScreen">
+  <canvas id="wandCv"></canvas>
+
+  <div class="wpanel" id="nLesson">
+    <div class="weyebrow"><span class="wact" id="nLessonTag"></span><span class="wof" id="nStep"></span></div>
+    <div id="nActBar"></div>
+    <h4 id="nLessonName"></h4>
+    <p id="nLessonBody"></p>
+    <p class="whint" id="nLessonHint"></p>
+    <div id="nGoal"></div>
+    <div id="nPredict">
+      <div class="plabel">🔮 PREDICT FIRST</div>
+      <p class="pq" id="nPredictQ"></p>
+      <div id="nChoices"></div>
+      <div id="nReveal"><span class="verdict" id="nVerdict"></span> <span id="nRevealTxt"></span></div>
+    </div>
+    <div class="wnav">
+      <button id="nPrev">◀ BACK</button>
+      <button id="nNext">NEXT ▶</button>
+    </div>
+  </div>
+
+  <div class="wpanel" id="nSide">
+    <div class="tsec">MARS · AS SEEN FROM EARTH</div>
+    <div class="tsub">apparent position along the ecliptic</div>
+    <div id="nDir">— <small>DIRECTION AGAINST THE STARS</small></div>
+    <table id="nTable"></table>
+    <a id="nDocs" target="_blank" rel="noopener">Field Guide · retrograde motion →</a>
+  </div>
+
+  <div id="nBar">
+    <div class="pod">
+      <button class="kbtn" id="nFlip">◐ CHANGE YOUR STANDPOINT<small>V</small></button>
+      <div><div class="lab" style="text-align:center">STANDPOINT</div><div id="nFrameVal">EARTH</div></div>
+    </div>
+    <div class="pod">
+      <button class="kbtn" id="nSlow">−<small>,</small></button>
+      <div><div class="lab" style="text-align:center">SKY CLOCK</div><div id="nSpeedVal">3 d/s</div></div>
+      <button class="kbtn" id="nFast">+<small>.</small></button>
+    </div>
+    <div class="pod">
+      <button class="kbtn" id="nReset">↺<small>R</small></button>
+      <button class="kbtn" id="nExit">EXIT<small>ESC</small></button>
+    </div>
+  </div>
+</div>
+
 <script>
 'use strict';
 /* ============================== CONSTANTS ============================== */
@@ -653,7 +737,7 @@ const AUD={ctx:null,thr:null,thrGain:null,muted:false,
 
 /* ============================== SAVE ============================== */
 const SAVE={data:{unlocked:1,stars:{},best:{},muted:false,explain:false,kepler:false,journal:{},hints:{},
-    done:{},wellDone:false,holeDone:false},
+    done:{},wellDone:false,holeDone:false,wanderDone:false},
   load(){ try{ const s=localStorage.getItem('orbit-academy-v1'); if(s) Object.assign(this.data,JSON.parse(s)); }catch(e){} },
   store(){ try{ localStorage.setItem('orbit-academy-v1',JSON.stringify(this.data)); }catch(e){} }};
 SAVE.load();
@@ -2308,6 +2392,12 @@ const KEP={
    in SAVE.data.journal. Pure data + one grid screen; no per-frame cost. */
 const JRNL={
   DATA:[
+   {k:'copernicus',n:'Nicolaus Copernicus',y:'1473–1543',init:'NC',hint:'Reach CHANGE YOUR STANDPOINT in 🔴 The Wanderer',
+    note:'Explained the backwards loop of the planets by moving the observer instead of the sky: you watch from a platform that is itself going somewhere. Every frame you fly in this academy descends from that one refusal to assume he was standing still.',
+    q:'“In the middle of all sits Sun enthroned.” — <i>De revolutionibus orbium coelestium</i>, 1543'},
+   {k:'tycho',n:'Tycho Brahe',y:'1546–1601',init:'TB',hint:'Finish the 🔴 The Wanderer journey',
+    note:'Measured the pre-telescopic sky to about an arcminute — the data Kepler’s laws were later wrung out of. He rejected the moving Earth on an honest test: it should shift the nearby stars across the year, and he could measure no shift. The stars were simply farther away than anyone had dared assume.',
+    q:'“Non haberi sed esse” — not to seem, but to be'},
    {k:'galileo',n:'Galileo Galilei',y:'1564–1642',init:'GG',hint:'Fly THE THROW (Basics 2)',
     note:'Saw that the fall and the sideways travel are two separate stories happening at once — the insight your first thrown orbit was built on.',
     q:'“Philosophy is written in this grand book, the universe… It is written in the language of mathematics.”'},
@@ -2378,14 +2468,15 @@ const JRNL={
 /* "A Brief History of Falling" — the campaign timeline. Pure presentation layer:
    it sequences content that already exists (story order lives HERE, never in level-n
    arithmetic) and derives beat completion from SAVE. Beat kinds:
-   {kind:'level',n} | {kind:'well'} | {kind:'hole',lesson?} | {kind:'coming',...}.
+   {kind:'level',n} | {kind:'well'} | {kind:'hole',lesson?} | {kind:'wander'} |
+   {kind:'coming',...}.
    Renders on open only — no per-frame cost. */
 const JOURNEY={
   ACTS:[
    {key:'wanderers',roman:'I',title:'THE WANDERERS',era:'ANTIQUITY → 1610',
     chapter:'Watch the sky long enough and five of the stars misbehave. They drift against the others night after night — and sometimes one stops, turns, and runs backwards for weeks. The Greeks called them <i>planetes</i>, wanderers, and for two thousand years astronomers stacked circle upon circle to predict that backwards loop. It mostly worked. Copernicus offered something stranger and simpler: the loop isn’t in the sky, it’s in your feet. You watch from a moving platform, and when Earth overtakes slower Mars, Mars seems to slide backwards — the way a passed car does. In 1610 Galileo’s telescope found the evidence: moons circling Jupiter, and Venus showing phases only a sun-centred sky allows. This act begins where he did — not with the heavens, but with a falling ball.',
     beats:[
-     {kind:'coming',patch:'🔴',label:'The Wanderer',sub:'MARS RUNS BACKWARDS · COPERNICUS · COMING SOON'},
+     {kind:'wander',patch:'🔴',label:'The Wanderer',sub:'MARS RUNS BACKWARDS · COPERNICUS · 1543'},
      {kind:'level',n:-4},
      {kind:'level',n:-3},
     ]},
@@ -2429,6 +2520,7 @@ const JOURNEY={
   isDone(b){
     if(b.kind==='coming') return false;
     if(b.kind==='well') return !!SAVE.data.wellDone;
+    if(b.kind==='wander') return !!SAVE.data.wanderDone;
     if(b.kind==='hole') return !!SAVE.data.holeDone;   // lesson beats count once the lab is finished
     const L=this.level(b.n);
     return L.free ? !!(SAVE.data.done&&SAVE.data.done['l'+b.n]) : !!SAVE.data.stars['l'+b.n];
@@ -2439,6 +2531,7 @@ const JOURNEY={
     if(!b||b.kind==='coming') return false;
     UI.hideScreens();
     if(b.kind==='well'){ WELL.open(); return true; }
+    if(b.kind==='wander'){ WAND.open(); return true; }
     if(b.kind==='hole'){ if(b.lesson!==undefined) HOLE.lesson=b.lesson; HOLE.open(); return true; }
     G.fromJourney=true;
     UI.openBriefing(this.level(b.n));
@@ -2558,7 +2651,7 @@ const UI={
       else tp.style.display='none';
     } else tp.style.display='none';
   },
-  showScreen(id){ ['titleScreen','journeyScreen','levelScreen','briefScreen','resultScreen','pauseScreen','wellScreen','holeScreen','journalScreen'].forEach(s=>
+  showScreen(id){ ['titleScreen','journeyScreen','levelScreen','briefScreen','resultScreen','pauseScreen','wellScreen','holeScreen','wandScreen','journalScreen'].forEach(s=>
     $(s).classList.toggle('hidden',s!==id)); if(!id) return; },
   hideScreens(){ this.showScreen('___'); },
   buildLevels(){
@@ -3887,6 +3980,394 @@ const HOLE={
   },
 };
 HOLE.RS=2*HOLE.MU/(HOLE.C*HOLE.C);
+
+/* ============================== THE WANDERER ==============================
+   Act I's opener: retrograde motion made playable. Earth and Mars ride the game's
+   own sun-central rails (railPos, real radii and real periods — Mars 1.524 AU,
+   687 d), and EVERY number on screen is read off that one state `t`:
+
+     · the star strip   — geocentric ecliptic longitude λ = atan2(My−Ey, Mx−Ex),
+                          plotted against time, so the reversal draws itself;
+     · the overhead map — the same two rails, rendered with the origin at
+                          (1−blend)·Sun + blend·Earth.
+
+   CHANGE YOUR STANDPOINT animates `blend` 0→1. That is the whole Copernican
+   argument as a coordinate transform: nothing about the motion changes, only
+   where you stand to watch it, and the epicycle dissolves into two circles.
+   Nothing here is scripted or keyframed — see dev/test-wanderer.js, which
+   re-derives the retrograde window from the rails independently.
+
+   Model limits (stated on canvas): circular and coplanar. Real Mars loops
+   sideways because its orbit tilts 1.85° to the ecliptic; here the motion is a
+   pure back-and-forth along the ecliptic line. */
+const WAND={
+  DAY:86400,
+  SUN:{name:'SUN',mu:MU_S,R:R_SUN},
+  // theta0 = 0 for both, so t = 0 IS an opposition and lesson clocks read ± days from it
+  EARTH:{key:'earth',orbitR:AU,omega:Math.sqrt(MU_S/Math.pow(AU,3)),theta0:0},
+  MARS:{key:'mars',orbitR:1.524*AU,omega:Math.sqrt(MU_S/Math.pow(1.524*AU,3)),theta0:0},
+  SPEEDS:[0.5,1,3,10,30,90],       // sky-clock: days of sim per real second
+  SAMPLE:1.5,                      // days between logged sky/orbit samples
+  TRACKD:220,                      // days of history the strip charts
+  KEEPD:1700,                      // days of history kept for the overhead trails
+
+  cv:null,g:null,W:0,H:0,DPR:1,
+  t:0,speedIdx:2,lesson:0,running:false,
+  stand:0,blend:0,                 // standpoint: 0 = Sun-fixed origin, 1 = Earth-fixed origin
+  pts:[],lonNow:0,rate:0,stars:null,hudAt:0,
+  sawRetro:false,sawFlip:false,sawOpp:false,predicted:false,oppTarget:0,
+
+  /* ---------- geometry, all of it read off the rails ---------- */
+  synodic(){ return 2*Math.PI/(this.EARTH.omega-this.MARS.omega); },
+  ePos(t){ return railPos(this.EARTH,t); },
+  mPos(t){ return railPos(this.MARS,t); },
+  // apparent (geocentric) ecliptic longitude of Mars — the number the whole beat is about
+  lam(t){ const [ex,ey]=this.ePos(t), [mx,my]=this.mPos(t); return Math.atan2(my-ey,mx-ex); },
+  // continue an unwrapped longitude series across the ±π seam
+  unwrap(prev,raw){ let d=raw-prev; while(d>Math.PI)d-=2*Math.PI; while(d<-Math.PI)d+=2*Math.PI; return prev+d; },
+  // apparent drift rate in °/day, central difference over ±½ day
+  drift(t){ const h=0.5*this.DAY, a=this.lam(t-h), b=this.unwrap(a,this.lam(t+h));
+    return (b-a)/DEG/(2*h/this.DAY); },
+  sep(t){ const [ex,ey]=this.ePos(t), [mx,my]=this.mPos(t); return hyp(mx-ex,my-ey); },
+  // elongation: Sun–Earth–Mars angle. 180° is opposition, 0° conjunction.
+  elong(t){ const [ex,ey]=this.ePos(t), [mx,my]=this.mPos(t);
+    const a=Math.atan2(my-ey,mx-ex), b=Math.atan2(-ey,-ex);
+    return Math.abs(normDeg((a-b)/DEG)); },
+  nextOpp(t){ const T=this.synodic(); return Math.ceil((t+1)/T)*T; },
+
+  /* ---------- lessons ---------- */
+  LESSONS:[
+    { tag:'BABYLON · GREECE · ANTIQUITY', name:'Five stars that wander',
+      t0:-160, seed:100, stand:1, flip:false,
+      body:'Most points of light hold formation forever. Five do not — they creep, night after night, '+
+        'against the fixed pattern behind them. The Greeks called them <i>planetes</i>: <b class="hot">wanderers</b>.<br><br>'+
+        'The strip along the top is the sky: fixed stars behind, and one red dot, Mars, plotted at its '+
+        '<b>apparent position</b> as seen from Earth. Below the stars is the running record — time downward, '+
+        'sky across. Right now Mars is drifting steadily <b>eastward</b>, a little over half a degree a day. '+
+        'The map underneath shows where you and Mars actually are.',
+      hint:'Run the sky clock forward (+ / the . key) and just watch the red dot. Give it a few weeks of sky time.',
+      goal:{label:'See Mars slow, stop, and turn around', done:W=>W.sawRetro},
+      predict:{ q:'Keep watching for a couple more months. What does Mars do?',
+        choices:[{t:'Keeps drifting eastward at about the same rate — forever'},
+                 {t:'Slows, stops, and runs <b>backwards</b> for weeks before resuming',ok:true},
+                 {t:'Speeds up and laps the sky faster and faster'}],
+        good:'Exactly. It stops dead, reverses for about ten weeks, stops again, and carries on east. Every wandering star does this, and every one of them does it on a schedule.',
+        bad:'Watch the DRIFT RATE in the panel: it falls to zero, goes negative for about ten weeks — Mars running backwards through the stars — then recovers. That reversal is the whole puzzle.' } },
+
+    { tag:'CLAUDIUS PTOLEMY · c. AD 150', name:'The circle upon a circle',
+      t0:55, seed:420, stand:1, flip:false,
+      body:'There is the loop, drawn by the record you just watched being made. From where you stand, '+
+        'Mars traces a <b class="hot">curl</b> — forward, back, forward — and the overhead map, drawn with '+
+        '<b>Earth at the centre</b> where antiquity put it, shows the same curl in space.<br><br>'+
+        'Ptolemy’s answer, in the <i>Almagest</i>, was machinery: carry each planet on a small circle whose '+
+        'centre rides a bigger one. Stack enough circles and you can reproduce the loops to the accuracy '+
+        'anyone could measure. It worked for fourteen centuries. It just never said <b>why</b>.',
+      hint:'Let it run a while and watch the curl grow. Then answer the card below — commit before you are shown.',
+      goal:{label:'Commit to an answer on the prediction card', done:W=>W.predicted},
+      predict:{ q:'When Mars runs backwards through the stars, what is <b>Mars</b> actually doing?',
+        choices:[{t:'Genuinely reversing — stopping and travelling back along its path'},
+                 {t:'Looping around a small circle that is itself carried around a big one'},
+                 {t:'Nothing unusual. It moves steadily onward — <b>Earth</b> overtakes it on a faster inside track',ok:true}],
+        good:'That is Copernicus’s wager, and you just made it before seeing the evidence. Mars never reverses. You do the passing. Now go and stand somewhere else.',
+        bad:'Mars never stops and never backs up. Both of you move steadily onward — but Earth is on a shorter, faster track, and every 26 months it overtakes. The loop is parallax, not planetary machinery.' } },
+
+    { tag:'NICOLAUS COPERNICUS · 1543', name:'Change your standpoint',
+      t0:-20, seed:420, stand:1, flip:true,
+      body:'Copernicus’s move was not a new mechanism. It was refusing to assume he was standing still. '+
+        '<i>De revolutionibus orbium coelestium</i> — he is said to have been handed the printed book on his '+
+        'deathbed in 1543 — argues in Book I that the backwards loop <b class="hot">is not in the sky at all</b>. '+
+        'It is in your feet.<br><br>'+
+        'You are watching a retrograde right now. Press <b>◐ CHANGE YOUR STANDPOINT</b> and keep your eyes on '+
+        'the map: the same two bodies, the same instant, the same integration — moved to the Sun’s point of '+
+        'view. Nothing about the motion changes. Only where you stand to watch it.',
+      hint:'Press ◐ CHANGE YOUR STANDPOINT (or the V key). Then press it again, and again — the loops and the circles are the same data.',
+      goal:{label:'Press CHANGE YOUR STANDPOINT', done:W=>W.sawFlip} },
+
+    { tag:'THE WAGER PAYS · TYCHO · BESSEL', name:'What the standpoint predicts',
+      t0:-140, seed:420, stand:0, flip:true,
+      body:'Two circles at different speeds do not just <b>explain</b> the loop — they <b class="hot">schedule</b> it. '+
+        'Mars can only run backwards when Earth laps it, so retrograde must arrive at every opposition and '+
+        'never between them. The panel has the interval; the sky obeys it without being told to.<br><br>'+
+        'It was not settled in 1543. Tycho Brahe, the finest measurer of the pre-telescopic sky, refused the '+
+        'moving Earth on an honest observation: a circling Earth should make nearby stars shift back and forth '+
+        'across the year, and he could measure no such shift. He was right about the test and wrong about the '+
+        'answer — the stars are simply far away. Friedrich Bessel finally caught that shift in 1838.',
+      hint:'Push the sky clock up and warp ahead to the next opposition. Watch DAYS TO OPPOSITION run down and the reversal arrive on cue.',
+      goal:{label:'Warp ahead and catch the next opposition', done:W=>W.sawOpp} },
+  ],
+
+  /* ---------- lifecycle ---------- */
+  open(){ if(!this.cv) this.build();
+    G.mode='wander'; INPUT.thrust=false; AUD.thrust(false);
+    UI.showHud(false); UI.showScreen('wandScreen');
+    this.resize(); this.setLesson(this.lesson); this.running=true; },
+  close(){ this.running=false; G.mode='title'; UI.showScreen('titleScreen'); if(!G.demo) startDemo(); },
+  reset(){ const L=this.LESSONS[this.lesson];
+    this.t=L.t0*this.DAY;
+    this.stand=L.stand; this.blend=L.stand;
+    this.sawRetro=false; this.sawFlip=false; this.sawOpp=false;
+    this.oppTarget=this.nextOpp(this.t);
+    this.seed(L.seed);
+    this.syncFlip(); },
+  // fill the record with real history: railPos is analytic, so past samples are exact
+  seed(days){ this.pts.length=0;
+    const t0=this.t-days*this.DAY, step=this.SAMPLE*this.DAY;
+    let lon=this.lam(t0);
+    for(let t=t0;t<=this.t+1e-6;t+=step){ lon=this.unwrap(lon,this.lam(t)); this.pts.push([t,lon]); }
+    if(!this.pts.length) this.pts.push([this.t,this.lam(this.t)]);
+    this.lonNow=this.pts[this.pts.length-1][1]; },
+  setLesson(i){
+    this.lesson=clamp(i,0,this.LESSONS.length-1);
+    if(this.lesson>=2) JRNL.unlock('copernicus');
+    if(this.lesson===this.LESSONS.length-1){ JRNL.unlock('tycho');
+      if(!SAVE.data.wanderDone){ SAVE.data.wanderDone=true; SAVE.store(); } }
+    const L=this.LESSONS[this.lesson],N=this.LESSONS.length;
+    $('nLessonTag').textContent=L.tag;
+    $('nStep').textContent='LESSON '+(this.lesson+1)+' OF '+N;
+    $('nLessonName').textContent=L.name;
+    $('nLessonBody').innerHTML=L.body;
+    $('nLessonHint').innerHTML='<b>TRY IT — </b>'+L.hint;
+    $('nActBar').innerHTML=this.LESSONS.map((l,k)=>
+      '<i class="'+(k===this.lesson?'on':k<this.lesson?'done':'')+'"></i>').join('');
+    $('nPrev').disabled=this.lesson===0;
+    $('nNext').textContent=this.lesson===N-1?'FINISH ✓':'NEXT ▶';
+    this.predicted=!L.predict;
+    this.buildPredict(L); this.reset();
+    // the payoff control announces itself the moment it becomes the lesson
+    if(L.flip&&this.lesson===2) UI.toast('◐ CHANGE YOUR STANDPOINT is live — bottom left','warn'); },
+  buildPredict(L){
+    const box=$('nPredict');
+    if(!L.predict){ box.classList.remove('on'); return; }
+    box.classList.add('on');
+    $('nPredictQ').innerHTML=L.predict.q;
+    const rv=$('nReveal'); rv.className=''; rv.classList.remove('on');
+    const wrap=$('nChoices'); wrap.innerHTML='';
+    L.predict.choices.forEach(c=>{
+      const b=document.createElement('button'); b.innerHTML=c.t;
+      b.onclick=()=>{ AUD.click(); this.predicted=true;
+        for(const k of wrap.children){ k.disabled=true; }
+        b.classList.add(c.ok?'right':'wrong');
+        rv.classList.add('on',c.ok?'good':'bad');
+        $('nVerdict').textContent=c.ok?'CALLED IT.':'BETTER:';
+        $('nRevealTxt').innerHTML=c.ok?L.predict.good:L.predict.bad; };
+      wrap.appendChild(b); }); },
+  flip(){ const L=this.LESSONS[this.lesson]; if(!L.flip) return;
+    this.stand=this.stand?0:1; this.sawFlip=true; this.syncFlip();
+    UI.toast(this.stand?'Standpoint: EARTH — the sky as antiquity read it'
+                       :'Standpoint: THE SUN — one loop, two circles','good'); },
+  syncFlip(){ const L=this.LESSONS[this.lesson], b=$('nFlip');
+    b.disabled=!L.flip;
+    b.classList.toggle('live',!!L.flip&&!this.sawFlip);
+    $('nFrameVal').textContent=this.stand?'EARTH':'THE SUN'; },
+
+  /* ---------- per-frame ---------- */
+  frame(realDt){
+    if(!this.running) return;
+    const dt=this.SPEEDS[this.speedIdx]*this.DAY*Math.min(realDt,0.08);
+    this.t+=dt;
+    // log the sky at a fixed cadence, so strip and map are one record sampled once
+    const step=this.SAMPLE*this.DAY;
+    let guard=0;
+    while(this.pts.length&&this.t-this.pts[this.pts.length-1][0]>=step&&guard++<400){
+      const last=this.pts[this.pts.length-1], nt=last[0]+step;
+      this.pts.push([nt,this.unwrap(last[1],this.lam(nt))]); }
+    const cut=this.t-this.KEEPD*this.DAY;
+    while(this.pts.length>2&&this.pts[0][0]<cut) this.pts.shift();
+    this.lonNow=this.unwrap(this.pts[this.pts.length-1][1],this.lam(this.t));
+    this.rate=this.drift(this.t);
+    if(this.rate<0) this.sawRetro=true;
+    if(this.t>=this.oppTarget) this.sawOpp=true;
+    this.blend+=(this.stand-this.blend)*Math.min(1,realDt*4);
+    if(Math.abs(this.stand-this.blend)<0.001) this.blend=this.stand;
+    const now=performance.now();
+    if(now-this.hudAt>120){ this.hud(); this.hudAt=now; }
+    this.render(); },
+
+  hud(){
+    const t=this.t, T=this.synodic();
+    const retro=this.rate<0;
+    const dir=$('nDir');
+    dir.classList.toggle('retro',retro);
+    dir.innerHTML=(retro?'◀ WESTWARD':'EASTWARD ▶')+
+      '<small>'+(retro?'RETROGRADE — RUNNING BACKWARDS':'DIRECT — THE USUAL DRIFT')+'</small>';
+    const toOpp=(this.nextOpp(t)-t)/this.DAY, sinceOpp=(t-Math.round(t/T)*T)/this.DAY;
+    const rows=[
+      ['APPARENT LONGITUDE',(((this.lonNow/DEG)%360+360)%360).toFixed(1)+'°'],
+      ['DRIFT RATE',(this.rate>=0?'+':'')+this.rate.toFixed(3)+'°/day'],
+      ['ELONGATION FROM SUN',this.elong(t).toFixed(0)+'°'],
+      ['EARTH–MARS DISTANCE',fmtKm(this.sep(t))],
+      ['FROM NEAREST OPPOSITION',(sinceOpp>=0?'+':'')+Math.round(sinceOpp)+' d','rule'],
+      ['DAYS TO OPPOSITION',Math.round(toOpp).toLocaleString('en-US')+' d'],
+      ['EARTH YEAR',(2*Math.PI/this.EARTH.omega/this.DAY).toFixed(1)+' d','rule'],
+      ['MARS YEAR',(2*Math.PI/this.MARS.omega/this.DAY).toFixed(1)+' d'],
+      ['OPPOSITION TO OPPOSITION',(T/this.DAY).toFixed(0)+' d · '+(T/this.DAY/30.44).toFixed(1)+' MONTHS'],
+    ];
+    $('nTable').innerHTML=rows.map(q=>'<tr class="'+(q[2]||'')+'"><td>'+q[0]+'</td><td>'+q[1]+'</td></tr>').join('');
+    const G0=this.LESSONS[this.lesson].goal, gEl=$('nGoal');
+    if(G0){ const d=G0.done(this); gEl.className=d?'done':'';
+      gEl.textContent=(d?'☑ ':'☐ ')+G0.label.toUpperCase(); }
+    else { gEl.className=''; gEl.textContent=''; }
+    if(this.sawFlip) $('nFlip').classList.remove('live'); },
+
+  /* ---------- render: two views, one record ---------- */
+  render(){
+    const g=this.g; if(!g) return;
+    const W=this.W,H=this.H;
+    g.setTransform(this.DPR,0,0,this.DPR,0,0);
+    g.fillStyle='#03050c'; g.fillRect(0,0,W,H);
+    const skyH=clamp(H*0.30,150,232);
+    this.drawSky(g,W,skyH);
+    this.drawMap(g,W,H,skyH); },
+
+  // the star strip: fixed stars behind, Mars's apparent position, and the running track
+  drawSky(g,W,skyH){
+    const ML=64,MR=22, bandT=22,bandH=54, trT=bandT+bandH+16, trH=skyH-trT-26;
+    const iw=W-ML-MR;
+    // longitude window: fit the charted history, floor 45° so a 16° reversal reads big
+    const t0=this.t-this.TRACKD*this.DAY;
+    let lo=this.lonNow, hi=this.lonNow;
+    for(const p of this.pts){ if(p[0]<t0) continue; if(p[1]<lo)lo=p[1]; if(p[1]>hi)hi=p[1]; }
+    let span=Math.max(hi-lo,45*DEG); const mid=(lo+hi)/2;
+    span*=1.14; lo=mid-span/2; hi=mid+span/2;
+    const px=l=>ML+(l-lo)/(hi-lo)*iw;
+    const py=t=>trT+(this.t-t)/(this.TRACKD*this.DAY)*trH;
+    g.save(); g.beginPath(); g.rect(ML,bandT-10,iw,skyH-bandT); g.clip();
+    // fixed stars — seeded once, placed by ecliptic longitude, repeated every 360°
+    if(!this.stars){ this.stars=[]; let sd=99;
+      const rnd=()=>{ sd=(sd*16807)%2147483647; return sd/2147483647; };
+      for(let i=0;i<260;i++) this.stars.push([rnd()*360,rnd(),0.3+rnd()*0.7]); }
+    const kMin=Math.floor(lo/DEG/360)-1, kMax=Math.ceil(hi/DEG/360)+1;
+    for(const s of this.stars){
+      for(let k=kMin;k<=kMax;k++){
+        const x=px((s[0]+k*360)*DEG); if(x<ML-4||x>W-MR+4) continue;
+        g.globalAlpha=s[2]*0.75; g.fillStyle='#cfe0f5';
+        const r=s[2]*1.5; g.fillRect(x,bandT+4+s[1]*(bandH-10),r,r); } }
+    g.globalAlpha=1;
+    // the track: one polyline, coloured red wherever longitude is decreasing
+    for(let i=1;i<this.pts.length;i++){
+      const a=this.pts[i-1], b=this.pts[i];
+      if(b[0]<t0) continue;
+      g.strokeStyle=b[1]<a[1]?'rgba(255,111,97,0.95)':'rgba(120,190,255,0.7)';
+      g.lineWidth=b[1]<a[1]?2.4:1.6;
+      g.beginPath(); g.moveTo(px(a[1]),py(a[0])); g.lineTo(px(b[1]),py(b[0])); g.stroke(); }
+    // live head of the track + the sky marker, on the same x
+    const xn=px(this.lonNow), retro=this.rate<0;
+    if(this.pts.length){ const last=this.pts[this.pts.length-1];
+      g.strokeStyle=retro?'rgba(255,111,97,0.95)':'rgba(120,190,255,0.7)'; g.lineWidth=retro?2.4:1.6;
+      g.beginPath(); g.moveTo(px(last[1]),py(last[0])); g.lineTo(xn,trT); g.stroke(); }
+    g.strokeStyle='rgba(255,180,87,0.35)'; g.setLineDash([2,4]); g.lineWidth=1;
+    g.beginPath(); g.moveTo(xn,bandT); g.lineTo(xn,trT+trH); g.stroke(); g.setLineDash([]);
+    g.fillStyle=retro?'#ff6f61':'#ff8a5c';
+    g.beginPath(); g.arc(xn,bandT+bandH/2,5.5,0,Math.PI*2); g.fill();
+    g.strokeStyle='rgba(255,255,255,0.5)'; g.lineWidth=1; g.stroke();
+    g.restore();
+    // frame + labels
+    g.strokeStyle='rgba(95,208,255,0.16)'; g.lineWidth=1; g.strokeRect(ML,bandT,iw,bandH);
+    g.font='9px monospace'; g.fillStyle='rgba(128,149,179,0.85)';
+    g.fillText('THE SKY — MARS AGAINST THE FIXED STARS',ML,bandT-7);
+    g.fillStyle=retro?'#ff6f61':'#ffb457';
+    g.fillText('λ = '+(((this.lonNow/DEG)%360+360)%360).toFixed(1)+'°',Math.min(xn+9,W-MR-64),bandT+bandH/2-9);
+    g.fillStyle='rgba(128,149,179,0.6)'; g.textAlign='right';
+    g.fillText('NOW',ML-8,trT+4);
+    g.fillText('−'+this.TRACKD+' d',ML-8,trT+trH+4);
+    g.textAlign='center';
+    for(let d=Math.ceil(lo/DEG/10)*10;d*DEG<hi;d+=10){
+      const x=px(d*DEG); if(x<ML+12||x>W-MR-12) continue;
+      g.fillStyle='rgba(128,149,179,0.4)'; g.fillText((((d%360)+360)%360)+'°',x,skyH-10); }
+    g.textAlign='left';
+    g.fillStyle='rgba(128,149,179,0.5)';
+    g.fillText('TRACK · ECLIPTIC LONGITUDE (MODEL ZERO) EASTWARD →',ML,trT-6);
+    g.strokeStyle='rgba(95,208,255,0.12)'; g.beginPath();
+    g.moveTo(0,skyH+0.5); g.lineTo(W,skyH+0.5); g.stroke(); },
+
+  // the overhead map: origin lerps from Sun (blend 0) to Earth (blend 1)
+  drawMap(g,W,H,skyH){
+    const t=this.t, b=this.blend;
+    const cx=W/2, cy=skyH+(H-skyH)/2-8;
+    const viewR=(1.78+1.12*b)*AU;
+    const sc=Math.min(W*0.90,(H-skyH)*0.84)/(2*viewR);
+    const [ex,ey]=this.ePos(t), [mx,my]=this.mPos(t);
+    const X=(x,y)=>cx+(x-b*ex)*sc, Y=(x,y)=>cy-(y-b*ey)*sc;
+    // trails, from the very same sample times the strip charts
+    const trail=(pos,style,w)=>{ g.strokeStyle=style; g.lineWidth=w; g.beginPath();
+      for(let i=0;i<this.pts.length;i++){ const tt=this.pts[i][0];
+        const [px0,py0]=pos(tt), [tex,tey]=this.ePos(tt);
+        const sx=cx+(px0-b*tex)*sc, sy=cy-(py0-b*tey)*sc;
+        i?g.lineTo(sx,sy):g.moveTo(sx,sy); }
+      g.stroke(); };
+    trail(tt=>this.ePos(tt),'rgba(95,208,255,0.30)',1.2);          // Earth's path
+    if(b>0.02) trail(tt=>[0,0],'rgba(255,215,106,'+(0.30*b).toFixed(2)+')',1.1);  // the Sun circling Earth — the Ptolemaic picture
+    trail(tt=>this.mPos(tt),b>0.5?'rgba(255,111,97,0.62)':'rgba(255,111,97,0.42)',b>0.5?1.6:1.2);
+    // line of sight Earth → Mars, extended: its direction IS the strip's longitude
+    const a=Math.atan2(my-ey,mx-ex), far=3.4*AU;
+    g.strokeStyle=this.rate<0?'rgba(255,111,97,0.55)':'rgba(255,180,87,0.5)';
+    g.setLineDash([4,5]); g.lineWidth=1;
+    g.beginPath(); g.moveTo(X(ex,ey),Y(ex,ey));
+    g.lineTo(X(ex+far*Math.cos(a),ey+far*Math.sin(a)),Y(ex+far*Math.cos(a),ey+far*Math.sin(a)));
+    g.stroke(); g.setLineDash([]);
+    g.font='9px monospace'; g.fillStyle=this.rate<0?'rgba(255,111,97,0.9)':'rgba(255,180,87,0.85)';
+    g.fillText('LINE OF SIGHT  λ = '+(((this.lonNow/DEG)%360+360)%360).toFixed(1)+'°',
+      X(ex+far*0.62*Math.cos(a),ey+far*0.62*Math.sin(a))+6,
+      Y(ex+far*0.62*Math.cos(a),ey+far*0.62*Math.sin(a))-5);
+    // bodies
+    const sun=[X(0,0),Y(0,0)];
+    const sg=g.createRadialGradient(sun[0],sun[1],1,sun[0],sun[1],22);
+    sg.addColorStop(0,'rgba(255,240,190,0.95)'); sg.addColorStop(0.35,'rgba(255,200,90,0.5)');
+    sg.addColorStop(1,'rgba(255,170,60,0)');
+    g.fillStyle=sg; g.beginPath(); g.arc(sun[0],sun[1],22,0,Math.PI*2); g.fill();
+    g.fillStyle='#ffd76a'; g.beginPath(); g.arc(sun[0],sun[1],5.5,0,Math.PI*2); g.fill();
+    const dot=(x,y,r,fill,label,lc)=>{ const sx=X(x,y), sy=Y(x,y);
+      g.fillStyle=fill; g.beginPath(); g.arc(sx,sy,r,0,Math.PI*2); g.fill();
+      g.strokeStyle='rgba(255,255,255,0.45)'; g.lineWidth=1; g.stroke();
+      g.fillStyle=lc; g.font='9px monospace'; g.fillText(label,sx+r+4,sy-r-2); };
+    g.fillStyle='rgba(255,215,106,0.9)'; g.fillText('SUN',sun[0]+9,sun[1]-9);
+    dot(ex,ey,5,'#5fd0ff','EARTH  (YOU)','rgba(95,208,255,0.95)');
+    dot(mx,my,4.5,'#ff6f61','MARS','rgba(255,111,97,0.95)');
+    // captions
+    g.font='10px monospace';
+    g.fillStyle=b>0.5?'rgba(255,180,87,0.95)':'rgba(255,215,106,0.95)';
+    g.fillText(b>0.5?'STANDPOINT: EARTH — every loop you see is your own motion'
+                    :'STANDPOINT: THE SUN — two circles, different speeds, no loops at all',18,skyH+18);
+    g.font='9px monospace'; g.fillStyle='rgba(128,149,179,0.62)';
+    g.fillText('EARTH 1.000 AU / '+(2*Math.PI/this.EARTH.omega/this.DAY).toFixed(1)+' d   ·   '+
+      'MARS 1.524 AU / '+(2*Math.PI/this.MARS.omega/this.DAY).toFixed(1)+' d   ·   '+
+      'SEPARATION '+fmtKm(this.sep(t)),18,H-30);
+    g.fillStyle='rgba(128,149,179,0.45)';
+    g.fillText('CIRCULAR COPLANAR MODEL ON THE GAME’S OWN RAILS — REAL RADII AND PERIODS. '+
+      'THE REAL LOOP OPENS SIDEWAYS BECAUSE MARS’S ORBIT TILTS 1.85° TO OURS.',18,H-17); },
+
+  /* ---------- setup ---------- */
+  syncSpeed(){ $('nSpeedVal').textContent=this.SPEEDS[this.speedIdx]+' d/s'; },
+  resize(){ if(!this.cv) return;
+    this.DPR=Math.min(window.devicePixelRatio||1,2);
+    this.W=window.innerWidth; this.H=window.innerHeight;
+    this.cv.width=this.W*this.DPR; this.cv.height=this.H*this.DPR; },
+  build(){
+    this.cv=$('wandCv'); this.g=this.cv.getContext('2d');
+    $('nDocs').href=DOCS_URL+'#retrograde';
+    window.addEventListener('resize',()=>this.resize());
+    $('nFlip').onclick=()=>{ AUD.click(); this.flip(); };
+    $('nSlow').onclick=()=>{ AUD.click(); this.speedIdx=Math.max(0,this.speedIdx-1); this.syncSpeed(); };
+    $('nFast').onclick=()=>{ AUD.click(); this.speedIdx=Math.min(this.SPEEDS.length-1,this.speedIdx+1); this.syncSpeed(); };
+    $('nReset').onclick=()=>{ AUD.click(); this.reset(); };
+    $('nExit').onclick=()=>{ AUD.click(); this.close(); };
+    $('nPrev').onclick=()=>{ AUD.click(); this.setLesson(this.lesson-1); };
+    $('nNext').onclick=()=>{ AUD.click(); this.setLesson(this.lesson+1); };
+    window.addEventListener('keydown',e=>{
+      if(G.mode!=='wander'||e.repeat) return;
+      const k=e.key.toLowerCase();
+      if(k==='escape'){ this.close(); return; }
+      if(k==='v'){ e.preventDefault(); $('nFlip').onclick(); }
+      if(k==='.') $('nFast').onclick();
+      if(k===',') $('nSlow').onclick();
+      if(k==='r') $('nReset').onclick();
+      if(k==='n') $('nNext').onclick();
+      if(k==='p') $('nPrev').onclick();
+    });
+    this.syncSpeed();
+  },
+};
+
 KEP.on=!!SAVE.data.kepler; $('kepBtn').classList.toggle('on',KEP.on);
 $('kepBtn').onclick=()=>{ AUD.click(); KEP.toggle(); };
 $('nodeAlignBtn').onclick=()=>{ AUD.click(); if(G.node) setLock(G.S.lock==='node'?null:'node'); };
@@ -3911,6 +4392,7 @@ function frame(now){
   G.lastFrame=now;
   if(G.mode==='well'){ WELL.frame(realDt); requestAnimationFrame(frame); return; }
   if(G.mode==='hole'){ HOLE.frame(realDt); requestAnimationFrame(frame); return; }
+  if(G.mode==='wander'){ WAND.frame(realDt); requestAnimationFrame(frame); return; }
   if(G.mode==='run'||G.demo&&(G.mode==='title'||G.mode==='levels'||G.mode==='brief'||G.mode==='journey')){
     // manual rotation (real-time)
     if(G.mode==='run'&&!G.demo){

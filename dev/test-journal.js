@@ -45,7 +45,7 @@ const win = { innerWidth: 1440, innerHeight: 900, devicePixelRatio: 2,
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'orbit-academy.html'), 'utf8');
 const src = html.match(/<script>\n([\s\S]*)<\/script>/)[1] +
-  '\n;globalThis.__J={JRNL,KEP,WELL,HOLE,G,SAVE,LEVELS,startLevel,endLevel};\n';
+  '\n;globalThis.__J={JRNL,KEP,WELL,HOLE,WAND,G,SAVE,LEVELS,startLevel,endLevel};\n';
 const sandbox = { document: doc, window: win, localStorage: win.localStorage, performance: win.performance,
   requestAnimationFrame: win.requestAnimationFrame,
   setTimeout: () => 0, clearTimeout() {}, console,
@@ -55,7 +55,7 @@ sandbox.globalThis = sandbox; sandbox.self = sandbox; sandbox.top = sandbox;
 vm.createContext(sandbox);
 try { vm.runInContext(src, sandbox, { filename: 'orbit-academy.html<script>' }); }
 catch (e) { console.error('FAIL  page script threw on load:\n', e); process.exit(1); }
-const { JRNL, KEP, WELL, HOLE, G, SAVE, LEVELS, startLevel, endLevel } = sandbox.__J;
+const { JRNL, KEP, WELL, HOLE, WAND, G, SAVE, LEVELS, startLevel, endLevel } = sandbox.__J;
 
 let ok = true;
 const chk = (name, cond, detail) => {
@@ -64,7 +64,7 @@ const chk = (name, cond, detail) => {
 };
 
 // ---- data integrity ----
-chk('14 minds, all fields present', JRNL.DATA.length === 14 &&
+chk('16 minds, all fields present', JRNL.DATA.length === 16 &&
   JRNL.DATA.every(d => d.k && d.n && d.y && d.init && d.hint && d.note && d.q));
 chk('card keys are unique', new Set(JRNL.DATA.map(d => d.k)).size === JRNL.DATA.length);
 chk('every mission-card mapping points at a real card and level',
@@ -72,7 +72,8 @@ chk('every mission-card mapping points at a real card and level',
     JRNL.DATA.some(d => d.k === k) && LEVELS.some(l => l.n === Number(n))));
 // every card is reachable: mission hooks + the tool/lab hooks wired in code
 const hooked = new Set([...Object.values(JRNL.MISSION_CARDS),
-  'kepler', 'oberth', 'noether', 'schwarzschild', 'einstein', 'hawking', 'kondratyuk']);
+  'kepler', 'oberth', 'noether', 'schwarzschild', 'einstein', 'hawking', 'kondratyuk',
+  'copernicus', 'tycho']);
 chk('every card has an unlock path', JRNL.DATA.every(d => hooked.has(d.k)),
   JRNL.DATA.filter(d => !hooked.has(d.k)).map(d => d.k).join(',') || 'all reachable');
 
@@ -98,6 +99,11 @@ chk('the horizon lesson unlocks Schwarzschild', JRNL.got().schwarzschild === tru
 HOLE.setLesson(4); HOLE.setLesson(6);
 chk('rosette + finale unlock Einstein and Hawking', JRNL.got().einstein === true && JRNL.got().hawking === true);
 HOLE.close();
+WAND.open(); WAND.setLesson(2);
+chk('the standpoint lesson unlocks Copernicus', JRNL.got().copernicus === true);
+WAND.setLesson(WAND.LESSONS.length - 1);
+chk('finishing The Wanderer unlocks Tycho', JRNL.got().tycho === true);
+WAND.close();
 // double-unlock is a no-op (no duplicate toasts)
 const before = els.toasts.children.length;
 JRNL.unlock('newton');
@@ -108,7 +114,7 @@ JRNL.open('title');
 chk('journal screen opens', G.mode === 'journal');
 chk('grid renders unlocked and locked cards', els.jGrid._html.includes('Isaac Newton') &&
   els.jGrid._html.includes('locked') && els.jGrid._html.includes('not yet met'));
-chk('count reads 7 / 14', els.jCount.textContent.startsWith('7 / 14'), els.jCount.textContent);
+chk('count reads 9 / 16', els.jCount.textContent.startsWith('9 / 16'), els.jCount.textContent);
 JRNL.close();
 chk('back returns to title', G.mode === 'title');
 

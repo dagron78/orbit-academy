@@ -91,6 +91,7 @@ footer .fk{font-family:var(--mono); font-size:9.5px; letter-spacing:.2em; text-t
   <span class="tk">Contents</span>
   <ol>
     <li><a href="#falling">Falling (how orbits begin)</a></li>
+    <li><a href="#retrograde">Retrograde motion (the loop that is not in the sky)</a></li>
     <li><a href="#altitude">Altitude</a></li>
     <li><a href="#velocity">Orbital speed</a></li>
     <li><a href="#apsides">Apoapsis &amp; periapsis</a></li>
@@ -120,6 +121,17 @@ footer .fk{font-family:var(--mono); font-size:9.5px; letter-spacing:.2em; text-t
     <p>Everything in this academy grows from one plain fact: things fall. Let go of anything near a planet and it gains speed downward, second after second, without limit or mercy. Height becomes speed; that trade never stops and is never suspended — not for rockets, not for astronauts, not for the Moon.</p>
     <p>Thrown sideways, you still fall — the sideways travel and the fall are two separate stories happening at once (Galileo's insight, and Lesson 2's dropped-ball race). Thrown sideways <em>fast enough</em>, something wonderful happens: the ground curves away beneath you as quickly as you drop toward it. You fall forever, and forever miss. That is the whole secret: <b>an orbit is not floating — it is falling with enough sideways speed</b> (Newton's cannonball, Lesson 3).</p>
     <p>Everything else in this guide is refinement: how fast is fast enough (<a href="#velocity">orbital speed</a>), what shape the endless fall traces (<a href="#apsides">apoapsis &amp; periapsis</a>, <a href="#eccentricity">eccentricity</a>, <a href="#kepler">Kepler's laws</a>), and what it costs to change it (<a href="#delta-v">&Delta;v</a>, <a href="#rocket-equation">the rocket equation</a>). If you ever get lost in the jargon, come back here: it is all still just falling.</p>
+  </section>
+  <section id="retrograde">
+    <h2>Retrograde motion (the loop that is not in the sky)</h2>
+    
+    <p>Watch Mars night after night and it drifts steadily eastward against the fixed stars — about half a degree a day. Then, for roughly ten weeks, it stops, reverses, runs <em>backwards</em> through the stars, stops again, and resumes eastward. That backwards stretch is <b>retrograde motion</b>, and explaining it is the oldest problem in this whole story.</p>
+    <p>Claudius Ptolemy's answer, in the <em>Almagest</em> of around AD 150, was machinery: carry each planet on a small circle whose centre rides a larger one. Stack enough of these epicycles and you can reproduce the loops to the accuracy anyone could measure. It served for fourteen centuries — and it never explained why the loops happen.</p>
+    <p>Nicolaus Copernicus gave the answer in <em>De revolutionibus orbium coelestium</em> (1543): there is no loop. Mars never slows, never stops, never backs up. <b>Earth does the passing.</b> We sit on a shorter, faster track — one lap in 365 days against Mars's 687 — so roughly every 780 days we catch Mars up and sweep past it on the inside. During that overtaking, Mars slides backwards across our line of sight exactly the way a slower car appears to slide backwards when you pass it on a motorway. The loop was never in the sky. It was in our feet.</p>
+    <p>This is why the beat is called <em>The Wanderer</em>, and why its one button is CHANGE YOUR STANDPOINT. Pressing it does not change the physics — Earth and Mars keep riding the same two circles at the same two speeds. It moves the origin of the picture from Earth to the Sun, and the epicycle dissolves into what it always was.</p>
+    <p>Some numbers, all of them produced by the game's own rails rather than typed in: Earth's year is 365.3 days, Mars's is 687.2, and an opposition (Earth exactly between Sun and Mars) recurs every 780 days &mdash; about 26 months. That is the same rhythm as the <a href="#lead-angle">Mars launch window</a> you wait for in Mission 12, and for the same reason: both are set by how often Earth laps Mars. Retrograde lasts about 72 days and carries Mars roughly 16&deg; backwards; real oppositions run 60&ndash;80 days and 10&ndash;20&deg;, varying because the real orbits are ellipses rather than the clean circles the model uses.</p>
+    <p>One honest caveat about the picture. The game's model is coplanar, so Mars runs back and forth along a single line. Real retrograde traces an open loop or zigzag on the sky, because Mars's orbit is tilted 1.85&deg; to ours and it wanders slightly off the ecliptic as it goes.</p>
+    <p>A last note on how the argument was actually settled, because it was not settled in 1543. Tycho Brahe &mdash; the finest measurer of the sky before telescopes &mdash; rejected the moving Earth on a genuinely good test: if we really swing around the Sun, nearby stars should shift back and forth over the year, and he could measure no such shift. He was right about the test and wrong about the conclusion. The shift is there; the stars are just vastly farther away than anyone had dared assume. Friedrich Bessel finally measured it in 1838. A standpoint that explains what you have already seen is a good idea; one that predicts something nobody has seen yet, and waits three centuries to be proved right, is science.</p>
   </section>
   <section id="altitude">
     <h2>Altitude</h2>
@@ -234,6 +246,7 @@ footer .fk{font-family:var(--mono); font-size:9.5px; letter-spacing:.2em; text-t
     <p class="incockpit"><span class="ck">In the cockpit</span><span class="chip">Moon lead angle</span><span class="chip">Mars lead angle</span></p>
     <p>You never aim a transfer at where the Moon or Mars is now — by the time you coast out there, it has moved on. You aim for where it <em>will be</em>. The <b>lead angle</b> is how far ahead of you the target sits along its orbit at the moment you depart, and hitting the right one is the whole trick of an interplanetary shot.</p>
     <p>The margins are unforgiving because the distances are enormous. On the Mars transfer, half a degree of lead at departure is roughly 400,000 km of miss at arrival — more than the Earth-to-Moon distance. That is what the closest-approach marker and fine trims are for: small corrections mid-coast, watching <span class="tt">MARS DIST</span> close.</p>
+    <p>The 26-month wait between Mars windows is not a scheduling quirk — it is how often Earth laps Mars, the very same interval that produces <a href="#retrograde">retrograde motion</a>.</p>
   </section>
   <section id="rendezvous">
     <h2>Rendezvous</h2>

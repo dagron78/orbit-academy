@@ -56,6 +56,48 @@ SECTIONS = [
    "<a href=\"#rocket-equation\">the rocket equation</a>). If you ever get lost in the "
    "jargon, come back here: it is all still just falling.",
  ]},
+{"id":"retrograde", "title":"Retrograde motion (the loop that is not in the sky)",
+ "body":[
+   "Watch Mars night after night and it drifts steadily eastward against the fixed stars — about "
+   "half a degree a day. Then, for roughly ten weeks, it stops, reverses, runs <em>backwards</em> "
+   "through the stars, stops again, and resumes eastward. That backwards stretch is "
+   "<b>retrograde motion</b>, and explaining it is the oldest problem in this whole story.",
+   "Claudius Ptolemy's answer, in the <em>Almagest</em> of around AD 150, was machinery: carry "
+   "each planet on a small circle whose centre rides a larger one. Stack enough of these "
+   "epicycles and you can reproduce the loops to the accuracy anyone could measure. It served "
+   "for fourteen centuries — and it never explained why the loops happen.",
+   "Nicolaus Copernicus gave the answer in <em>De revolutionibus orbium coelestium</em> (1543): "
+   "there is no loop. Mars never slows, never stops, never backs up. <b>Earth does the "
+   "passing.</b> We sit on a shorter, faster track — one lap in 365 days against Mars's 687 — so "
+   "roughly every 780 days we catch Mars up and sweep past it on the inside. During that "
+   "overtaking, Mars slides backwards across our line of sight exactly the way a slower car "
+   "appears to slide backwards when you pass it on a motorway. The loop was never in the sky. It "
+   "was in our feet.",
+   "This is why the beat is called <em>The Wanderer</em>, and why its one button is CHANGE YOUR "
+   "STANDPOINT. Pressing it does not change the physics — Earth and Mars keep riding the same "
+   "two circles at the same two speeds. It moves the origin of the picture from Earth to the "
+   "Sun, and the epicycle dissolves into what it always was.",
+   "Some numbers, all of them produced by the game's own rails rather than typed in: Earth's "
+   "year is 365.3 days, Mars's is 687.2, and an opposition (Earth exactly between Sun and Mars) "
+   "recurs every 780 days &mdash; about 26 months. That is the same rhythm as the "
+   "<a href=\"#lead-angle\">Mars launch window</a> you wait for in Mission 12, and for the same "
+   "reason: both are set by how often Earth laps Mars. Retrograde lasts about 72 days and "
+   "carries Mars roughly 16&deg; backwards; real oppositions run 60&ndash;80 days and "
+   "10&ndash;20&deg;, varying because the real orbits are ellipses rather than the clean "
+   "circles the model uses.",
+   "One honest caveat about the picture. The game's model is coplanar, so Mars runs back and "
+   "forth along a single line. Real retrograde traces an open loop or zigzag on the sky, because "
+   "Mars's orbit is tilted 1.85&deg; to ours and it wanders slightly off the ecliptic as it goes.",
+   "A last note on how the argument was actually settled, because it was not settled in 1543. "
+   "Tycho Brahe &mdash; the finest measurer of the sky before telescopes &mdash; rejected the "
+   "moving Earth on a genuinely good test: if we really swing around the Sun, nearby stars "
+   "should shift back and forth over the year, and he could measure no such shift. He was right "
+   "about the test and wrong about the conclusion. The shift is there; the stars are just "
+   "vastly farther away than anyone had dared assume. Friedrich Bessel finally measured it in "
+   "1838. A standpoint that explains what you have already seen is a good idea; one that "
+   "predicts something nobody has seen yet, and waits three centuries to be proved right, is "
+   "science.",
+ ]},
 {"id":"altitude", "title":"Altitude",
  "body":[
    "Altitude is your height above the <em>surface</em> of the body you are orbiting — not "
@@ -288,6 +330,9 @@ SECTIONS = [
    "a degree of lead at departure is roughly 400,000 km of miss at arrival — more than the "
    "Earth-to-Moon distance. That is what the closest-approach marker and fine trims are for: "
    "small corrections mid-coast, watching <span class=\"tt\">MARS DIST</span> close.",
+   "The 26-month wait between Mars windows is not a scheduling quirk — it is how often Earth "
+   "laps Mars, the very same interval that produces "
+   "<a href=\"#retrograde\">retrograde motion</a>.",
  ]},
 {"id":"rendezvous", "title":"Rendezvous",
  "body":[
