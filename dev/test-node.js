@@ -117,6 +117,14 @@ chk('flown orbit matches the plan within 12 km', Math.abs(o.ra - R_E - planAlt) 
 chk('executing a node unlocks Kondratyuk', JRNL.got().kondratyuk === true);
 chk('node lock released on completion', G.S.lock !== 'node', 'lock=' + G.S.lock);
 
+// the prediction now laps this 400x763 ellipse ~1.6 times — markers must not double
+(function () {
+  frames(30);
+  const n = t => G.pred.aps.filter(x => x.type === t).length;
+  chk('apsis markers dedupe on a repeating orbit (one Ap, one Pe)', n('Ap') <= 1 && n('Pe') <= 1,
+    G.pred.aps.map(x => x.type + ' ' + Math.round(x.alt)).join(', ') || 'none');
+})();
+
 // discoverability: the node hint fires once at Mission 04, pulses the line, never repeats
 (function () {
   const toastCount = () => els.toasts.children.filter(c => c.textContent.includes('✦ TIP')).length;
