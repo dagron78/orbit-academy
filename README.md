@@ -32,10 +32,11 @@ lead angles, and transfer times match textbook values.
     cross-links in publish copies only): in the game copy, point `const DOCS_URL` at the
     hosted Field Guide URL; in the guide copy, point the header `.backlink` href at the
     hosted game URL. Publish the guide first if its URL ever changes. Both hosted copies
-    republished 23 Jul 2026 from merged `main` at `908ca42` (14 missions / labs / nodes /
-    journal / The Journey / The Wanderer). Favicons in use: 🚀 game, 📖 Field Guide.
-    **The hosted copies are one feature behind `main`** — they predate The Comet (L16,
-    merged at `e15de7a`). Republish when Charlie says so.
+    republished 24 Jul 2026 from merged `main` at `b94ae48` (14 missions / labs / nodes /
+    journal / The Journey / The Wanderer / **The Comet L16 / The Invisible Planet L17**).
+    Favicons in use: 🚀 game, 📖 Field Guide.
+    **The hosted copies are current with `main`** as of that republish. They will trail
+    again once the Slice 6 epilogue ships — republish when Charlie says so.
 - Built with Claude (Fable 5), July 2026. This README is the handoff doc for future
   sessions (including Opus) working on the code.
 

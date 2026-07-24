@@ -137,11 +137,16 @@ Close the campaign. Four things, in rough order of weight:
 6. Commit promptly on your feature branch; Charlie merges/republishes. Do NOT republish
    artifacts yourself.
 7. **This is the last slice — there is no next kickoff to write.** Instead:
-   - **On Charlie's word only**, perform the documented artifact republish: swap `DOCS_URL`
-     to the hosted Field Guide URL in the game publish copy, and the guide header's
-     `.backlink` href to the hosted game URL in the guide publish copy (README · Explain Mode
-     and the top of the README have the exact procedure and current hosted URLs). Publish the
-     guide first if its URL changes. Repo files stay relative for `file://` play.
+   - **On Charlie's word only**, perform the documented artifact republish. The hosted copies
+     are **current with `main` through Slice 5** (republished 24 Jul 2026 from `b94ae48`), so
+     they will trail by exactly the epilogue once you ship — a fresh republish is the natural
+     last step. The procedure: swap `const DOCS_URL` to the hosted Field Guide URL in the game
+     publish copy, and the guide header's `.backlink` href to the hosted game URL in the guide
+     publish copy (README · Explain Mode and the top of the README have the exact procedure and
+     the current hosted URLs). Publish each with the Artifact tool, passing its existing URL as
+     `url` (else a new URL is minted). Publish the guide first if its URL changes. Repo files
+     stay relative for `file://` play. The publish copies are throwaway (build them in a
+     scratch dir); the repo files are never the ones published.
    - Write a **campaign retrospective** to memory (`~/.claude/.../memory/`) — one file, the
      arc of the six slices and what the campaign taught about shipping teaching *with*
      capability (Charlie's standing feedback). Add its one-line pointer to `MEMORY.md`.

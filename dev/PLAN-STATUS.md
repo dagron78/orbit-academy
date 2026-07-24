@@ -28,9 +28,10 @@ so a session inheriting zero context gets the amendments as well as the plan.
 (Act VI's Epilogue). Per act: I:3 II:3 III:2 IV:12 V:1 VI:5. Act III is now complete
 (The Comet → The Invisible Planet).
 
-**Hosted artifacts trail `main`.** Both were last republished from `908ca42` and predate
-The Comet *and* The Invisible Planet. Republishing is Charlie's call; the procedure (swap
-`DOCS_URL` and the guide's `.backlink` in the publish copies only) is in the README.
+**Hosted artifacts are current with `main`.** Both were republished 24 Jul 2026 from `main`
+@ `b94ae48` (through The Invisible Planet), with the documented cross-link swap. They will
+trail again once the Slice 6 epilogue ships. The procedure (swap `DOCS_URL` and the guide's
+`.backlink` in the publish copies only) is in the README.
 
 ---
 
@@ -146,7 +147,7 @@ Each is pinned by a test; the test is named so you know what will fail.
 | D1 | `KEP`'s **first slice after any `reset()` is ~2% light** — `reset()` empties `cur`, so slice 1 misses one `T/600` sample of sweep. Pre-existing, affects every level, currently *documented by test* rather than fixed. One-line fix in shared `KEP` code. | `KEPLER SKETCH` | Any slice authorised to touch `KEP` |
 | D2 | The result screen's **NEXT button follows `n`-order, not Journey order**. Harmless today (it hides itself on story beats), but it is a second sequencer competing with the Journey. | `UI.showResult` | Slice 6 |
 | D3 | Two plan-table items — *"Kepler sketch taught"* (Act II) and *"L-points as theory"* (Act III) — live in **chapter prose, not beats**. Decide whether that is the final answer. | `JOURNEY.ACTS` | Slice 6 |
-| D4 | **Hosted artifacts trail `main`** by The Comet *and* The Invisible Planet (once merged). | — | Charlie's call |
+| D4 | ~~Hosted artifacts trail `main`~~ — **cleared 24 Jul 2026**: both republished from `main` @ `b94ae48` (through The Invisible Planet). Re-opens when the Slice 6 epilogue ships. | — | Charlie's call |
 | D5 | **Predict card / survey affordances never rendered in a real browser** (extension unavailable in the Slice 4 *and* Slice 5 sessions). Covered headlessly: The Comet's `#cPredict`, and L17's `#surveyPod`, the telescope-beam render, the ABEAM pulse and the reveal are all behaviour-tested in stubbed DOM but never *seen*. | `#cPredict`, `#surveyPod`, L17 `render()` | Next session with a browser |
 | D6 | **Suite-count prose has drifted twice.** `KICKOFF-comet.md` said "11 suites" when there were 10. Count `ls dev/test-*.js`; never trust a prose count. **Now 12 suites** (`ls dev/test-*.js` = 12). | kickoffs | Every slice |
 
