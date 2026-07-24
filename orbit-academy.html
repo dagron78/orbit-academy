@@ -4231,7 +4231,7 @@ const WAND={
     span*=1.14; lo=mid-span/2; hi=mid+span/2;
     const px=l=>ML+(l-lo)/(hi-lo)*iw;
     const py=t=>trT+(this.t-t)/(this.TRACKD*this.DAY)*trH;
-    g.save(); g.beginPath(); g.rect(ML,bandT-10,iw,skyH-bandT); g.clip();
+    g.save(); g.beginPath(); g.rect(ML,bandT-10,iw,trT+trH-bandT+10); g.clip();
     // fixed stars — seeded once, placed by ecliptic longitude, repeated every 360°
     if(!this.stars){ this.stars=[]; let sd=99;
       const rnd=()=>{ sd=(sd*16807)%2147483647; return sd/2147483647; };
@@ -4306,9 +4306,9 @@ const WAND={
     g.lineTo(X(ex+far*Math.cos(a),ey+far*Math.sin(a)),Y(ex+far*Math.cos(a),ey+far*Math.sin(a)));
     g.stroke(); g.setLineDash([]);
     g.font='9px monospace'; g.fillStyle=this.rate<0?'rgba(255,111,97,0.9)':'rgba(255,180,87,0.85)';
+    const lr=Math.min(far*0.62,viewR*0.78), lx=ex+lr*Math.cos(a), ly=ey+lr*Math.sin(a);
     g.fillText('LINE OF SIGHT  λ = '+(((this.lonNow/DEG)%360+360)%360).toFixed(1)+'°',
-      X(ex+far*0.62*Math.cos(a),ey+far*0.62*Math.sin(a))+6,
-      Y(ex+far*0.62*Math.cos(a),ey+far*0.62*Math.sin(a))-5);
+      clamp(X(lx,ly)+6,14,W-176), clamp(Y(lx,ly)-5,skyH+34,H-46));
     // bodies
     const sun=[X(0,0),Y(0,0)];
     const sg=g.createRadialGradient(sun[0],sun[1],1,sun[0],sun[1],22);

@@ -260,7 +260,54 @@ chk('the panel reports the recurrence interval it just demonstrated',
   /25\.6 MONTHS/.test(P.els.nTable.innerHTML));
 chk('the side panel links out to the Field Guide section', /#retrograde$/.test(P.els.nDocs.href), P.els.nDocs.href);
 
-/* ================= 5. journal, completion, persistence ================= */
+/* ================= 5. layout: nothing renders off the canvas ================= */
+/* This mode draws two stacked regions and labels both. There is no browser here, so
+   instead we record every coordinate render() emits and check the geometry — across
+   window sizes, lessons, and both standpoints. Catches labels sliding off the edge
+   (the sight-line caption used to, in Sun view on narrow windows). */
+{
+  const seen = { text: [], region: [], badR: 0 };
+  const rec = { pts: [], texts: [], bad: false };
+  const probe = (() => {
+    const grad = { addColorStop() {} };
+    const c = { canvas: null, globalAlpha: 1, shadowBlur: 0, globalCompositeOperation: 'source-over', textAlign: 'left', font: '',
+      createLinearGradient: () => grad, createRadialGradient: () => grad, createPattern: () => null,
+      measureText: t => ({ width: String(t).length * 6 }), getImageData: () => ({ data: [] }) };
+    for (const m of ['setTransform','transform','save','restore','translate','rotate','scale','clearRect',
+      'beginPath','closePath','arcTo','ellipse','quadraticCurveTo','bezierCurveTo','rect','fill','stroke',
+      'clip','strokeText','setLineDash','drawImage','strokeRect','moveTo','lineTo']) c[m] = () => {};
+    c.fillRect = () => {};
+    c.arc = (x, y, r) => { if (r < 0) rec.bad = true; };
+    c.fillText = (s, x, y) => rec.texts.push([x, y, String(s)]);
+    return c;
+  })();
+  const realCtx = WAND.g; WAND.g = probe;
+  for (const [w, h] of [[1440, 900], [1920, 1080], [2560, 1080], [1180, 820], [820, 1180], [390, 780]]) {
+    WAND.W = w; WAND.H = h;
+    for (let li = 0; li < WAND.LESSONS.length; li++) {
+      WAND.setLesson(li);
+      for (const stand of [1, 0]) {
+        WAND.stand = stand; WAND.blend = stand;
+        rec.texts.length = 0; WAND.render();
+        const skyH = Math.max(150, Math.min(232, h * 0.30));
+        const offs = rec.texts.filter(t => t[0] < 0 || t[0] > w - 8 || t[1] < 8 || t[1] > h);
+        if (offs.length) seen.text.push(w + 'x' + h + ' L' + (li + 1) + ' ' + (stand ? 'EARTH' : 'SUN') +
+          ': "' + offs[0][2].slice(0, 24) + '" @' + offs[0][0].toFixed(0) + ',' + offs[0][1].toFixed(0));
+        if (!rec.texts.some(t => t[1] < skyH) || !rec.texts.some(t => t[1] >= skyH))
+          seen.region.push(w + 'x' + h + ' L' + (li + 1) + ' ' + (stand ? 'EARTH' : 'SUN'));
+        if (rec.bad) seen.badR++;
+      }
+    }
+  }
+  WAND.g = realCtx; WAND.W = 1440; WAND.H = 900;
+  chk('no label renders off-canvas at any window size, lesson or standpoint',
+    seen.text.length === 0, seen.text.slice(0, 3).join(' | ') || '48 renders checked, 390px → 2560px wide');
+  chk('both regions stay labelled — the sky strip and the overhead map',
+    seen.region.length === 0, seen.region.slice(0, 3).join(' | ') || 'every render labels both');
+  chk('no negative-radius arcs (bodies survive extreme aspect ratios)', seen.badR === 0);
+}
+
+/* ================= 6. journal, completion, persistence ================= */
 chk('Copernicus and Tycho are real cards with attested quotes and unlock hints',
   ['copernicus', 'tycho'].every(k => { const d = JRNL.DATA.find(x => x.k === k);
     return d && d.q && d.note && d.hint && /Wanderer/.test(d.hint); }));
