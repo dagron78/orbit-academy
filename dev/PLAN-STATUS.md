@@ -1,6 +1,6 @@
 # PLAN STATUS — "A Brief History of Falling"
 
-**As of Slice 4 · 23 Jul 2026 · `main` @ `a72f815` · 11 test suites green.**
+**As of Slice 5 · 24 Jul 2026 · branch `invisible-planet` (off `main` @ `906bff4`) · 12 test suites green.**
 
 Companion to `PLAN-brief-history-of-falling.md`. **The plan is the fixed half** — the
 vision, the six-act table, the ground rules. **This is the mutable half**: what is
@@ -21,15 +21,16 @@ so a session inheriting zero context gets the amendments as well as the plan.
 | 2 · Narrative & fact-check | ✅ merged | `narrative-pass` | — | Final-voice chapter prose, `FACTCHECK-narrative-pass.md`, `DRAFT-epilogue.md` |
 | 3 · The Wanderer | ✅ merged | `wanderer` | `test-wanderer.js` | Act I opener as a **micro-mode** (`WAND`) — retrograde Mars, standpoint flip |
 | 4 · The Comet | ✅ merged | `comet` | `test-comet.js` | Act III opener as a **story level** (`LEVELS` n:16) — Halley's wager |
-| 5 · The Invisible Planet | ⏳ ready | — | *(yours — suite 12)* | Kickoff written: `KICKOFF-invisible-planet.md` |
+| 5 · The Invisible Planet | ✅ on branch | `invisible-planet` | `test-invisible-planet.js` | Act III closer as a **story level** (`LEVELS` n:17) — Le Verrier's Neptune; hidden perturber, honest residual. Awaiting Charlie's merge. |
 | 6 · The finale | ⏳ planned | — | *(likely suite 13)* | Epilogue screen, completion state, full-campaign playthrough test |
 
-**The Journey today:** 26 beats — **24 playable, 2 `coming` placeholders**
-(Act III's Invisible Planet, Act VI's Epilogue). Per act: I:3 II:3 III:2 IV:12 V:1 VI:5.
+**The Journey today:** 26 beats — **25 playable, 1 `coming` placeholder**
+(Act VI's Epilogue). Per act: I:3 II:3 III:2 IV:12 V:1 VI:5. Act III is now complete
+(The Comet → The Invisible Planet).
 
 **Hosted artifacts trail `main`.** Both were last republished from `908ca42` and predate
-The Comet. Republishing is Charlie's call; the procedure (swap `DOCS_URL` and the guide's
-`.backlink` in the publish copies only) is in the README.
+The Comet *and* The Invisible Planet. Republishing is Charlie's call; the procedure (swap
+`DOCS_URL` and the guide's `.backlink` in the publish copies only) is in the README.
 
 ---
 
@@ -51,8 +52,9 @@ and the deciding question turned out to be concrete:
   added **no new mode, canvas or key handler at all**.
 
 Applying the criterion to **Slice 5**: a survey craft on a perturbed orbit is a ship on a
-trajectory, so it is almost certainly a story level (`n:17`). It still needs shared-render
-changes for the hidden body — that is orthogonal to this choice.
+trajectory, so it shipped as a story level (`n:17`) — the criterion held. The shared-render
+change for the hidden body was orthogonal to this choice, as predicted. **Three for three;
+the criterion is the settled house rule.**
 
 ### 2.2 The warp question — settled and implemented
 
@@ -80,9 +82,19 @@ Fields added this way so far, with the slice that added them:
 | `kepler` | 4 | Forces the equal-areas sketch on, with a restore contract |
 | `resultStat` | 4 | One extra row on the success card |
 | `predict` | 4 | Predict-first card in the mission panel |
+| `survey` | 5 | Hidden-perturber survey level: RESIDUAL/TUG/SIGHT HUD, twin residual, telescope sight + EXPOSE, the `#surveyPod` affordance |
 
 The two things this pattern has **not** been allowed to touch remain `fmtDur` and
 `predict()`'s step cap. Both are shared by every readout/mission; design around them.
+
+**The one sanctioned exception is a hidden-body flag.** Slice 5 needed `b.hidden` on a
+rails body, read at four *shared* render/HUD sites (rails orbit circles + `drawBody` in
+`render()`, `focusList()`, `dominant()`), because the mechanic cannot exist without the
+planet being off-screen. It is `undefined` for every existing rail, so the `if(b.hidden)
+continue` guards are no-ops everywhere else, and it is **never** read by the physics
+(`accelAt`/`adaptDt`), so a hidden body still perturbs correctly. This was authorised in
+the Slice 5 kickoff and is now contract 3.9. It remains the *only* shared-code change any
+slice has made that is not a per-level data field — and it is a one-word flag, not logic.
 
 ### 2.4 Model routing held — but it is about specification quality, not file count
 
@@ -106,15 +118,24 @@ Each is pinned by a test; the test is named so you know what will fail.
    limits. The Comet turns it into pedagogy rather than raising it.
 4. **`fmtDur` tops out in days** and is shared. Use `hud()` rows and `resultStat`.
 5. **Warp-ladder gating.** `warpLadderMax` walks *down*, so an appended rung is invisible to
-   every level whose `warpMax` does not admit it. `test-comet.js` asserts **no level other
-   than L16 can reach 25,000,000×, and no other level sets `zoomMin`** — Slice 5 will
-   legitimately break both. **Widen those assertions deliberately; do not delete them.**
+   every level whose `warpMax` does not admit it. **Amended by Slice 5:** the `25,000,000×`
+   rung and per-level `zoomMin` are now shared by the **two outer-solar-system story levels**
+   (L16 The Comet, L17 The Invisible Planet). `test-comet.js`'s two exclusivity assertions
+   were widened from "L16 only" to "story levels only" — still pinning that **no mission**
+   reaches either. Do not narrow them back; do not delete them.
 6. **The Kepler-sketch restore contract.** `kepler:true` forces `KEP.on`; `endLevel` hands
    the player's saved setting back; pressing **K** in-level overrides the restore. Nothing
    but `KEP.toggle()` ever writes `SAVE.data.kepler`. — `test-comet.js` (three ways)
 7. **`<meta charset="utf-8">` stays the first line.** Single self-contained file.
 8. **Objectives stay pure-state where possible** (only `S` + `elements`), which is why
-   scripted pilots work headlessly. — `test-tutorial.js`
+   scripted pilots work headlessly. — `test-tutorial.js`, `test-play.js` (L17's pilot drives
+   the twin + `expose` through real level methods, not a copy)
+9. **The hidden-body flag `b.hidden`** is honoured at exactly four render/HUD sites (rails
+   orbit circles + `drawBody` in `render()`, `focusList()`, `dominant()`) and **nowhere in the
+   physics**. It is `undefined` for every rail but L17's Neptune. A hidden body draws nowhere,
+   is unlabelled, is out of the focus cycle, never re-points telemetry — yet perturbs
+   correctly. `setup()` re-hides on restart; `expose()` clears it on a find. —
+   `test-invisible-planet.js` (asserts all four sites, and the reveal)
 
 ---
 
@@ -125,38 +146,58 @@ Each is pinned by a test; the test is named so you know what will fail.
 | D1 | `KEP`'s **first slice after any `reset()` is ~2% light** — `reset()` empties `cur`, so slice 1 misses one `T/600` sample of sweep. Pre-existing, affects every level, currently *documented by test* rather than fixed. One-line fix in shared `KEP` code. | `KEPLER SKETCH` | Any slice authorised to touch `KEP` |
 | D2 | The result screen's **NEXT button follows `n`-order, not Journey order**. Harmless today (it hides itself on story beats), but it is a second sequencer competing with the Journey. | `UI.showResult` | Slice 6 |
 | D3 | Two plan-table items — *"Kepler sketch taught"* (Act II) and *"L-points as theory"* (Act III) — live in **chapter prose, not beats**. Decide whether that is the final answer. | `JOURNEY.ACTS` | Slice 6 |
-| D4 | **Hosted artifacts trail `main`** by The Comet. | — | Charlie's call |
-| D5 | The Comet's **predict card has never been rendered in a real browser** (extension unavailable that session). Canvas geometry is covered headlessly; the card's height in the mission panel is not. | `#cPredict` | Next session with a browser |
-| D6 | **Suite-count prose has drifted twice.** `KICKOFF-comet.md` said "11 suites" when there were 10. Count `ls dev/test-*.js`; never trust a prose count. | kickoffs | Every slice |
+| D4 | **Hosted artifacts trail `main`** by The Comet *and* The Invisible Planet (once merged). | — | Charlie's call |
+| D5 | **Predict card / survey affordances never rendered in a real browser** (extension unavailable in the Slice 4 *and* Slice 5 sessions). Covered headlessly: The Comet's `#cPredict`, and L17's `#surveyPod`, the telescope-beam render, the ABEAM pulse and the reveal are all behaviour-tested in stubbed DOM but never *seen*. | `#cPredict`, `#surveyPod`, L17 `render()` | Next session with a browser |
+| D6 | **Suite-count prose has drifted twice.** `KICKOFF-comet.md` said "11 suites" when there were 10. Count `ls dev/test-*.js`; never trust a prose count. **Now 12 suites** (`ls dev/test-*.js` = 12). | kickoffs | Every slice |
 
 ---
 
 ## 5. What the remaining slices inherit
 
-### Slice 5 — The Invisible Planet
-Kickoff ready: **`KICKOFF-invisible-planet.md`**. The specific gifts and traps handed over:
+### Slice 5 — The Invisible Planet — DELIVERED (branch `invisible-planet`)
+Shipped as `LEVELS` n:17, `free:true`, `survey:true`. What the kickoff got right, and the
+few things it got wrong:
 
-- **Already exists, use it:** the 25,000,000× rung; per-level `zoomMin` (outer-solar-system
-  framing); `L.predict` + `UI.buildPredict` (Le Verrier's wager); `L.resultStat`;
-  `L.rings` for real reference orbits.
-- **The drift is free.** `accelAt` already sums the third-body term *including the indirect
-  term* for any rail with a `mu`. A hidden planet perturbs correctly with no new physics.
-  Nothing about it may be scripted.
-- **The residual has a precedent.** `ghost:true` on Basics 2 integrates a twin with the same
-  `rk4` inside the level's own `tick` — the honest "observed minus predicted" is that trick.
-- **A hidden rails body leaks through four places**, all of which must be gated: the
-  rails-orbit circles in `render()`, `drawBody`, `focusList()`, and `dominant()`/`#telTitle`
-  (plus `caBodies` and `soiShow`). This is the one shared-render change Slice 5 is
-  authorised to make.
-- **Neptune/Uranus figures in that kickoff are flagged UNVERIFIED** — check them.
+- **All four gifts used as promised.** The `25,000,000×` rung and `zoomMin` reused (not
+  re-added); the drift is `accelAt`'s third-body term, unscripted; the residual is the
+  `ghost:true` twin trick (a Sun-only twin in `S.flags.twin`, integrated in the level's own
+  `tick`); the `L.rings` draw the survey orbit + Earth for scale.
+- **The four leak points were all real, and all gated by `b.hidden`.** Confirmed: rails
+  orbit circles + `drawBody` in `render()`, `focusList()`, `dominant()`. Two the kickoff
+  named as extra worries — `caBodies`/CA markers and `soiShow` — **cannot leak here**: this
+  level sets neither and is `noPred:true`, so `predict()` returns null and never runs the CA
+  loop. Avoided by config, not needing the flag. One refinement: `dominant()` skips a body
+  with no `soi` *anyway*, so to make the `hidden` gate the *actual* thing preventing the leak
+  (and to test it honestly), Neptune carries its real Hill-ish `soi` and the suite parks the
+  ship inside it and asserts `dominant()` still returns null.
+- **Neptune/Uranus figures verified — all correct.** GM 6.836529e6 km³/s², a 30.07 AU (mean;
+  JPL's osculating semimajor is ~30.11), mean radius 24,622 km, period 164.9 yr (real 164.8);
+  Uranus a 19.191 AU, period 84.1 yr (real 84.0); synodic 172 yr (real 171.4). Uranus's GM
+  (5.7940e6) was **not** needed — the survey craft is a massless probe *on* Uranus's orbit,
+  not the planet. The Arago "point of his pen" line varies by translation, so the journal
+  card quotes **Galle's** attested "…really exists" (Sep 1846) and puts Arago's phrase in the
+  note as his characterisation; Adams's shared credit is stated.
+- **The localization is honest, not a glowing arrow.** The tug (perturbing accel, split into
+  along-track + radial) reverses at conjunction; the player reads the reversal and sights
+  radially out. Away from conjunction the tug does **not** point at the planet (40° off at
+  the survey's start, verified), so following it blindly fails — there is deliberately no
+  direction arrow to follow, only the reversal to reason from.
+- **Correction to the kickoff:** it said an 84-year orbit is "~106 s at 25,000,000×" — the
+  full orbit would be, but the mechanic only needs the ~21-year run to conjunction, ≈ 27 s
+  of wall clock (plus auto-ease near the reversal). And the residual over a 30-year survey
+  peaks at ~750,000 km, passing 1,000,000 km only near year 35 — the suite asserts ">½ million
+  km", not the round million.
 
-### Slice 6 — The finale
+### Slice 6 — The finale — kickoff written: `KICKOFF-finale.md`
+- **Act III is now complete** (The Comet → The Invisible Planet); the Epilogue is the last
+  `coming` placeholder in the whole Journey (`JOURNEY.ACTS[5].beats`, last beat).
 - **`DRAFT-epilogue.md` already holds fact-checked, voice-matched epilogue prose** from the
   Slice 2 narrative pass. Not wired in; cut freely.
-- Needs: the Epilogue screen (`JOURNEY.ACTS[5]`, last beat), campaign-completion state and
-  celebration, a **full-campaign headless playthrough test** (title → Act VI, every beat),
-  README/memory updates, debts D2 and D3, and — **on Charlie's word only** — the artifact
-  republish with the documented cross-link swap.
+- Needs: the Epilogue screen, campaign-completion state and celebration, a **full-campaign
+  headless playthrough test** (title → Act VI, every beat — note L17 needs a scripted survey
+  sighting, see its `test-play.js` pilot for the pattern), README/memory updates, debts D2
+  and D3, and — **on Charlie's word only** — the artifact republish with the documented
+  cross-link swap. It is mostly wiring plus one large playthrough test.
 
 ---
 
@@ -182,7 +223,7 @@ per-level answers.
 
 ## 7. Revised budget
 
-The plan estimated ~6 sessions and "suites grow to ~11 by the end". Actual: Slices 1–4 took
-**one session each**, and there are **11 suites at Slice 4** — so expect **~13 by Slice 6**,
-not 11. Slice 5 remains the hardest new mechanic in the campaign (the plan's 1–1.5 session
-estimate still looks right); Slice 6 is mostly wiring plus one large playthrough test.
+The plan estimated ~6 sessions and "suites grow to ~11 by the end". Actual: Slices 1–5 took
+**one session each**, and there are **12 suites at Slice 5** — so expect **13 by Slice 6**.
+Slice 5 was the hardest new mechanic in the campaign and came in at one session as the 1–1.5
+estimate hoped; Slice 6 is mostly wiring plus one large playthrough test.
