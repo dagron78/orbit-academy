@@ -93,10 +93,10 @@ chk('Act III: The Comet (slice 4) then The Invisible Planet (slice 5) — both r
 chk('Act IV: Energy Well first, then M1–7, M14 after M7, then M8–10',
   beatsOf('engineers')[0].kind === 'well' && lvSeq('engineers') === '1,2,3,4,5,6,7,14,8,9,10');
 chk('Act V: the Event Horizon Lab', beatsOf('crack').length === 1 && beatsOf('crack')[0].kind === 'hole');
-chk('Act VI: M11–13, EHT reprise (hole lesson), epilogue placeholder',
+chk('Act VI: M11–13, EHT reprise (hole lesson), then the real Epilogue beat (slice 6)',
   lvSeq('modern') === '11,12,13' &&
   beatsOf('modern').some(b => b.kind === 'hole' && b.lesson !== undefined) &&
-  beatsOf('modern')[beatsOf('modern').length - 1].kind === 'coming');
+  beatsOf('modern')[beatsOf('modern').length - 1].kind === 'epilogue');
 
 // --- every non-coming beat resolves to something real ---
 chk('every level beat resolves to a real level', JOURNEY.flat().filter(b => b.kind === 'level')
@@ -108,9 +108,13 @@ chk('the EHT reprise targets the EHT lesson', /event horizon telescope|eht|pictu
   HOLE.LESSONS[eht.lesson].name + ' ' + HOLE.LESSONS[eht.lesson].body), HOLE.LESSONS[eht.lesson].name);
 chk('every playable level except the sandbox appears exactly once',
   LEVELS.filter(l => l.n !== 15).every(l => JOURNEY.flat().filter(b => b.kind === 'level' && b.n === l.n).length === 1));
-chk('one coming placeholder remains — the Epilogue (slice 6)', JOURNEY.flat().filter(b => b.kind === 'coming')
-  .every(b => b.label && b.sub) && JOURNEY.flat().filter(b => b.kind === 'coming').length === 1,
-  'Epilogue only — The Invisible Planet shipped in slice 5');
+chk('no coming placeholders remain — the campaign is fully built out',
+  JOURNEY.flat().filter(b => b.kind === 'coming').length === 0,
+  'Epilogue shipped in slice 6; every beat is now real');
+chk('the Epilogue is the single terminal beat, labelled and last',
+  JOURNEY.flat().filter(b => b.kind === 'epilogue').length === 1 &&
+  JOURNEY.flat()[JOURNEY.flat().length - 1].kind === 'epilogue' &&
+  /Epilogue/.test(JOURNEY.flat()[JOURNEY.flat().length - 1].label));
 chk('the wander beat resolves to the shipped mode',
   JOURNEY.flat().filter(b => b.kind === 'wander').length === 1 && WAND.LESSONS.length > 0);
 
@@ -130,9 +134,10 @@ chk('START-path screen opens in journey mode', G.mode === 'journey');
 const tl = P.els.jnyTimeline._html;
 chk('timeline renders all six act titles', ['THE WANDERERS','THE LAWGIVERS','THE CLOCKWORK','THE ENGINEERS','THE CRACK','THE MODERN SKY']
   .every(t => tl.includes(t)));
-chk('timeline renders chapter prose and mission rows', tl.includes('Copernicus') && tl.includes('First Leap') &&
-  tl.includes('The Energy Well') && tl.includes('COMING SOON'));
-chk('next beat is highlighted, coming beats disabled', tl.includes('jnyBeat next') && tl.includes('jnyBeat coming'));
+chk('timeline renders chapter prose, mission rows, and the Epilogue beat', tl.includes('Copernicus') && tl.includes('First Leap') &&
+  tl.includes('The Energy Well') && tl.includes('The Open Questions'));
+chk('next beat is highlighted, not-yet beats are locked and disabled',
+  tl.includes('jnyBeat next') && tl.includes('jnyBeat lockd') && tl.includes('disabled'));
 chk('NEXT STOP button names the next beat', P.els.jnyNextBtn.textContent.includes('The Wanderer') && !P.els.jnyNextBtn.disabled);
 chk('progress note counts stops', /^0 \/ \d+ stops/.test(P.els.jnyNote.textContent), P.els.jnyNote.textContent);
 
@@ -215,15 +220,17 @@ chk('brand-new player gets no journey hint', !R.els.toasts || !R.els.toasts.chil
 R.els.startBtn.onclick();
 chk('START TRAINING opens the Journey', R.G.mode === 'journey');
 
-/* ---------------- everything done → journey complete state ---------------- */
-const ALLDONE = { unlocked: 15, stars: {}, done: {}, wellDone: true, holeDone: true, wanderDone: true };
+/* ---------------- everything done (incl. the Epilogue) → journey complete state ---------------- */
+const ALLDONE = { unlocked: 15, stars: {}, done: {}, wellDone: true, holeDone: true, wanderDone: true, epilogueSeen: true };
 for (let n = 1; n <= 14; n++) ALLDONE.stars['l' + n] = 3;
 for (const n of [-4, -3, -2, -1, 0, 16, 17]) ALLDONE.done['l' + n] = true;   // 16 The Comet, 17 The Invisible Planet
 const Z = boot(ALLDONE);
-chk('all stops flown: nextUp is null', Z.JOURNEY.nextUp() === null);
+chk('all stops flown (Epilogue seen): nextUp is null', Z.JOURNEY.nextUp() === null);
 Z.JOURNEY.open();
-chk('NEXT STOP disables and reads complete', Z.els.jnyNextBtn.disabled &&
-  Z.els.jnyNextBtn.textContent === 'ALL STOPS COMPLETE');
+chk('NEXT STOP disables and reads campaign-complete', Z.els.jnyNextBtn.disabled &&
+  Z.els.jnyNextBtn.textContent === '★ CAMPAIGN COMPLETE');
+chk('the complete-state note celebrates the finish', /complete\./.test(Z.els.jnyNote.textContent) &&
+  /reading list/.test(Z.els.jnyNote.textContent), Z.els.jnyNote.textContent);
 
 console.log(ok ? '\nJOURNEY: ALL PASS' : '\nJOURNEY: SOME FAILED');
 process.exitCode = ok ? 0 : 1;

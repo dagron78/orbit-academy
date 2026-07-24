@@ -6,7 +6,8 @@
 > **`dev/PLAN-STATUS.md`**, which every slice updates. Read both before starting a slice.
 
 **Owner:** Charlie. **Planned:** 23 Jul 2026 (Fable 5 session).
-**Status:** Slices 1-4 DELIVERED (23 Jul 2026).
+**Status:** ALL SIX SLICES DELIVERED — the campaign is complete (S1-5 merged to `main`;
+S6 the finale on branch `finale`, 24 Jul 2026).
 · S1 the spine — branch `journey-spine`, suite `test-journey.js`
 · S2 narrative/fact-check pass — branch `narrative-pass`, report `dev/FACTCHECK-narrative-pass.md`
 · S3 "The Wanderer" — branch `wanderer`, suite `test-wanderer.js`; shipped as a

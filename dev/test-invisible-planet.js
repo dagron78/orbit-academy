@@ -219,8 +219,7 @@ chk('it is sun-central, engine-less, with exactly one (hidden) rails body',
   IP.central.name === 'SUN' && IP.dv === 0 && IP.accel === 0 && IP.rails.length === 1 && IP.rails[0].key === 'neptune');
 chk('the Journey’s Invisible Planet placeholder is now a real level beat',
   JOURNEY.flat().filter(b => b.kind === 'level' && b.n === 17).length === 1 &&
-  JOURNEY.ACTS[2].beats[1].kind === 'level' && JOURNEY.ACTS[2].beats[1].n === 17 &&
-  JOURNEY.flat().filter(b => b.kind === 'coming').length === 1);
+  JOURNEY.ACTS[2].beats[1].kind === 'level' && JOURNEY.ACTS[2].beats[1].n === 17);
 
 // ---- start the level; instrument the real ctx to spy on what render() draws ----
 const drawn = { texts: [], arcs: [] };
