@@ -108,8 +108,11 @@ comments (these are also the anchors `extract-core.py` depends on — don't rena
 
 The campaign master plan is **`dev/PLAN-brief-history-of-falling.md`** — six acts, six
 implementation slices, model routing, and ground rules. Slices 1–4 are shipped (the
-spine, the narrative/fact-check pass, The Wanderer, and The Comet); read the plan before
-touching campaign material.
+spine, the narrative/fact-check pass, The Wanderer, and The Comet). Its living companion
+is **`dev/PLAN-STATUS.md`** — shipped state, the decisions each slice made that the plan
+could not anticipate, the campaign contracts that are now load-bearing (and the test that
+pins each), and the open debts. **Read both before touching campaign material**, and
+update the status doc as part of any slice.
 
 `JOURNEY` (its own banner section, between ACADEMY JOURNAL and UI) is a **pure
 presentation layer**: an `ACTS` array of six acts, each `{key, roman, title, era,

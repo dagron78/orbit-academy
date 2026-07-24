@@ -1,5 +1,10 @@
 # PLAN — "A Brief History of Falling" (the story campaign)
 
+> **This document is the fixed half: the vision, the act table, the ground rules.**
+> For live status — what is shipped, what each slice decided that this plan could not
+> anticipate, which contracts are now load-bearing, and what is owed — read
+> **`dev/PLAN-STATUS.md`**, which every slice updates. Read both before starting a slice.
+
 **Owner:** Charlie. **Planned:** 23 Jul 2026 (Fable 5 session).
 **Status:** Slices 1-4 DELIVERED (23 Jul 2026).
 · S1 the spine — branch `journey-spine`, suite `test-journey.js`

@@ -7,7 +7,11 @@ in this file and the docs it names. Read, in order:
    The Wanderer, Level config schema, Tuned constants, Gotchas).
 2. `~/Games/dev/PLAN-brief-history-of-falling.md` — campaign vision and ground rules.
    The act structure is FIXED.
-3. `~/Games/dev/FACTCHECK-narrative-pass.md` — the prose is fact-checked to final voice;
+3. **`~/Games/dev/PLAN-STATUS.md`** — the plan's living companion: what is shipped, the
+   decisions earlier slices made that the plan could not anticipate, the **contracts now
+   load-bearing** (§3) and the **open debts** (§4). Sections 2.1, 3.5, 5 and 6 are aimed
+   directly at you. **Update it as part of your delivery.**
+4. `~/Games/dev/FACTCHECK-narrative-pass.md` — the prose is fact-checked to final voice;
    hold any text you add to the same standard (attested claims only).
 
 This is **the hardest new mechanic in the campaign**. Budget accordingly, and read the
@@ -240,8 +244,11 @@ feedback, is that capability outruns intuitiveness — ship the teaching *with* 
 2. Update `~/Games/README.md`: the new level's section, the Journey placeholder count
    (1 remaining), the benchmark table row, the suite list, and any new shared hook with
    the reason it is safe.
-3. **Write `dev/KICKOFF-finale.md`** for Slice 6, self-contained, in this style.
-4. Report: what you built, test counts, and **anything in THIS spec that turned out wrong
+3. **Update `dev/PLAN-STATUS.md`**: append your row to §1, add any per-level field you
+   introduced to §2.3, amend §3 if you changed a contract (you will change 3.5), clear or
+   add debts in §4, and fill in §5's Slice 6 handover.
+4. **Write `dev/KICKOFF-finale.md`** for Slice 6, self-contained, in this style.
+5. Report: what you built, test counts, and **anything in THIS spec that turned out wrong
    — flag it, don't silently work around it.** In particular: the four leak points, the
    `ghost:true` residual precedent, and the Neptune/Uranus numbers above are all things
    this session believed but did not fully execute. If any of them is wrong, say so
