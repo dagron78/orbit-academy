@@ -189,24 +189,27 @@
     color:var(--amber);font-size:11.5px;line-height:1.5}
   #wLesson b,#hLesson b,#nLesson b{color:var(--cyan);font-weight:600}
   #wLesson b.hot,#hLesson b.hot,#nLesson b.hot{color:var(--amber)}
-  /* prediction card */
-  #wPredict,#hPredict,#nPredict{margin-top:11px;padding:10px 11px;border:1px solid rgba(255,180,87,.4);border-radius:8px;
+  /* prediction card — shared by both labs, The Wanderer, and (in the mission panel) story levels */
+  #wPredict,#hPredict,#nPredict,#cPredict{margin-top:11px;padding:10px 11px;border:1px solid rgba(255,180,87,.4);border-radius:8px;
     background:rgba(255,180,87,.06);display:none}
-  #wPredict.on,#hPredict.on,#nPredict.on{display:block}
-  #wPredict .pq,#hPredict .pq,#nPredict .pq{font-family:var(--sans);font-size:12px;line-height:1.5;color:var(--ink);margin:0 0 9px}
-  #wPredict .pq b,#hPredict .pq b,#nPredict .pq b{color:var(--amber)}
-  #wPredict .plabel,#hPredict .plabel,#nPredict .plabel{font-size:9px;letter-spacing:.18em;color:var(--amber);margin-bottom:6px}
-  #wChoices,#hChoices,#nChoices{display:flex;flex-direction:column;gap:6px}
-  #wChoices button,#hChoices button,#nChoices button{text-align:left;background:#101a2c;border:1px solid var(--line);color:var(--ink);
+  #wPredict.on,#hPredict.on,#nPredict.on,#cPredict.on{display:block}
+  #wPredict .pq,#hPredict .pq,#nPredict .pq,#cPredict .pq{font-family:var(--sans);font-size:12px;line-height:1.5;color:var(--ink);margin:0 0 9px}
+  #wPredict .pq b,#hPredict .pq b,#nPredict .pq b,#cPredict .pq b{color:var(--amber)}
+  #wPredict .plabel,#hPredict .plabel,#nPredict .plabel,#cPredict .plabel{font-size:9px;letter-spacing:.18em;color:var(--amber);margin-bottom:6px}
+  #wChoices,#hChoices,#nChoices,#cChoices{display:flex;flex-direction:column;gap:6px}
+  #wChoices button,#hChoices button,#nChoices button,#cChoices button{text-align:left;background:#101a2c;border:1px solid var(--line);color:var(--ink);
     border-radius:6px;padding:8px 11px;font-family:var(--sans);font-size:12px;line-height:1.35;transition:.12s}
-  #wChoices button:hover:not(:disabled),#hChoices button:hover:not(:disabled),#nChoices button:hover:not(:disabled){border-color:var(--amber)}
-  #wChoices button:disabled,#hChoices button:disabled,#nChoices button:disabled{cursor:default}
-  #wChoices button.right,#hChoices button.right,#nChoices button.right{border-color:var(--good);background:rgba(87,224,141,.13);color:var(--good)}
-  #wChoices button.wrong,#hChoices button.wrong,#nChoices button.wrong{border-color:var(--bad);background:rgba(255,111,97,.12);color:var(--bad);opacity:.75}
-  #wReveal,#hReveal,#nReveal{display:none;margin-top:9px;font-family:var(--sans);font-size:11.5px;line-height:1.5;color:var(--ink)}
-  #wReveal.on,#hReveal.on,#nReveal.on{display:block}
-  #wReveal .verdict,#hReveal .verdict,#nReveal .verdict{font-weight:700;letter-spacing:.02em}
-  #wReveal.good .verdict,#hReveal.good .verdict,#nReveal.good .verdict{color:var(--good)} #wReveal.bad .verdict,#hReveal.bad .verdict,#nReveal.bad .verdict{color:var(--amber)}
+  #wChoices button:hover:not(:disabled),#hChoices button:hover:not(:disabled),#nChoices button:hover:not(:disabled),#cChoices button:hover:not(:disabled){border-color:var(--amber)}
+  #wChoices button:disabled,#hChoices button:disabled,#nChoices button:disabled,#cChoices button:disabled{cursor:default}
+  #wChoices button.right,#hChoices button.right,#nChoices button.right,#cChoices button.right{border-color:var(--good);background:rgba(87,224,141,.13);color:var(--good)}
+  #wChoices button.wrong,#hChoices button.wrong,#nChoices button.wrong,#cChoices button.wrong{border-color:var(--bad);background:rgba(255,111,97,.12);color:var(--bad);opacity:.75}
+  #wReveal,#hReveal,#nReveal,#cReveal{display:none;margin-top:9px;font-family:var(--sans);font-size:11.5px;line-height:1.5;color:var(--ink)}
+  #wReveal.on,#hReveal.on,#nReveal.on,#cReveal.on{display:block}
+  #wReveal .verdict,#hReveal .verdict,#nReveal .verdict,#cReveal .verdict{font-weight:700;letter-spacing:.02em}
+  #wReveal.good .verdict,#hReveal.good .verdict,#nReveal.good .verdict,#cReveal.good .verdict{color:var(--good)} #wReveal.bad .verdict,#hReveal.bad .verdict,#nReveal.bad .verdict,#cReveal.bad .verdict{color:var(--amber)}
+  /* the HUD layers are pointer-events:none, so the wager's buttons have to opt back in */
+  #cChoices button{pointer-events:auto}
+  #missionPanel:has(#cPredict.on){max-width:330px}
   .wnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:13px}
   .wnav span{font-size:9.5px;letter-spacing:.13em;color:var(--dim)}
   .wnav button{background:#101a2c;border:1px solid var(--line);color:var(--ink);border-radius:6px;
@@ -366,6 +369,12 @@
   <div class="eyebrow" id="mpTag"></div>
   <h1 id="mpName"></h1>
   <ul id="objectives"></ul>
+  <div id="cPredict">
+    <div class="plabel">🔮 PREDICT FIRST</div>
+    <p class="pq" id="cPredictQ"></p>
+    <div id="cChoices"></div>
+    <div id="cReveal"><span class="verdict" id="cVerdict"></span> <span id="cRevealTxt"></span></div>
+  </div>
   <button id="briefBtn">ⓘ BRIEFING</button>
 </div>
 
@@ -692,7 +701,11 @@ const MU_E=398600.4418, MU_M=4902.800066, MU_S=1.32712440018e11, MU_MARS=42828.3
 const R_E=6371, R_M=1737.4, R_MARS=3389.5, R_SUN=696000;
 const R_MOON_ORB=384400, AU=1.496e8;
 const DEG=Math.PI/180;
-const WARP_LADDER=[1,5,25,100,500,2500,10000,50000,250000,1000000,5000000];
+/* Global ladder; each level reaches only the prefix its own `warpMax` admits
+   (warpLadderMax walks DOWN from the top). The 25,000,000x top rung exists for one
+   level — L16 The Comet, where a real 75.3-year orbit has to fit in 95 seconds. No
+   mission's warpMax exceeds 1,000,000, so nothing else can see it; test-comet.js pins that. */
+const WARP_LADDER=[1,5,25,100,500,2500,10000,50000,250000,1000000,5000000,25000000];
 const THRUST_WARP_MAX=50;
 
 const clamp=(v,a,b)=>v<a?a:(v>b?b:v);
@@ -807,6 +820,10 @@ const EXPLAIN = {
                tip:'Straight-line distance to Mars. Trim your aim so this closes inside Mars’s sphere of influence at arrival.' },
   marslead:  { term:'Mars lead angle',   anchor:'lead-angle', row:'MARS LEAD',
                tip:'How far ahead of you Mars sits along its orbit. The transfer is timed to arrive where Mars will be.' },
+  cometper:  { term:'Your period (years)', anchor:'comets', row:'YOUR PERIOD',
+               tip:'One full lap of this comet, in years — because a 75-year orbit is unreadable in days. It follows from the semi-major axis alone, which is why Halley could compute a return date he would never live to check.' },
+  sundist:   { term:'Sun distance',      anchor:'comets', row:'SUN DISTANCE',
+               tip:'Your distance from the Sun in astronomical units. 1 AU is Earth’s distance; this orbit runs from 0.59 AU out to 35 and spends almost all its time near the far end.' },
 };
 // label -> key, built from the registry so the HUD row builder stays in sync automatically.
 const EXPLAIN_ROW = {};
@@ -887,6 +904,13 @@ const EARTH_CENTRAL={name:'EARTH',mu:MU_E,R:R_E,atmo:100,draw:'earth'};
 const SUN_CENTRAL={name:'SUN',mu:MU_S,R:R_SUN,draw:'sun'};
 
 function circ(rOrbit){ return Math.sqrt(MU_E/rOrbit); }
+
+/* 1P/Halley (L16). Only two numbers are typed in — the real perihelion and aphelion
+   distances. The semi-major axis follows as a=(rp+ra)/2 = 17.833 AU, and from it the
+   period (75.31 yr), the eccentricity (0.9671) and both apsidal speeds (54.57 / 0.91
+   km/s) fall out of vis-viva. Nothing about this orbit is hand-tuned. */
+const HAL_RP=0.586*AU, HAL_RA=35.08*AU, HAL_A=(HAL_RP+HAL_RA)/2;
+const HAL_YR=365.25*86400;          // Julian year — fmtDur only counts days, so years live here
 
 /* Earth–Moon collinear Lagrange radii, solved once by bisection in this sim's own
    frame (Earth-fixed, moon rail, indirect term included) — so the marked points are
@@ -1341,6 +1365,68 @@ const LEVELS=[
     hist:'Every technique in this academy — Hohmann transfers, phasing, Oberth burns, free returns, gravity assists — was flown for real by people who had one attempt and no restart button.',
     tip:'Try flying an Apollo-style free return: TLI at ~131° lead but slightly shallow, and let the Moon hand you home.'},
   fact:'Flight over. The sky is not the limit.'},
+
+/* ---- Act III opener: Halley's wager. A free:true story beat appended AFTER the
+   sandbox — mission numbers 1-14 are load-bearing and never move; the Journey
+   sequences the campaign, not n-arithmetic. Everything below is derived from three
+   real, mutually consistent Halley elements (rp, ra, and the a they imply) via
+   vis-viva; no state vector is hand-tuned. Flown CLOCKWISE because 1P/Halley really
+   is retrograde (inclination 162.3°) — in a 2-D sim that costs one minus sign. */
+{ n:16, free:true, name:'The Comet', patch:'☄️', tag:'1P/HALLEY · PREDICTED 1705 · RETURNED 1758',
+  badge:'STORY',
+  central:SUN_CENTRAL, rails:[], maxR:8e9, sunMin:0.25*AU,
+  dv:0, stars:[1e9,1e9], accel:0, warpMax:25000000, zoom0:1.0e-6, zoomMin:6e-8, focus0:'sunc',
+  predHorizon:1.5e8, predEvery:400, predC:0.03,
+  kepler:true,
+  // the planets' real orbits, as reference circles only — no third bodies, so the
+  // ellipse stays an exact two-body problem and the equal-areas lesson stays exact
+  rings:[{r:AU,w:2e5,label:'EARTH · 1 AU'},
+         {r:5.204*AU,w:2e5,label:'JUPITER · 5.2 AU'},
+         {r:30.07*AU,w:2e5,label:'NEPTUNE · 30.1 AU'}],
+  setup(){ // start AT perihelion, moving clockwise: the fastest the comet ever moves
+    return {x:HAL_RP,y:0,vx:0,vy:-Math.sqrt(MU_S*(2/HAL_RP-1/HAL_A)),att:null}; },
+  objectives:[
+   {label:'Ride out to aphelion, 35 AU — watch the slices: equal areas, wildly different shapes',
+    sticky:true,
+    test:(S,L)=>{const o=elements(L.mu,S.x,S.y,S.vx,S.vy);
+      return o.ra!==null&&hyp(S.x,S.y)>=o.ra*0.995;}},
+   {label:'Fall back to perihelion — one full orbit, exactly as long as PERIOD said',
+    sticky:true, needsPrev:true,
+    test:(S,L)=>{const o=elements(L.mu,S.x,S.y,S.vx,S.vy);
+      return hyp(S.x,S.y)<=o.rp*1.02;}}],
+  /* Halley's wager. The commitment has to be made from a NUMBER, because the picture
+     cannot supply it: predict() is capped at 1,600 steps of at most 90,000 s, a ceiling
+     of about 4.6 years — 6% of this orbit. The cyan line dwindles into the dark and
+     stops. That is exactly the position Halley was in, and it is the point. */
+  predict:{
+    q:'The cyan line reaches only ~4.6 years ahead — it cannot show you the return. But <b>YOUR PERIOD</b> is on the telemetry, and that is all Halley had. He watched this comet round the Sun in <b>1682</b>. <b>When does it come back?</b>',
+    choices:[
+     {t:'About 1705 — soon enough that Halley sees it himself'},
+     {t:'About 1758 — sixteen years after his death',ok:true},
+     {t:'About 1834 — a century and a half on'},
+     {t:'Never — nothing this stretched comes back'}],
+    good:'That is Halley’s own number. 1682 + 75.3 years lands in late 1757, and he published “about 1758” — in 1705, aged 46, knowing perfectly well he would not live to check. He died in 1742. The comet was picked up again on 25 December 1758 and rounded the Sun in March 1759. Now warp, and watch your own ellipse keep the same appointment.',
+    bad:'1682 + 75.3 years lands in late 1757. Halley published “about 1758” in 1705, aged 46, knowing he would not live to check — he died in 1742, sixteen years short. The comet was re-sighted on 25 December 1758 and rounded the Sun in March 1759. Warp, and hold your orbit to the same schedule.'},
+  // fmtDur tops out in days (a 75-year period reads '27502d 07h'), and it is shared by
+  // every readout in the game — so the years live in the level's own rows instead.
+  hud:(S,L)=>{const o=elements(L.mu,S.x,S.y,S.vx,S.vy);
+    return [['YOUR PERIOD',o.T?(o.T/HAL_YR).toFixed(1)+' YEARS':'—'],
+            ['SUN DISTANCE',(hyp(S.x,S.y)/AU).toFixed(3)+' AU'],
+            ['ELAPSED',(S.t/HAL_YR).toFixed(1)+' YEARS']];},
+  tick(S,L){ const r=hyp(S.x,S.y);
+    // one nudge apiece: the top warp rung, and the fact that the line stops before the return
+    if(!S.flags.warnWarp&&r>2.2*AU&&warpVal()<5000000){ S.flags.warnWarp=true;
+      UI.toast('Aphelion is 35 AU away. Press . to keep climbing — this comet alone goes to 25,000,000×.','warn'); }
+    if(!S.flags.warnPred&&r>6*AU){ S.flags.warnPred=true;
+      UI.toast('The cyan line has run out — it only reaches 4.6 years ahead. Read PERIOD instead; that is all Halley had.','warn'); } },
+  fail(S,L){ if(hyp(S.x,S.y)<L.sunMin) return 'Sun-grazing was not the plan. Restart — a comet on this ellipse never comes closer than 0.586 AU.';
+    return null; },
+  brief:{
+    phys:'No engine. One ellipse, and it is a real one: perihelion 0.586 AU, aphelion 35.08 AU, eccentricity 0.967 — so stretched that you spend a handful of years inside the planets and most of a human lifetime out in the dark. You start at perihelion doing 54.6 km/s. At the far end you will be crawling at 0.91. The equal-areas sketch is on, and it is the whole lesson: every shaded slice covers the same area in the same time, which is why the thin ones out at aphelion are so long. Note what your path does NOT do: the cyan prediction line reaches only about 4.6 years ahead, then simply stops in the dark. You cannot see the return. You have to compute it.',
+    hist:'Edmond Halley applied Newton’s brand-new methods to the comet of 1682, recognised it as the same object recorded in 1531 and 1607, and published in 1705 that it would come back around 1758. He was 46, and he knew he would not live to see it. He was right: it was picked up again on Christmas night 1758 and rounded the Sun in March 1759. Halley had died in 1742, sixteen years early. Nobody argued seriously with the Principia afterwards.',
+    tip:'Read YOUR PERIOD off the telemetry, commit your answer on the wager card, then warp. Press . repeatedly — this level unlocks a 25,000,000× rung no mission has. Scroll to zoom out; your orbit is 35 AU across and crosses Neptune’s.'},
+  fact:'You flew one full revolution of 1P/Halley — 75.3 years, and the ellipse closed on itself to better than a thousandth of a percent. Halley never got to do that. He computed the date, printed it, and died sixteen years short. The comet came anyway, on time, and it has been back in 1835, 1910 and 1986. Next perihelion: 28 July 2061.',
+  resultStat:(S)=>['ONE ORBIT',(S.t/HAL_YR).toFixed(1)+' YEARS']},
 ];
 
 /* ============================== GAME STATE ============================== */
@@ -1385,6 +1471,13 @@ function startLevel(L){
   G.cam.zoom=L.zoom0; G.cam.focus=L.focus0||'ship'; G.cam.panX=0; G.cam.panY=0;
   G.demo=false;
   KEP.reset(); NODE.clear(); G.predPulse=0;
+  /* Levels whose lesson IS the sketch turn it on for the duration. KEP.on is global and
+     persisted as SAVE.data.kepler, so the player's own preference is stashed in G.kepPrev
+     and handed back in endLevel — a story beat must not silently rewrite a saved setting.
+     Nothing here touches SAVE; only KEP.toggle() (the player's own hand) ever writes it. */
+  if(L.kepler){ if(G.kepPrev===undefined) G.kepPrev=KEP.on; KEP.on=true; JRNL.unlock('kepler'); }
+  else KEP.restorePref();
+  $('kepBtn').classList.toggle('on',KEP.on);
   UI.buildMission(); UI.showHud(true);
   G.mode='run';
   // first-use nudges, one each, at the mission where the tool starts paying off
@@ -1394,6 +1487,10 @@ function startLevel(L){
     if(L.n>=4&&!L.noPred&&HINTS.show('node','click your cyan path to place a maneuver node — plan the burn, then fly it'))
       G.predPulse=performance.now()+7000;
   }
+  // The Comet's whole experience is waiting, so the two things that make the wait
+  // bearable get named on arrival rather than discovered by accident.
+  if(L.kepler&&L.warpMax>=25000000)
+    HINTS.show('comet','this level alone reaches 25,000,000× — hold . until the warp readout stops climbing, and scroll to zoom out');
 }
 
 /* demo sim for title screen */
@@ -1519,6 +1616,8 @@ function endLevel(win,msg,boom){
     G.over.stars=stars;
   }
   if(win&&L.free){ (SAVE.data.done=SAVE.data.done||{})['l'+L.n]=true; SAVE.store(); }
+  KEP.restorePref();                        // give a forced-on sketch back to the player's setting
+  $('kepBtn').classList.toggle('on',KEP.on);
   setTimeout(()=>UI.showResult(),boom?1300:700);
   G.mode='over';
 }
@@ -2335,7 +2434,11 @@ function drawScaleBar(){
 const KEP={
   on:false, N:12, segs:[], cur:[], tPt:0, tSeg:0, T:0, lastDv:-1,
   reset(){ this.segs.length=0; this.cur.length=0; this.tPt=0; this.tSeg=0; this.T=0; },
+  /* Hand the sketch back to whatever the player had it set to before a `kepler:true`
+     level forced it on (see startLevel/endLevel). No-op if nothing was stashed. */
+  restorePref(){ if(G.kepPrev===undefined) return; this.on=G.kepPrev; G.kepPrev=undefined; this.reset(); },
   toggle(){ this.on=!this.on; SAVE.data.kepler=this.on; SAVE.store(); this.reset();
+    G.kepPrev=undefined;                    // the player just took ownership; nothing to restore
     $('kepBtn').classList.toggle('on',this.on);
     if(this.on) JRNL.unlock('kepler');
     UI.toast(this.on?'Kepler sketch on — coast and watch the slices stay equal':'Kepler sketch off'); },
@@ -2407,6 +2510,9 @@ const JRNL={
    {k:'kepler',n:'Johannes Kepler',y:'1571–1630',init:'JK',hint:'Switch on the ◔ Kepler sketch in flight',
     note:'Spent a decade wringing three laws from Tycho’s naked-eye data. Your equal-areas sketch draws his second law live.',
     q:'“The ways by which men arrive at knowledge of the celestial things are hardly less wonderful than the nature of these things themselves.”'},
+   {k:'halley',n:'Edmond Halley',y:'1656–1742',init:'EH',hint:'Fly a full orbit in ☄️ The Comet',
+    note:'Took Newton’s new mathematics and did the one thing that settles an argument: he made a dated, falsifiable prediction and published it. The comet of 1682 was the same visitor seen in 1531 and 1607, and it would return around 1758. He was 46 when he said so, and he knew the arithmetic gave him no chance of being there. He paid for the Principia out of his own pocket, too.',
+    q:'“…impartial posterity must needs allow this to be the discovery of an Englishman.” — on the predicted 1758 return, <i>A Synopsis of the Astronomy of Comets</i> (1757 English translation of his 1705 Latin)'},
    {k:'tsiolkovsky',n:'Konstantin Tsiolkovsky',y:'1857–1935',init:'KT',hint:'Reach orbit — win Mission 02',
     note:'A self-taught schoolteacher who worked out spaceflight’s master equation in 1903, before the aeroplane could cross a county.',
     q:'“Earth is the cradle of humanity, but one cannot live in a cradle forever.”'},
@@ -2441,7 +2547,7 @@ const JRNL={
     note:'A self-taught Ukrainian engineer who worked out lunar-orbit rendezvous in 1919 — the plan-the-burn-then-fly-it method behind every node you place. Fifty years later, Apollo flew his route to the Moon.',
     q:'“To whoever will read this in order to build.” — dedication of his 1919 spaceflight manuscript'},
   ],
-  MISSION_CARDS:{'-3':'galileo','-2':'newton',2:'tsiolkovsky',5:'hohmann',7:'johnson',8:'euler',13:'lagrange'},
+  MISSION_CARDS:{'-3':'galileo','-2':'newton',2:'tsiolkovsky',5:'hohmann',7:'johnson',8:'euler',13:'lagrange',16:'halley'},
   from:'title',
   got(){ return SAVE.data.journal=SAVE.data.journal||{}; },
   unlock(k){ const j=this.got();
@@ -2490,7 +2596,7 @@ const JOURNEY={
    {key:'clockwork',roman:'III',title:'THE CLOCKWORK',era:'1687 – 1846',
     chapter:'If gravity is a law, the sky becomes a machine — and prediction becomes power. Edmond Halley applied Newton’s methods to the comet of 1682, recognized it as the same visitor recorded in 1531 and 1607, and declared it would return around 1758. It did, sixteen years after his death, and nobody seriously argued with the <i>Principia</i> again. Euler and Lagrange pushed the mathematics further and found something stranger: empty points in space where the pulls balance — parking spots implied by pure theory, waiting two centuries for spacecraft to occupy them. Then the machine itself seemed to slip. Uranus kept drifting off its computed path. Urbain Le Verrier treated the error as a signal, calculated where an unseen planet had to be, and mailed the position to Berlin. Neptune was found the first night, within a degree of his pen.',
     beats:[
-     {kind:'coming',patch:'☄️',label:'The Comet',sub:'HALLEY · PREDICTED 1705, RETURNED 1758 · COMING SOON'},
+     {kind:'level',n:16},
      {kind:'coming',patch:'🖋️',label:'The Invisible Planet',sub:'LE VERRIER · NEPTUNE · 1846 · COMING SOON'},
     ]},
    {key:'engineers',roman:'IV',title:'THE ENGINEERS',era:'1903 – 1972',
@@ -2597,7 +2703,29 @@ const UI={
     const ul=$('objectives'); ul.innerHTML='';
     if(L.objectives.length===0){ const li=document.createElement('li'); li.textContent='Free flight — no objectives'; ul.appendChild(li); }
     L.objectives.forEach(o=>{ const li=document.createElement('li'); li.textContent=o.label; ul.appendChild(li); });
+    this.buildPredict(L);
     this.syncWarp(); this.refreshObjectives();
+  },
+  /* Predict-first card for story levels, in the mission panel — the same device the
+     labs and The Wanderer use (shared CSS via comma-extended selectors). The learner
+     commits an answer BEFORE the sim can show it; on L16 that commitment is a return
+     date the prediction line is mathematically incapable of drawing. */
+  buildPredict(L){
+    const box=$('cPredict');
+    if(!L.predict){ box.classList.remove('on'); return; }
+    box.classList.add('on');
+    $('cPredictQ').innerHTML=L.predict.q;
+    const rv=$('cReveal'); rv.className=''; rv.classList.remove('on');
+    const wrap=$('cChoices'); wrap.innerHTML='';
+    L.predict.choices.forEach(c=>{
+      const b=document.createElement('button'); b.innerHTML=c.t;
+      b.onclick=()=>{ AUD.click();
+        for(const k of wrap.children){ k.disabled=true; }
+        b.classList.add(c.ok?'right':'wrong');
+        rv.classList.add('on',c.ok?'good':'bad');
+        $('cVerdict').textContent=c.ok?'CALLED IT.':'BETTER:';
+        $('cRevealTxt').innerHTML=c.ok?L.predict.good:L.predict.bad; };
+      wrap.appendChild(b); });
   },
   refreshObjectives(){
     const lis=$('objectives').children;
@@ -2696,10 +2824,14 @@ const UI={
       $('rsTitle').style.color='var(--good)';
       $('resultStars').textContent='★'.repeat(ov.stars||0)+'☆'.repeat(3-(ov.stars||0));
       $('resultStars').style.display=L.free?'none':'block';
+      // optional per-level extra stat: fmtDur only counts days, so a 75-year flight
+      // needs its own row rather than an edit to a formatter every readout shares
+      const extra=L.resultStat?L.resultStat(S,L):null;
       $('resultStats').innerHTML=
         '<div>Δv USED<b>'+Math.round(S.dvUsed*1000).toLocaleString('en-US')+' m/s</b></div>'+
         '<div>★★★ TARGET<b>'+(L.free?'—':L.stars[0].toLocaleString('en-US')+' m/s')+'</b></div>'+
-        '<div>MISSION TIME<b>'+fmtDur(S.t)+'</b></div>';
+        '<div>MISSION TIME<b>'+fmtDur(S.t)+'</b></div>'+
+        (extra?'<div>'+extra[0]+'<b>'+extra[1]+'</b></div>':'');
       $('resultFact').textContent=L.fact||'';
       const nx=LEVELS.find(l=>l.n===L.n+1);
       $('rsNextBtn').style.display=(nx&&(L.n<12||!nx.free))?'inline-block':'none';
@@ -2854,9 +2986,12 @@ window.addEventListener('keyup',e=>{
   if(k==='shift') INPUT.fine=false;
 });
 // zoom & pan
+// The zoom floor is per-level (`zoomMin`, default 1.5e-6 = the value every mission has
+// always had). L16's orbit is 35 AU across, which simply does not fit above that floor.
+function zoomLo(){ return (G.L&&G.L.zoomMin)||1.5e-6; }
 cv.addEventListener('wheel',e=>{ e.preventDefault();
   const f=Math.exp(-e.deltaY*0.0016);
-  G.cam.zoom=clamp(G.cam.zoom*f,1.5e-6,1.2);
+  G.cam.zoom=clamp(G.cam.zoom*f,zoomLo(),1.2);
 },{passive:false});
 let dragging=null, nodeDrag=null;
 cv.addEventListener('pointerdown',e=>{
@@ -2891,7 +3026,7 @@ cv.addEventListener('touchstart',e=>{ if(e.touches.length===2){
   pinch=hyp(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY); }},{passive:true});
 cv.addEventListener('touchmove',e=>{ if(pinch&&e.touches.length===2){
   const d=hyp(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
-  G.cam.zoom=clamp(G.cam.zoom*d/pinch,1.5e-6,1.2); pinch=d; }},{passive:true});
+  G.cam.zoom=clamp(G.cam.zoom*d/pinch,zoomLo(),1.2); pinch=d; }},{passive:true});
 cv.addEventListener('touchend',()=>pinch=null);
 
 /* ============================== ENERGY WELL LAB ==============================

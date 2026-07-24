@@ -64,7 +64,7 @@ const chk = (name, cond, detail) => {
 };
 
 // ---- data integrity ----
-chk('16 minds, all fields present', JRNL.DATA.length === 16 &&
+chk('17 minds, all fields present', JRNL.DATA.length === 17 &&
   JRNL.DATA.every(d => d.k && d.n && d.y && d.init && d.hint && d.note && d.q));
 chk('card keys are unique', new Set(JRNL.DATA.map(d => d.k)).size === JRNL.DATA.length);
 chk('every mission-card mapping points at a real card and level',
@@ -104,6 +104,8 @@ chk('the standpoint lesson unlocks Copernicus', JRNL.got().copernicus === true);
 WAND.setLesson(WAND.LESSONS.length - 1);
 chk('finishing The Wanderer unlocks Tycho', JRNL.got().tycho === true);
 WAND.close();
+startLevel(LEVELS.find(l => l.n === 16)); endLevel(true);
+chk('flying a full orbit in The Comet unlocks Edmond Halley', JRNL.got().halley === true);
 // double-unlock is a no-op (no duplicate toasts)
 const before = els.toasts.children.length;
 JRNL.unlock('newton');
@@ -114,7 +116,7 @@ JRNL.open('title');
 chk('journal screen opens', G.mode === 'journal');
 chk('grid renders unlocked and locked cards', els.jGrid._html.includes('Isaac Newton') &&
   els.jGrid._html.includes('locked') && els.jGrid._html.includes('not yet met'));
-chk('count reads 9 / 16', els.jCount.textContent.startsWith('9 / 16'), els.jCount.textContent);
+chk('count reads 10 / 17', els.jCount.textContent.startsWith('10 / 17'), els.jCount.textContent);
 JRNL.close();
 chk('back returns to title', G.mode === 'title');
 

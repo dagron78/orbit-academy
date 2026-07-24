@@ -179,6 +179,44 @@ SECTIONS = [
    "all three fall out of one inverse-square pull — the same plain "
    "<a href=\"#falling\">falling</a> this guide began with, done with mathematics.",
  ]},
+{"id":"comets", "title":"Comets: eccentricity in the extreme",
+ "body":[
+   "Everything in this guide about <a href=\"#eccentricity\">eccentricity</a> is still true at "
+   "e = 0.967 — it just stops being a mild adjective and becomes the entire experience. "
+   "1P/Halley, the orbit you fly in <em>The Comet</em>, comes within <b>0.586 AU</b> of the "
+   "Sun and runs out to <b>35.08 AU</b>, past Neptune. That is a 60-fold range in distance on "
+   "one orbit, and a 60-fold range in speed to match: 54.6 km/s screaming through perihelion, "
+   "0.91 km/s crawling at the far end.",
+   "The two facts that make a comet a comet both come straight from "
+   "<a href=\"#kepler\">Kepler's laws</a>. From the second law — equal areas in equal times — "
+   "the aphelion crawl is not a quirk but an obligation: out at 35 AU the line from the Sun to "
+   "the comet is 60 times longer, so it only has to swing through a sixtieth as much angle to "
+   "sweep the same area. Switch the ◔ sketch on and watch it happen: the slices out in the "
+   "dark are absurdly long and thin, and they are exactly as large as the fat little wedge you "
+   "cut in a few weeks near the Sun. A comet spends nearly all of its life invisible, and it "
+   "is the same law that says so.",
+   "From the third law comes the payoff. The period depends on the <b>semi-major axis alone</b> "
+   "— on a, and on nothing else. Not on the eccentricity, not on which way round you go, not "
+   "on where in the orbit you happen to be. Halley's a = 17.83 AU gives "
+   "T = a<sup>3/2</sup> = 75.3 years, and that is the whole calculation. It is why a return "
+   "date is computable from a single well-observed pass.",
+   "That is precisely what Edmond Halley did. He recognised the comet of 1682 as the object "
+   "recorded in 1531 and 1607, worked the orbit with Newton's brand-new methods, and published "
+   "in 1705 that it would come back around 1758. He was 46 and had no illusions about the "
+   "arithmetic: he died in 1742. The comet was picked up again on Christmas night 1758 and "
+   "rounded the Sun in March 1759, and the argument about whether the sky is a machine was "
+   "effectively over. Halley's comet has since returned in 1835, 1910 and 1986; the next "
+   "perihelion is 28 July 2061.",
+   "One more true detail you can see in the level: Halley's comet goes round <b>backwards</b>. "
+   "Its orbit is inclined 162.3° to the ecliptic, which is another way of saying it runs "
+   "retrograde — against the direction every planet travels. In a two-dimensional simulation "
+   "that costs exactly one minus sign, and the equal-areas sketch does not care in the "
+   "slightest, because area swept is area swept whichever way you circle.",
+   "The one thing the game cannot show you is the return itself. The cyan "
+   "prediction line integrates about 4.6 years ahead — roughly 6% of the orbit — and then "
+   "simply stops in the dark. You cannot see the comet come back; you have to compute it from "
+   "the period. Which is the whole point, and the exact position Halley was in.",
+ ]},
 {"id":"energy", "title":"Orbital energy",
  "body":[
    "An orbit's <b>specific orbital energy</b> (shown as <span class=\"tt\">ENERGY ε</span>) "

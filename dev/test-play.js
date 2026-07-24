@@ -37,7 +37,8 @@ const el = S => elements(MU_E, S.x, S.y, S.vx, S.vy);
 const res = [];
 function report(name, ok, dv, budget, s3) {
   res.push(ok);
-  console.log(`${ok ? 'PASS' : 'FAIL'}  L${name}  dv=${Math.round(dv * 1000)} m/s  budget=${budget}  3star<=${s3}`);
+  console.log(`${ok ? 'PASS' : 'FAIL'}  L${name}  dv=${Math.round(dv * 1000)} m/s  ` +
+    (budget ? `budget=${budget}  3star<=${s3}` : 'no engine — gravity does the flying'));
 }
 
 // ---- L1 ----
@@ -302,6 +303,36 @@ function report(name, ok, dv, budget, s3) {
   console.log(`   L14 detail: blind 140°-rule entry misses zone centre by ${off.toFixed(2)}° (zone ±9°)`);
   report('14 Human Computer', lv.noPred === true && off <= 9 && final.S.dvUsed * 1000 <= lv.dv,
     final.S.dvUsed, lv.dv, lv.stars[0]);
+})();
+
+// ---- L16 The Comet: one full engine-less revolution of 1P/Halley ----
+// Story levels get pilots too. This one never touches the engine — it just runs the
+// game's own integrator over the level's own setup() and asserts the objectives fire.
+(function () { const lv = L(16), S = mkSim(lv);
+  const done = lv.objectives.map(() => false);
+  const T0 = 2 * Math.PI * Math.sqrt(Math.pow(C.HAL_A, 3) / C.MU_S);   // Kepler, independently
+  let tWin = null, minR = 1e18, maxR = 0, nSteps = 0;
+  while (S.t < T0 * 1.2 && isFinite(S.x)) {
+    stepOnce(lv, S, null, 0);                       // engine-less: thrustAngle null, accel 0
+    nSteps++;
+    const r = hyp(S.x, S.y);
+    minR = Math.min(minR, r); maxR = Math.max(maxR, r);
+    lv.objectives.forEach((o, i) => {
+      if (o.needsPrev && !done[i - 1]) return;
+      if (o.test(S, lv)) done[i] = true;            // both are sticky
+    });
+    if (done.every(Boolean)) { tWin = S.t; break; }
+  }
+  const o = elements(C.MU_S, S.x, S.y, S.vx, S.vy);
+  const perErr = Math.abs(tWin - T0) / T0;
+  const aErr = Math.abs(o.a - C.HAL_A) / C.HAL_A;
+  console.log(`   L16 detail: full orbit in ${(tWin / C.HAL_YR).toFixed(2)} yr vs Kepler ${(T0 / C.HAL_YR).toFixed(2)} yr ` +
+    `(${(perErr * 100).toFixed(3)}%), r ${(minR / C.AU).toFixed(3)}–${(maxR / C.AU).toFixed(2)} AU, ` +
+    `e ${o.e.toFixed(4)}, ${nSteps.toLocaleString('en-US')} substeps, Δv 0`);
+  const ok = tWin !== null && perErr < 0.01 && aErr < 0.001 &&
+    Math.abs(o.e - (1 - C.HAL_RP / C.HAL_A)) < 1e-4 &&
+    maxR > 34.5 * C.AU && minR < 0.60 * C.AU && S.dvUsed === 0;
+  report('16 The Comet', ok, S.dvUsed, lv.dv, 0);
 })();
 
 console.log(res.every(Boolean) ? '\nALL PASS' : '\nSOME FAILED');

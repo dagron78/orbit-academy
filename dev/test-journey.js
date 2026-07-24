@@ -86,8 +86,9 @@ const lvSeq = k => beatsOf(k).filter(b => b.kind === 'level').map(b => b.n).join
 chk('Act I: The Wanderer (shipped, slice 3) then Basics 1–2',
   beatsOf('wanderers')[0].kind === 'wander' && lvSeq('wanderers') === '-4,-3');
 chk('Act II: Basics 3–4 then Flight School', lvSeq('lawgivers') === '-2,-1,0');
-chk('Act III: Comet + Invisible Planet placeholders only',
-  beatsOf('clockwork').every(b => b.kind === 'coming') && beatsOf('clockwork').length === 2);
+chk('Act III: The Comet (shipped, slice 4) then the Invisible Planet placeholder',
+  beatsOf('clockwork').length === 2 && lvSeq('clockwork') === '16' &&
+  beatsOf('clockwork')[1].kind === 'coming' && /Invisible Planet/.test(beatsOf('clockwork')[1].label));
 chk('Act IV: Energy Well first, then M1–7, M14 after M7, then M8–10',
   beatsOf('engineers')[0].kind === 'well' && lvSeq('engineers') === '1,2,3,4,5,6,7,14,8,9,10');
 chk('Act V: the Event Horizon Lab', beatsOf('crack').length === 1 && beatsOf('crack')[0].kind === 'hole');
@@ -107,8 +108,8 @@ chk('the EHT reprise targets the EHT lesson', /event horizon telescope|eht|pictu
 chk('every playable level except the sandbox appears exactly once',
   LEVELS.filter(l => l.n !== 15).every(l => JOURNEY.flat().filter(b => b.kind === 'level' && b.n === l.n).length === 1));
 chk('coming beats are labelled placeholders', JOURNEY.flat().filter(b => b.kind === 'coming')
-  .every(b => b.label && b.sub) && JOURNEY.flat().filter(b => b.kind === 'coming').length === 3,
-  'Comet, Invisible Planet, Epilogue — slices 4-6');
+  .every(b => b.label && b.sub) && JOURNEY.flat().filter(b => b.kind === 'coming').length === 2,
+  'Invisible Planet, Epilogue — slices 5-6 (The Comet shipped in slice 4)');
 chk('the wander beat resolves to the shipped mode',
   JOURNEY.flat().filter(b => b.kind === 'wander').length === 1 && WAND.LESSONS.length > 0);
 
@@ -216,7 +217,7 @@ chk('START TRAINING opens the Journey', R.G.mode === 'journey');
 /* ---------------- everything done → journey complete state ---------------- */
 const ALLDONE = { unlocked: 15, stars: {}, done: {}, wellDone: true, holeDone: true, wanderDone: true };
 for (let n = 1; n <= 14; n++) ALLDONE.stars['l' + n] = 3;
-for (const n of [-4, -3, -2, -1, 0]) ALLDONE.done['l' + n] = true;
+for (const n of [-4, -3, -2, -1, 0, 16]) ALLDONE.done['l' + n] = true;   // 16 = The Comet
 const Z = boot(ALLDONE);
 chk('all stops flown: nextUp is null', Z.JOURNEY.nextUp() === null);
 Z.JOURNEY.open();
