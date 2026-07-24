@@ -8,7 +8,10 @@ Friendship 7 reentry flown blind on Katherine Johnson's arithmetic), plus a
 four-lesson **Gravity Basics** on-ramp (Newton's cannonball, made playable), a
 Flight School tutorial, a free-flight sandbox, two standalone teaching labs
 (**Energy Well** and **Event Horizon**), a live **Kepler equal-areas overlay**,
-and a collectible **Academy Journal** of the scientists behind it all. All gameplay runs on real Newtonian gravity — the Δv costs,
+a collectible **Academy Journal** of the scientists behind it all, and **The Wanderer** —
+retrograde Mars made playable, where one button moves your standpoint from Earth to the
+Sun and the epicycle dissolves. All of it is sequenced by a six-act story campaign,
+**The Journey**. All gameplay runs on real Newtonian gravity — the Δv costs,
 lead angles, and transfer times match textbook values.
 
 - **Play locally:** open `orbit-academy.html` (single self-contained file, no build step).
@@ -48,6 +51,7 @@ node test-kepler.js       # Kepler sketch: slice equality, burn-reset, save wiri
 node test-journal.js      # Academy Journal: card data, unlock hooks, screen      -> JOURNAL: ALL PASS
 node test-node.js         # Maneuver nodes: plan vs vis-viva, execute, warp-ease  -> NODE: ALL PASS
 node test-journey.js      # Journey campaign: act table, completion, launch, saves -> JOURNEY: ALL PASS
+node test-wanderer.js     # The Wanderer: real retrograde, standpoint flip, layout   -> WANDERER: ALL PASS
 python3 build-field-guide.py && node test-explain.js  # Explain Mode + Field Guide -> EXPLAIN: ALL PASS
 ```
 
@@ -64,7 +68,7 @@ extracted script is the quick syntax gate.
 
 ---
 
-## File map (`orbit-academy.html`, ~2,330 lines)
+## File map (`orbit-academy.html`, ~4,420 lines)
 
 One file: CSS → DOM skeleton → one `<script>`. The script is organized by banner
 comments (these are also the anchors `extract-core.py` depends on — don't rename
@@ -74,7 +78,7 @@ comments (these are also the anchors `extract-core.py` depends on — don't rena
 |---|---|
 | `CONSTANTS` | μ values (km³/s²), radii, warp ladder, formatters (`fmtKm/fmtV/fmtDur/fmtMET`) |
 | `AUDIO` | Lazy WebAudio: noise-loop thrust, blips, win/fail cues |
-| `SAVE` | `localStorage` key `orbit-academy-v1`: `{unlocked, stars{}, best{}, muted, explain, kepler, journal{}, hints{}, done{}, wellDone, holeDone}` |
+| `SAVE` | `localStorage` key `orbit-academy-v1`: `{unlocked, stars{}, best{}, muted, explain, kepler, journal{}, hints{}, done{}, wellDone, holeDone, wanderDone}` |
 | `PHYSICS` | `railPos/railVel`, `accelAt`, `adaptDt`, `rk4`, `elements`, `dominant`, `relTo` |
 | `LEVEL DATA` | `LEVELS` array — every mission is pure config (schema below) |
 | `GAME STATE` | canvas setup, `G` (game), `INPUT`, `startLevel`, `startDemo` (title-screen attract sim) |
@@ -90,34 +94,37 @@ comments (these are also the anchors `extract-core.py` depends on — don't rena
 | `JOURNEY` | `JOURNEY` — the six-act campaign timeline (acts/beats data + `#journeyScreen`; see below) |
 | `ENERGY WELL LAB` | `WELL` — standalone 3-D gravity-well teaching mode (see below) |
 | `EVENT HORIZON LAB` | `HOLE` — standalone black-hole teaching mode (see below) |
-| `MAIN LOOP` | rAF frame: rotation (real-time), `step`, particles, prediction refresh cadence, render; routes to `WELL.frame`/`HOLE.frame` by `G.mode` |
+| `THE WANDERER` | `WAND` — retrograde-Mars micro-mode, Act I's opener (see below) |
+| `MAIN LOOP` | rAF frame: rotation (real-time), `step`, particles, prediction refresh cadence, render; routes to `WELL.frame`/`HOLE.frame`/`WAND.frame` by `G.mode` |
 
 ### The Journey — "A Brief History of Falling" (the story campaign)
 
 The campaign master plan is **`dev/PLAN-brief-history-of-falling.md`** — six acts, six
-implementation slices, model routing, and ground rules. Slice 1 (the spine) is shipped;
-read the plan before touching campaign material.
+implementation slices, model routing, and ground rules. Slices 1–3 are shipped (the
+spine, the narrative/fact-check pass, and The Wanderer); read the plan before touching
+campaign material.
 
 `JOURNEY` (its own banner section, between ACADEMY JOURNAL and UI) is a **pure
 presentation layer**: an `ACTS` array of six acts, each `{key, roman, title, era,
 chapter}` plus ordered beats. Beat kinds: `{kind:'level',n}` · `{kind:'well'}` ·
-`{kind:'hole',lesson?}` · `{kind:'coming',label,sub,patch}` (placeholders for The
-Wanderer, The Comet, The Invisible Planet, and the Epilogue — slices 3–6). **Story
-order lives here, never in level `n` arithmetic** — missions keep their numbers, and
+`{kind:'hole',lesson?}` · `{kind:'wander'}` · `{kind:'coming',label,sub,patch}`
+(three placeholders remain: The Comet, The Invisible Planet, and the Epilogue —
+slices 4–6). **Story order lives here, never in level `n` arithmetic** — missions keep their numbers, and
 the Act IV sequence deliberately places M14 after M07.
 
 - **Flow:** START TRAINING opens `#journeyScreen` (vertical timeline: act headers,
   chapter prose cards, beat rows with ✓/▶/·/⋯ states). Done and next beats are
   clickable; NEXT STOP launches the first incomplete beat (briefing for levels,
-  `WELL.open()`/`HOLE.open()` for labs — `hole` beats can pin a lesson index).
+  `WELL.open()`/`HOLE.open()`/`WAND.open()` for labs and micro-modes — `hole` beats
+  can pin a lesson index).
   The briefing's BACK button returns to the Journey when it was opened from there
   (`G.fromJourney`). FREE FLIGHT · ALL MISSIONS routes to the untouched level grid.
   The screen renders on open only — no per-frame work.
 - **Completion is derived, not duplicated:** missions from `SAVE.data.stars`; free/
   tutorial levels from the new `SAVE.data.done` map (set in `endLevel(win)` for
-  `free` levels, keyed `'l'+n`); labs from `SAVE.data.wellDone`/`holeDone` (set when
-  `setLesson` reaches each lab's final lesson). Old saves migrate via the
-  `Object.assign` defaults — covered in the test.
+  `free` levels, keyed `'l'+n`); labs and micro-modes from `SAVE.data.wellDone`/
+  `holeDone`/`wanderDone` (set when `setLesson` reaches each one's final lesson).
+  Old saves migrate via the `Object.assign` defaults — covered in the test.
 - **Unlock-chain guard:** the Journey can launch a mission ahead of the grid's unlock
   chain, so `endLevel` now only advances `SAVE.data.unlocked` when `L.n<=unlocked`
   (grid-path wins always satisfy this; an early Journey win of M14 records stars but
@@ -125,12 +132,69 @@ the Act IV sequence deliberately places M14 after M07.
 - **Discoverability:** returning players (any prior progress) get a one-time
   `HINTS.show('journey',…)` nudge at load; new players simply land on it.
 - The Academy Journal now renders **chronologically by birth year** — it reads as the
-  campaign's cast.
-- Chapter prose is a working draft — Slice 2 (Opus narrative pass,
-  `dev/KICKOFF-narrative-pass.md`) polishes and fact-checks it.
+  campaign's cast. Copernicus (1473) and Tycho (1546) now open it.
+- Chapter prose is final voice, fact-checked in Slice 2 — see
+  `dev/FACTCHECK-narrative-pass.md`; hold any text you add to the same standard.
 - Covered by `dev/test-journey.js` (act table vs plan, every beat resolves, completion
   derivation, headless launches, old-save migration, unlock guard, journal order,
   new-vs-returning player hint behavior).
+
+### The Wanderer — Act I's opener (retrograde Mars)
+
+`WAND` — the campaign's thesis stated as gameplay: the loop isn't in the sky, it's in
+your feet. Launched from the Journey as `{kind:'wander'}`, the first beat of Act I, so
+new players land on it.
+
+**Shipped as a micro-mode, not a story level**, deliberately: the beat has no ship, no
+thrust and no Δv, so the `LEVELS` schema (objectives on ship state, prediction line, HUD
+telemetry, briefing/result modals) would have been fought rather than used. It does need
+a star strip, a second view of the same state, and a camera frame that swaps origin —
+which is exactly what the WELL/HOLE lab pattern gives. It owns `#wandScreen`, its own
+canvas, its own key listeners, and `G.mode==='wander'` routes the main loop to
+`WAND.frame()`.
+
+**One state, two views.** Earth and Mars ride the game's own sun-central rails
+(`railPos`, real radii and periods: 1.000/1.524 AU, 365.3/687.2 d, `theta0` both 0 so
+`t=0` *is* an opposition and lesson clocks read ± days from it). Everything on screen is
+read off that single `t`:
+
+- the **star strip** plots Mars's geocentric ecliptic longitude λ = atan2(My−Ey, Mx−Ex)
+  against time — fixed stars behind, the running track below, red wherever λ is
+  decreasing — so the reversal draws itself;
+- the **overhead map** renders the same two rails with the origin at
+  `(1−blend)·Sun + blend·Earth`.
+
+**CHANGE YOUR STANDPOINT** (the `#nFlip` button, V key) animates `blend` between 0 and 1
+over ~1.7 s. That is the Copernican argument as a coordinate transform: nothing about the
+motion changes, only where you stand, and the epicycle dissolves into two circles.
+Nothing is scripted or keyframed. Both views read the same `WAND.pts` sample record.
+
+Four lessons (`WAND.LESSONS`, each `{tag,name,body,hint,goal,t0,seed,stand,flip,predict?}`):
+the wandering stars → Ptolemy's epicycle → Copernicus's standpoint → what the standpoint
+predicts (the 780-day schedule; Tycho's parallax objection; Bessel 1838). `t0` is the
+start date in days from opposition and `seed` pre-fills the record with real past rail
+states, so each lesson opens on the moment it is about. Two predict-first cards share the
+labs' CSS (`#nPredict`, comma-extended selectors); the second is Copernicus's wager,
+committed before the flip shows the answer.
+
+Model limits, stated on canvas: circular and coplanar. Real Mars loops sideways because
+its orbit tilts 1.85° to the ecliptic; here the motion is pure back-and-forth along the
+ecliptic line.
+
+**Discoverability:** a per-lesson `goal` checklist that names what to watch and ticks
+(`☐`→`☑`) when it happens; a big `#nDir` readout that flips to red WESTWARD ·
+RETROGRADE during the reversal; the standpoint button disabled until its lesson, then
+pulsing with a toast. Field Guide section `retrograde` is linked from the side panel
+(no EXPLAIN registry entry — the section is untagged, like `falling`).
+
+Covered by `dev/test-wanderer.js` (→ `WANDERER: ALL PASS`). The suite **re-derives the
+retrograde window from the rails independently of `WAND`** and requires agreement, so a
+hand-drawn animation could not pass it: the apparent-longitude rate goes negative for
+72.2 days centred on opposition and nowhere else in the synodic period, the backwards arc
+is 15.9°, the synodic period is 779.7 d (25.6 months), elongation is exactly 180° at
+opposition. Plus: strip/map share one record, the flip is a reversible toggle that leaves
+time and geometry untouched, journal unlocks, completion persistence, old-save migration,
+and a layout audit (no label off-canvas across 48 renders, 390px–2560px wide).
 
 ### Gravity Basics — the tutorial on-ramp
 
@@ -238,10 +302,11 @@ Mode entry and a Field Guide section (`kepler`).
 
 ### Academy Journal
 
-`JRNL` — 13 collectible cards (Galileo → Hawking), each unlocked by *doing* the thing
+`JRNL` — 16 collectible cards (Copernicus → Hawking), each unlocked by *doing* the thing
 that mind discovered: mission wins via `JRNL.MISSION_CARDS` in `endLevel`, first
-Kepler-sketch toggle, and lesson milestones in both labs (`WELL.setLesson` index 6 →
-Oberth, last → Noether; `HOLE.setLesson` 1/4/6 → Schwarzschild/Einstein/Hawking).
+Kepler-sketch toggle, and lesson milestones in the labs and The Wanderer
+(`WELL.setLesson` index 6 → Oberth, last → Noether; `HOLE.setLesson` 1/4/6 →
+Schwarzschild/Einstein/Hawking; `WAND.setLesson` 2 → Copernicus, last → Tycho).
 Persists in `SAVE.data.journal`; 📖 buttons on title and level select. Locked cards
 show only the deed that earns them. Quotes are attested; keep them that way.
 
