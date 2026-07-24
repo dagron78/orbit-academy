@@ -52,6 +52,17 @@
     background:var(--panel2);border:1px solid rgba(255,180,87,.55);border-radius:8px;padding:10px 16px;
     font-size:12.5px;color:var(--amber);letter-spacing:.04em;text-align:center;line-height:1.5;display:none;z-index:6}
   #tutPrompt b{color:var(--ink);display:block;font-size:10px;letter-spacing:.16em;margin-bottom:3px}
+  #surveyPod{bottom:96px;left:50%;transform:translateX(-50%);max-width:560px;width:calc(100% - 40px);
+    background:var(--panel2);border:1px solid rgba(95,208,255,.5);border-radius:8px;padding:11px 16px;
+    text-align:center;z-index:6}
+  #survObs{font-size:12.5px;color:var(--cyan);letter-spacing:.03em;line-height:1.5;margin-bottom:9px}
+  #survObs b{color:var(--ink)}
+  #exposeBtn{pointer-events:auto;background:#101a2c;border:1px solid var(--cyan);color:var(--cyan);
+    border-radius:6px;padding:9px 18px;font-size:13px;letter-spacing:.08em}
+  #surveyPod.abeam{border-color:var(--good);box-shadow:0 0 0 1px var(--good),0 0 24px rgba(87,224,141,.32)}
+  #surveyPod.abeam #survObs{color:var(--good)}
+  #surveyPod.abeam #exposeBtn{border-color:var(--good);color:var(--good);animation:survpulse 1s infinite}
+  @keyframes survpulse{0%,100%{opacity:1}50%{opacity:.5}}
 
   /* ---------- bottom bar ---------- */
   #bottomBar{bottom:0;left:0;right:0;display:flex;align-items:flex-end;justify-content:space-between;
@@ -389,6 +400,11 @@
 
 <div class="hud" id="toasts"></div>
 <div class="hud" id="tutPrompt"></div>
+
+<div class="hud" id="surveyPod" style="display:none">
+  <div id="survObs"></div>
+  <button class="kbtn" id="exposeBtn">◎ EXPOSE PLATE<small>⏎ ENTER</small></button>
+</div>
 
 <div class="hud" id="nodePod" data-explain="node" style="display:none">
   <div class="ntitle">⦿ MANEUVER NODE</div>
@@ -828,6 +844,12 @@ const EXPLAIN = {
                tip:'One full lap of this comet, in years — because a 75-year orbit is unreadable in days. It follows from the semi-major axis alone, which is why Halley could compute a return date he would never live to check.' },
   sundist:   { term:'Sun distance',      anchor:'comets', row:'SUN DISTANCE',
                tip:'Your distance from the Sun in astronomical units. 1 AU is Earth’s distance; this orbit runs from 0.59 AU out to 35 and spends almost all its time near the far end.' },
+  residual:  { term:'Residual',          anchor:'residuals', row:'RESIDUAL',
+               tip:'The gap between where you actually are and where the Sun-only ephemeris said you would be — observed minus computed. If it climbs off zero, some unmodelled mass is pulling on you.' },
+  tug:       { term:'The unmodelled tug', anchor:'residuals', row:'TUG',
+               tip:'Which way the unexplained pull is bending your orbit. It drags you AHEAD of the timetable as you approach the hidden mass and HOLDS you BACK once you pass it — so ABEAM (the reversal) is the instant it lies straight out from the Sun.' },
+  sight:     { term:'Telescope sight',   anchor:'residuals', row:'SIGHT',
+               tip:'Where your survey telescope is pointed, as a bearing. Rotate with A / D to aim it at the empty sky the residual points to, then expose a plate.' },
 };
 // label -> key, built from the registry so the HUD row builder stays in sync automatically.
 const EXPLAIN_ROW = {};
@@ -889,7 +911,7 @@ function elements(mu,rx,ry,vx,vy){
 // dominant gravity body for display: innermost SOI containing ship, else central
 function dominant(L,S){
   let best=null;
-  for(const b of L.rails){ if(!b.soi) continue;
+  for(const b of L.rails){ if(b.hidden||!b.soi) continue;   // a hidden body never re-points the telemetry panel
     const [bx,by]=railPos(b,S.t);
     if(hyp(bx-S.x,by-S.y)<b.soi && (!best||b.soi<best.soi)) best=b;
   }
@@ -915,6 +937,26 @@ function circ(rOrbit){ return Math.sqrt(MU_E/rOrbit); }
    km/s) fall out of vis-viva. Nothing about this orbit is hand-tuned. */
 const HAL_RP=0.586*AU, HAL_RA=35.08*AU, HAL_A=(HAL_RP+HAL_RA)/2;
 const HAL_YR=365.25*86400;          // Julian year — fmtDur only counts days, so years live here
+
+/* The Invisible Planet (L17 — Le Verrier / Neptune). Real published elements only;
+   everything else derives. Neptune's true mass is what actually tugs the survey craft
+   (accelAt sums its third-body term like any other rail), so the drift is the integrator's
+   and nothing about it is scripted. The survey rides Uranus's own orbit — the world whose
+   drift started the hunt. */
+const MU_NEP=6.836529e6;              // Neptune GM, km^3/s^2 (JPL SSD)
+const NEP_A=30.07*AU, NEP_R=24622;   // semi-major axis; mean radius (km, IAU)
+const URA_A=19.191*AU;               // Uranus's orbit — the survey craft rides it
+const NEP_TH0=45*DEG;                // Neptune's start longitude: staging, sets the conjunction
+const SUR_V0=Math.sqrt(MU_S/URA_A);  // circular survey speed (vis-viva at URA_A)
+const SUR_RESID=100000;              // km of drift that confirms the anomaly (objective 1)
+const SUR_TOL=8*DEG;                 // telescope half-tolerance for a sighting to land
+const SURVEY_SOLO={mu:MU_S,rails:[]};// the Sun-only ephemeris the twin (computed path) rides
+/* The perturber: a real Neptune on a circular rail, undrawn until found. Its mu is real,
+   its SOI is the real Hill-ish radius — so the b.hidden flag (honoured in render/focusList/
+   dominant) is the only thing keeping it off screen and out of the HUD until the sighting. */
+function neptuneRail(){ return {key:'neptune',name:'NEPTUNE',mu:MU_NEP,R:NEP_R,crash:0,
+  orbitR:NEP_A,omega:Math.sqrt((MU_S+MU_NEP)/Math.pow(NEP_A,3)),theta0:NEP_TH0,
+  soi:NEP_A*Math.pow(MU_NEP/MU_S,0.4),draw:'neptune',hidden:true}; }
 
 /* Earth–Moon collinear Lagrange radii, solved once by bisection in this sim's own
    frame (Earth-fixed, moon rail, indirect term included) — so the marked points are
@@ -1431,6 +1473,76 @@ const LEVELS=[
     tip:'Read YOUR PERIOD off the telemetry, commit your answer on the wager card, then warp. Press . repeatedly — this level unlocks a 25,000,000× rung no mission has. Scroll to zoom out; your orbit is 35 AU across and crosses Neptune’s.'},
   fact:'You flew one full revolution of 1P/Halley — 75.3 years, and the ellipse closed on itself to better than a thousandth of a percent. Halley never got to do that. He computed the date, printed it, and died sixteen years short. The comet came anyway, on time, and it has been back in 1835, 1910 and 1986. Next perihelion: 28 July 2061.',
   resultStat:(S)=>['ONE ORBIT',(S.t/HAL_YR).toFixed(1)+' YEARS']},
+
+/* ---- Act III closer: Le Verrier's detective story. A survey craft rides Uranus's own
+   orbit; a real Neptune (its true mass), undrawn until found, tugs that orbit off its
+   computed path. The drift is accelAt's third-body term and nothing else — not scripted,
+   not keyframed. The player reads the residual, works out where the mass must be, aims at
+   empty sky, and Neptune is there. A free:true story beat, n:17 — missions 1-14 never move. */
+{ n:17, free:true, name:'The Invisible Planet', patch:'🖋️', tag:'NEPTUNE · LE VERRIER · 1846', badge:'STORY',
+  survey:true,
+  central:SUN_CENTRAL, rails:[neptuneRail()], maxR:8e9,
+  dv:0, stars:[1e9,1e9], accel:0, warpMax:25000000, zoom0:1.2e-7, zoomMin:5e-8, focus0:'sunc',
+  noPred:true,
+  rings:[{r:AU,w:2e5,label:'EARTH · 1 AU'},
+         {r:URA_A,w:2e5,label:'YOUR SURVEY ORBIT · 19.2 AU'}],
+  setup(){ this.rails[0].hidden=true;                 // re-hide the planet on every (re)start
+    return {x:URA_A,y:0,vx:0,vy:SUR_V0,att:Math.PI/2}; },
+  /* The twin: the SAME craft integrated against the Sun ALONE — the ephemeris the survey
+     team computed before anyone knew Neptune was there. Residual = observed − this. Same
+     rk4, run inside the level's own tick, exactly the ghost:true trick from Basics 2. */
+  _twinStep(S){ const tw=S.flags.twin||(S.flags.twin={x:URA_A,y:0,vx:0,vy:SUR_V0,t:0});
+    const dt=S.t-tw.t;
+    if(dt>0){ const ns=rk4(SURVEY_SOLO,[tw.x,tw.y,tw.vx,tw.vy],S.t,dt,null);
+      tw.x=ns[0];tw.y=ns[1];tw.vx=ns[2];tw.vy=ns[3];tw.t=S.t; } return tw; },
+  _resid(S){ const tw=S.flags.twin; return tw?hyp(S.x-tw.x,S.y-tw.y):0; },
+  /* The unexplained tug = accelAt (with Neptune) minus the two-body Sun term = Neptune's
+     pull alone, split into along-track (tan) and radially-outward (rad). The tug reverses
+     sign at conjunction — the instant the mass is level with you, straight out from the Sun. */
+  _pull(S,L){ const r3=Math.pow(S.x*S.x+S.y*S.y,1.5), a=accelAt(L,S.x,S.y,S.t,null);
+    const px=a[0]+L.mu*S.x/r3, py=a[1]+L.mu*S.y/r3;
+    const vh=hyp(S.vx,S.vy)||1, rh=hyp(S.x,S.y)||1;
+    return {tan:(px*S.vx+py*S.vy)/vh, rad:(px*S.x+py*S.y)/rh, mag:hyp(px,py)}; },
+  _abeam(S,L){ const p=L._pull(S,L); return p.rad>0&&Math.abs(p.tan)<0.15*Math.abs(p.rad); },
+  /* Sight the empty sky. Pure (only S + the level): reads the telescope bearing S.att,
+     compares it to the true bearing to the hidden mass, and reveals Neptune only if the
+     residual is real AND the aim is within tolerance — a wrong aim finds empty sky. */
+  expose(S,L){ const nep=L.rails[0], np=railPos(nep,S.t);
+    if(L._resid(S)<SUR_RESID){ S.flags.lastShot={reason:'noise'}; return {hit:false,reason:'noise'}; }
+    let err=S.att-Math.atan2(np[1]-S.y,np[0]-S.x); err=Math.atan2(Math.sin(err),Math.cos(err));
+    const missDeg=Math.abs(err)/DEG, hit=Math.abs(err)<=SUR_TOL;
+    S.flags.lastShot={reason:hit?'hit':'miss',missDeg};
+    if(hit){ S.flags.found=true; nep.hidden=false; }
+    return {hit,reason:hit?'hit':'miss',missDeg}; },
+  objectives:[
+   {label:'Run the survey — watch the RESIDUAL climb off zero. Your orbit is drifting off its computed track', sticky:true,
+    test:(S,L)=>L._resid(S)>=SUR_RESID},
+   {label:'Read the tug, aim the telescope at the empty sky where the mass must be, and EXPOSE (⏎)', sticky:true, needsPrev:true,
+    test:(S)=>!!S.flags.found}],
+  tick(S,L){ L._twinStep(S);
+    if(G.objDone[0]&&!S.flags.found){
+      const p=L._pull(S,L);
+      // ease the extreme warp as the tug nears its reversal, so the moment stays catchable
+      if(p.rad>0&&Math.abs(p.tan)<0.5*Math.abs(p.rad)&&warpVal()>5000000){
+        while(warpVal()>5000000&&G.warpIdx>0)G.warpIdx--; UI.syncWarp();
+        if(!S.flags.easeMsg){ S.flags.easeMsg=true;
+          UI.toast('The tug is nearing its reversal — warp easing so you can take the plate.','warn'); } }
+      // one nudge if they sail past the conjunction (the next one is a lifetime away)
+      if(p.tan<0&&Math.abs(p.tan)>0.4*Math.abs(p.rad)&&!S.flags.pastMsg){ S.flags.pastMsg=true;
+        UI.toast('The tug has reversed — you are past the mass. If you did not catch it, press R to run the survey again.','warn'); } } },
+  // fmtKm handles the residual; the tug and sight bearing live in their own rows
+  hud(S,L){ const p=L._pull(S,L);
+    const tug=!G.objDone[0]?'— building —':(L._abeam(S,L)?'◉ ABEAM — SIGHT OUT':(p.tan>0?'▲ PULLED AHEAD':'▼ HELD BACK'));
+    const bd=((S.att/Math.PI*180)%360+360)%360;
+    return [['RESIDUAL',fmtKm(L._resid(S))],['TUG',tug],['SIGHT',bd.toFixed(0)+'°']]; },
+  fail(S,L){ return null; },
+  brief:{
+    phys:'You are a survey probe on a well-determined, near-circular orbit at 19.2 AU — the orbit of Uranus, the world that would not keep Newton’s timetable. There is no engine and nothing to steer but your telescope. Warp the clock forward and watch the RESIDUAL: the gap, in kilometres, between where you actually are and where the Sun-only ephemeris said you would be. It climbs off zero because something with real mass is pulling on you — and it is not drawn. Your job is to find it with arithmetic, the way Le Verrier did, and then point a telescope at empty sky and be right.',
+    hist:'Uranus, found by William Herschel in 1781, kept drifting off its computed path — a few arcseconds, but real and growing. Urbain Le Verrier treated the error as a message rather than a mistake: he assumed an unseen eighth planet and computed where it had to be to explain every residual. He mailed the position to Johann Galle in Berlin, who found Neptune the first night of looking, on 23 September 1846, within a degree. John Couch Adams had reached much the same answer in England and been ignored; the credit is rightly shared. Arago said Le Verrier had discovered a planet with the point of his pen.',
+    tip:'Read the TUG row. As you approach the hidden mass it drags you AHEAD of the ephemeris (▲); as you pass, it holds you BACK (▼). The instant it reads ◉ ABEAM you are level with it — and it lies straight out from the Sun, beyond your ship. Aim your telescope directly away from the Sun and press ⏎ to expose a plate.'},
+  fact:'There it was, within a degree of where the residual said it had to be — Neptune, 30 AU out, a world nobody had ever seen, found first with a pen and then with a telescope. Le Verrier never touched the eyepiece; he trusted the arithmetic. Adams had the answer too, and history now names them together. The error in the orbit was not a flaw in the law — it was the law, telling you where to look.',
+  resultStat:(S,L)=>{ const np=railPos(L.rails[0],S.t);
+    return ['NEPTUNE FOUND AT',(((Math.atan2(np[1],np[0])/Math.PI*180)%360+360)%360).toFixed(0)+'° ECLIPTIC']; }},
 ];
 
 /* ============================== GAME STATE ============================== */
@@ -1495,6 +1607,8 @@ function startLevel(L){
   // bearable get named on arrival rather than discovered by accident.
   if(L.kepler&&L.warpMax>=25000000)
     HINTS.show('comet','this level alone reaches 25,000,000× — hold . until the warp readout stops climbing, and scroll to zoom out');
+  if(L.survey)
+    HINTS.show('invisible','warp forward (.) and watch the TUG row: it flips from ▲ AHEAD to ▼ BEHIND as you pass the unseen mass. At the ◉ ABEAM reversal, aim straight out from the Sun (A / D) and press ⏎ to take a plate.');
 }
 
 /* demo sim for title screen */
@@ -2092,7 +2206,7 @@ function shipSprite(L){
 
 /* ============================== CAMERA & RENDER ============================== */
 function focusList(){ const l=['ship','earthc'];
-  if(G.L) for(const b of G.L.rails) l.push(b.key);
+  if(G.L) for(const b of G.L.rails){ if(b.hidden) continue; l.push(b.key); }   // a hidden body isn't in the focus cycle
   return l; }
 function focusPos(){
   const f=G.cam.focus,L=G.L,S=G.S;
@@ -2122,6 +2236,7 @@ function render(now){
   // rails orbit circles
   ctx.lineWidth=1;
   for(const b of L.rails){
+    if(b.hidden) continue;                    // a hidden body's orbit must not betray it
     const [ox,oy]=w2s(0,0);
     ctx.strokeStyle='rgba(90,110,150,0.22)';
     ctx.beginPath(); ctx.arc(ox,oy,b.orbitR*z,0,Math.PI*2); ctx.stroke();
@@ -2159,6 +2274,7 @@ function render(now){
   }
   // rails bodies
   for(const b of L.rails){
+    if(b.hidden) continue;                    // undrawn, unlabelled, and no SOI ring until found
     const [bx,by]=railPos(b,S.t);
     if(b.soi&&L.soiShow&&L.soiShow.includes(b.key)){
       const [sx,sy]=w2s(bx,by);
@@ -2179,6 +2295,24 @@ function render(now){
     ctx.fillText('DROPPED BALL',gx+8,gy+3);
     ctx.fillStyle='rgba(200,215,235,0.6)';
     ctx.fillText('ALT '+fmtKm(galt),gx+8,gy+15);
+  }
+  // The Invisible Planet (L17): the survey telescope's sight-line, drawn along the ship's
+  // attitude across the sky. The player aims this at the empty sky the residual points to.
+  if(L.survey){
+    const [sx,sy]=w2s(S.x,S.y), a=-S.att, len=Math.max(W,H)*1.4;
+    const found=S.flags.found;
+    ctx.strokeStyle=found?'rgba(87,224,141,0.55)':'rgba(95,208,255,0.5)';
+    ctx.setLineDash([2,7]); ctx.lineWidth=1.2;
+    ctx.beginPath(); ctx.moveTo(sx,sy); ctx.lineTo(sx+Math.cos(a)*len,sy+Math.sin(a)*len); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle=found?'rgba(87,224,141,0.9)':'rgba(95,208,255,0.85)'; ctx.font='10px monospace';
+    ctx.fillText('TELESCOPE', sx+Math.cos(a)*74+5, sy+Math.sin(a)*74);
+    if(found){                                // a green ring around the newly-found world
+      const nep=L.rails[0], [nx,ny]=railPos(nep,S.t), [px,py]=w2s(nx,ny);
+      const pr=8+2*Math.sin(now/220);
+      ctx.strokeStyle='rgba(87,224,141,0.95)'; ctx.lineWidth=1.6;
+      ctx.beginPath(); ctx.arc(px,py,Math.max(nep.R*z,12)+pr,0,Math.PI*2); ctx.stroke();
+    }
   }
   // Lagrange point markers (Mission 13): equilibria of this sim's own dynamics
   if(L.lPoints&&L.rails.length){
@@ -2401,6 +2535,10 @@ function drawBody(b,x,y,R,now){
     const g=ctx.createRadialGradient(sx-pr*0.3,sy-pr*0.3,pr*0.1,sx,sy,pr);
     g.addColorStop(0,'#d97b4f'); g.addColorStop(1,'#8f3d24');
     ctx.fillStyle=g; ctx.beginPath(); ctx.arc(sx,sy,pr,0,Math.PI*2); ctx.fill();
+  } else if(b.draw==='neptune'){            // ice-giant blue (only ever drawn once found)
+    const g=ctx.createRadialGradient(sx-pr*0.32,sy-pr*0.32,pr*0.1,sx,sy,pr);
+    g.addColorStop(0,'#5aa9e8'); g.addColorStop(0.6,'#2f6fd0'); g.addColorStop(1,'#1b3f8f');
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(sx,sy,pr,0,Math.PI*2); ctx.fill();
   } else if(b.draw==='sun'){
     const gr=ctx.createRadialGradient(sx,sy,pr*0.4,sx,sy,pr*5);
     gr.addColorStop(0,'rgba(255,205,120,0.9)'); gr.addColorStop(0.3,'rgba(255,180,87,0.25)'); gr.addColorStop(1,'rgba(255,180,87,0)');
@@ -2550,8 +2688,11 @@ const JRNL={
    {k:'kondratyuk',n:'Yuri Kondratyuk',y:'1897–1942',init:'YK',hint:'Plan a maneuver node and execute it',
     note:'A self-taught Ukrainian engineer who worked out lunar-orbit rendezvous in 1919 — the plan-the-burn-then-fly-it method behind every node you place. Fifty years later, Apollo flew his route to the Moon.',
     q:'“To whoever will read this in order to build.” — dedication of his 1919 spaceflight manuscript'},
+   {k:'leverrier',n:'Urbain Le Verrier',y:'1811–1877',init:'UL',hint:'Find the unseen planet in 🖋️ The Invisible Planet',
+    note:'Trusted Newton’s law over the sky itself. When Uranus kept drifting off its computed path, he treated the error as a message rather than a mistake, computed where an unseen planet had to be to explain every residual, and mailed the position to Berlin. Johann Galle found Neptune the first night of looking, within a degree. John Couch Adams had reached much the same answer in England and been ignored — the credit is rightly shared. Arago said he had discovered a planet with the point of his pen.',
+    q:'“The planet whose position you have pointed out really exists.” — Johann Galle to Le Verrier, on finding Neptune the first night, September 1846'},
   ],
-  MISSION_CARDS:{'-3':'galileo','-2':'newton',2:'tsiolkovsky',5:'hohmann',7:'johnson',8:'euler',13:'lagrange',16:'halley'},
+  MISSION_CARDS:{'-3':'galileo','-2':'newton',2:'tsiolkovsky',5:'hohmann',7:'johnson',8:'euler',13:'lagrange',16:'halley',17:'leverrier'},
   from:'title',
   got(){ return SAVE.data.journal=SAVE.data.journal||{}; },
   unlock(k){ const j=this.got();
@@ -2601,7 +2742,7 @@ const JOURNEY={
     chapter:'If gravity is a law, the sky becomes a machine — and prediction becomes power. Edmond Halley applied Newton’s methods to the comet of 1682, recognized it as the same visitor recorded in 1531 and 1607, and declared it would return around 1758. It did, sixteen years after his death, and nobody seriously argued with the <i>Principia</i> again. Euler and Lagrange pushed the mathematics further and found something stranger: empty points in space where the pulls balance — parking spots implied by pure theory, waiting two centuries for spacecraft to occupy them. Then the machine itself seemed to slip. Uranus kept drifting off its computed path. Urbain Le Verrier treated the error as a signal, calculated where an unseen planet had to be, and mailed the position to Berlin. Neptune was found the first night, within a degree of his pen.',
     beats:[
      {kind:'level',n:16},
-     {kind:'coming',patch:'🖋️',label:'The Invisible Planet',sub:'LE VERRIER · NEPTUNE · 1846 · COMING SOON'},
+     {kind:'level',n:17},
     ]},
    {key:'engineers',roman:'IV',title:'THE ENGINEERS',era:'1903 – 1972',
     chapter:'The theory was three centuries old before anyone could act on it. A self-taught Russian schoolteacher, Konstantin Tsiolkovsky, wrote down the rocket equation in 1903 — the brutal arithmetic of climbing out of Earth’s energy well. Hermann Oberth showed a burn buys most where you move fastest. Walter Hohmann, a city architect, computed the cheapest ellipse between two orbits in 1925. Yuri Kondratyuk sketched lunar-orbit rendezvous in 1919, fifty years before Apollo flew his route. And when flight finally came, every trajectory was a prediction first: Katherine Johnson computed re-entry arithmetic that John Glenn trusted over the machines. This act is the flying — from Freedom 7’s first arc, through station-keeping and the great transfer ellipses, to the Moon and the long way home. Start in the Energy Well Lab: the well is what all of it costs.',
@@ -2696,12 +2837,13 @@ const UI={
   showHud(on){ $('missionPanel').style.display=on?'block':'none';
     $('telemetry').style.display=on?'block':'none';
     $('bottomBar').style.display=on?'flex':'none';
-    if(!on){ $('tutPrompt').style.display='none'; $('nodePod').style.display='none'; } },
+    if(!on){ $('tutPrompt').style.display='none'; $('nodePod').style.display='none'; $('surveyPod').style.display='none'; } },
   buildMission(){
     const L=G.L;
     // engine-less lessons (dv:0): a dead THRUST button and empty Δv gauge would only confuse
     $('thrustBtn').style.display=L.dv?'':'none';
     $('dvPod').style.display=L.dv?'':'none';
+    $('surveyPod').style.display=L.survey?'block':'none';   // the sighting affordance, survey levels only
     $('mpTag').textContent=missionTag(L);
     $('mpName').textContent=L.name;
     const ul=$('objectives'); ul.innerHTML='';
@@ -2782,6 +2924,18 @@ const UI={
         tp.innerHTML='<b>'+(L.tutTitle||'FLIGHT SCHOOL')+' — STEP '+(i+1)+' OF '+L.objectives.length+'</b>'+L.objectives[i].label; }
       else tp.style.display='none';
     } else tp.style.display='none';
+    // survey coaching: name the method in the house voice as the state changes
+    if(L.survey&&!G.over){
+      const sp=$('surveyPod'), found=S.flags.found, abeam=L._abeam(S,L), o1=G.objDone[0];
+      let msg;
+      if(found) msg='◎ <b>NEPTUNE</b> — right where the residual put it.';
+      else if(!o1) msg='Let the survey run — the <b>RESIDUAL</b> is climbing off zero. Something with mass is out there.';
+      else if(abeam) msg='<b>◉ ABEAM</b> — you are level with the mass. It lies straight out from the Sun, past your ship. Aim there and expose.';
+      else if(L._pull(S,L).tan>0) msg='The tug is dragging you <b>AHEAD</b> of the ephemeris — you are still approaching it. Wait for the reversal.';
+      else msg='The tug now <b>HOLDS YOU BACK</b> — you have passed it. Press R to run the survey again if you missed the plate.';
+      $('survObs').innerHTML=msg;
+      sp.classList.toggle('abeam',abeam&&!found);
+    }
   },
   showScreen(id){ ['titleScreen','journeyScreen','levelScreen','briefScreen','resultScreen','pauseScreen','wellScreen','holeScreen','wandScreen','journalScreen'].forEach(s=>
     $(s).classList.toggle('hidden',s!==id)); if(!id) return; },
@@ -2875,6 +3029,7 @@ $('pauseBtn').onclick=()=>togglePause();
 $('muteBtn').onclick=()=>{ AUD.init(); AUD.muted=!AUD.muted; SAVE.data.muted=AUD.muted; SAVE.store();
   $('muteBtn').textContent=AUD.muted?'🔇':'🔊'; if(AUD.muted)AUD.thrust(false); };
 $('explainBtn').onclick=()=>{ AUD.click(); EXP.toggle(); };
+$('exposeBtn').onclick=()=>{ AUD.init(); doExpose(); };
 
 /* Explain mode: hover/focus/tap tooltips over any [data-explain], gated behind body.explain.
    Purely event-driven — nothing here runs per frame or per substep. */
@@ -2937,6 +3092,18 @@ function goLevels(){ G.mode='levels'; INPUT.thrust=false; AUD.thrust(false); G.r
   G.fromJourney=false;
   UI.showHud(false); UI.buildLevels(); UI.showScreen('levelScreen'); if(!G.demo) startDemo(); }
 
+/* Expose a survey plate (L17): reveal the hidden mass if the residual is real and the
+   telescope is aimed at it. The physics + hit test live in L.expose (pure); this is the
+   UI wrapper — coaching that teaches the method rather than scolding a miss. */
+function doExpose(){ if(!G.L||!G.L.expose||G.mode!=='run'||G.demo) return;
+  AUD.click();
+  const r=G.L.expose(G.S,G.L);
+  if(r.hit){ AUD.win(); G.cam.zoom=zoomLo();
+    UI.toast('◎ NEPTUNE — found within '+Math.round(r.missDeg)+'° of your sight line.','good'); }
+  else if(r.reason==='noise') UI.toast('No firm anomaly yet — let the RESIDUAL climb clear of the noise before you call a discovery.','warn');
+  else { AUD.fail();
+    UI.toast('Empty sky — your sight was '+Math.round(r.missDeg)+'° off. Take the plate when the TUG reads ◉ ABEAM: the mass is straight out from the Sun as it draws level with you.','warn'); } }
+
 $('startBtn').onclick=()=>{ AUD.init(); AUD.click(); JOURNEY.open(); };
 $('basicsBtn').onclick=()=>{ AUD.init(); AUD.click(); goLevels(); UI.openBriefing(LEVELS.find(l=>l.n===-4)); };
 $('backTitleBtn').onclick=()=>{ AUD.click(); G.mode='title'; UI.showScreen('titleScreen'); };
@@ -2980,6 +3147,7 @@ window.addEventListener('keydown',e=>{
   if(k==='f') $('focusBtn').onclick();
   if(k==='k') KEP.toggle();
   if(k==='j'&&G.node) setLock(G.S.lock==='node'?null:'node');
+  if(k==='enter') doExpose();          // survey levels: take a telescope plate
   if(k==='r') startLevel(G.L);
 });
 window.addEventListener('keyup',e=>{

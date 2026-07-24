@@ -10,8 +10,10 @@ Flight School tutorial, a free-flight sandbox, two standalone teaching labs
 (**Energy Well** and **Event Horizon**), a live **Kepler equal-areas overlay**,
 a collectible **Academy Journal** of the scientists behind it all, **The Wanderer** —
 retrograde Mars made playable, where one button moves your standpoint from Earth to the
-Sun and the epicycle dissolves — and **The Comet**, a full engine-less revolution of the
-real 1P/Halley, where you commit to a return date the simulation cannot show you.
+Sun and the epicycle dissolves — **The Comet**, a full engine-less revolution of the
+real 1P/Halley, where you commit to a return date the simulation cannot show you — and
+**The Invisible Planet**, Le Verrier's detective story, where a real Neptune you cannot
+see tugs your survey orbit off its computed path and you find it with arithmetic.
 All of it is sequenced by a six-act story campaign,
 **The Journey**. All gameplay runs on real Newtonian gravity — the Δv costs,
 lead angles, and transfer times match textbook values.
@@ -58,6 +60,7 @@ node test-node.js         # Maneuver nodes: plan vs vis-viva, execute, warp-ease
 node test-journey.js      # Journey campaign: act table, completion, launch, saves -> JOURNEY: ALL PASS
 node test-wanderer.js     # The Wanderer: real retrograde, standpoint flip, layout   -> WANDERER: ALL PASS
 node test-comet.js        # The Comet: Halley re-derived, warp gating, sketch restore -> COMET: ALL PASS
+node test-invisible-planet.js  # Neptune re-derived, drift honest, planet hidden -> INVISIBLE PLANET: ALL PASS
 python3 build-field-guide.py && node test-explain.js  # Explain Mode + Field Guide -> EXPLAIN: ALL PASS
 ```
 
@@ -74,7 +77,7 @@ extracted script is the quick syntax gate.
 
 ---
 
-## File map (`orbit-academy.html`, ~4,560 lines)
+## File map (`orbit-academy.html`, ~4,730 lines)
 
 One file: CSS → DOM skeleton → one `<script>`. The script is organized by banner
 comments (these are also the anchors `extract-core.py` depends on — don't rename
@@ -102,6 +105,7 @@ comments (these are also the anchors `extract-core.py` depends on — don't rena
 | `EVENT HORIZON LAB` | `HOLE` — standalone black-hole teaching mode (see below) |
 | `THE WANDERER` | `WAND` — retrograde-Mars micro-mode, Act I's opener (see below) |
 | *(L16 in `LEVEL DATA`)* | **The Comet** — Act III's opener, a story level rather than a mode (see below) |
+| *(L17 in `LEVEL DATA`)* | **The Invisible Planet** — Act III's closer, a survey level with a hidden perturber (see below) |
 | `MAIN LOOP` | rAF frame: rotation (real-time), `step`, particles, prediction refresh cadence, render; routes to `WELL.frame`/`HOLE.frame`/`WAND.frame` by `G.mode` |
 
 ### The Journey — "A Brief History of Falling" (the story campaign)
@@ -118,7 +122,7 @@ update the status doc as part of any slice.
 presentation layer**: an `ACTS` array of six acts, each `{key, roman, title, era,
 chapter}` plus ordered beats. Beat kinds: `{kind:'level',n}` · `{kind:'well'}` ·
 `{kind:'hole',lesson?}` · `{kind:'wander'}` · `{kind:'coming',label,sub,patch}`
-(**two** placeholders remain: The Invisible Planet and the Epilogue — slices 5–6).
+(**one** placeholder remains: the Epilogue — slice 6).
 **Story order lives here, never in level `n` arithmetic** — missions keep their numbers, and
 the Act IV sequence deliberately places M14 after M07.
 
@@ -275,6 +279,69 @@ ellipse stays an exact two-body problem and the equal-areas lesson stays exact.
 Journal card 17: **Edmond Halley** (1656–1742), unlocked through `JRNL.MISSION_CARDS[16]`.
 Field Guide gained a `comets` section, linked from the two new HUD rows via the EXPLAIN
 registry. Covered by `dev/test-comet.js` plus a scripted pilot in `test-play.js`.
+
+### The Invisible Planet — Act III's closer (Le Verrier's Neptune)
+
+`LEVELS` entry **`n:17`, `free:true`, `survey:true`** — the campaign's spine, prediction,
+turned inside out. Halley predicted a *date*; Le Verrier predicted a *place*, for a world
+nobody had ever seen. You fly an engine-less survey probe on a near-circular orbit at
+19.2 AU — **the orbit of Uranus**, the world that would not keep Newton's timetable — and a
+real **Neptune**, undrawn, tugs you off your computed path. Read the residual, work out
+where the mass must be, aim a telescope at empty sky, and it is there.
+
+**Shipped as a story level, not a micro-mode**, by the §2.1 criterion: one craft on one
+trajectory with objectives, telemetry and a briefing is exactly the `LEVELS` schema. No new
+mode, canvas or `G.mode`.
+
+**The drift is the integrator's, not a script.** `neptuneRail()` gives Neptune its real
+`mu` (6.836529e6 km³/s²) on a circular rail at 30.07 AU, and `accelAt` sums its third-body
+term (including the indirect term) like any other rail. The **RESIDUAL** readout is the
+*observed − computed* separation: the level carries a twin state (`S.flags.twin`) integrated
+against the Sun *alone* — the ephemeris the survey team would have computed before anyone
+knew Neptune was there — inside the level's own `tick`, using the same `rk4`. This is the
+`ghost:true` precedent (Basics 2) put to work. Strip Neptune's mass and the residual
+collapses to zero; the suite asserts exactly that, so a hand-drawn drift could never pass.
+
+**The honest localization.** The unexplained tug — `accelAt` minus the two-body Sun term,
+Neptune's pull alone — is split into along-track and radially-outward parts. As you approach
+the hidden mass it drags you **AHEAD** of the ephemeris; as you pass, it **HOLDS you BACK**.
+The instant the tug reverses (the **TUG** row reads `◉ ABEAM`) you are level with it, and it
+lies straight out from the Sun, beyond your ship. You rotate the survey telescope (the ship's
+attitude, drawn as a sight-line beam), sight straight out, and press **⏎** to expose a plate;
+`L.expose` reveals Neptune only if the residual is real **and** the aim is within 8° of the
+true bearing. There is deliberately **no direction-arrow to follow**: away from conjunction
+the tug does *not* point at the planet (verified — 40° off at the survey's start), so the only
+robust play is to read the reversal and reason out the geometry. A wrong aim, or the right aim
+at the wrong time, finds empty sky (coaching, non-terminal — press R to re-run the survey).
+
+**The one shared-render change this slice is authorised to make: a `b.hidden` flag**,
+`undefined` for every existing rail, honoured at all four leak points Slice 4 mapped —
+the rails orbit circles and `drawBody` in `render()`, `focusList()`, and `dominant()`. A
+hidden body is drawn nowhere, labelled nowhere, absent from the **F** focus cycle, and never
+re-points the telemetry panel (the suite asserts this even with the ship parked inside
+Neptune's SOI). `soiShow`/`caBodies`/`predict()` cannot leak it either — this level sets none
+of them and is `noPred:true`. `setup()` re-hides the planet on every restart; `expose()`
+clears the flag on a find, and Neptune's orbit, disc, label and focus entry all return.
+
+**Reuses, not re-invents, Slice 4's outer-solar-system assets:** the `25,000,000×` warp rung
+(84-year orbit; the survey to conjunction is ~21 years ≈ under a minute of wall clock, and the
+tug's reversal auto-eases warp to `5,000,000×` so the moment stays catchable) and per-level
+`zoomMin` (`5e-8`, to frame a 30 AU find). Both are now shared by the **two** outer-solar-system
+story levels; `test-comet.js`'s exclusivity assertions were widened from "L16 only" to "story
+levels only", still pinning that **no mission** reaches either.
+
+**Discoverability** (binding — this asks the player to do arithmetic on a residual, the least
+intuitive thing the campaign has ever asked): a `#surveyPod` affordance with the EXPOSE button
+that **pulses at ABEAM**; a live coaching line that narrates the method as the state changes
+(building → pulled ahead → abeam → held back); objective labels that name the method; a
+one-time `HINTS.show('invisible',…)` on first entry; and three telemetry rows — **RESIDUAL**,
+**TUG**, **SIGHT** — with Explain-Mode entries into a new Field Guide `residuals` section.
+
+Journal card 18: **Urbain Le Verrier** (1811–1877), unlocked through `JRNL.MISSION_CARDS[17]`
+(Galle's attested "…really exists" line; Adams's shared credit stated on the card). Covered by
+`dev/test-invisible-planet.js` (suite 12 — Neptune re-derived independently, the residual proven
+to be the honest two-integration difference, the sighting proven honest, the planet proven
+hidden at all four leak points) plus a scripted pilot in `test-play.js`.
 
 ### Gravity Basics — the tutorial on-ramp
 
@@ -566,8 +633,9 @@ accel (km/s²), warpMax, zoom0, focus0 ('ship'|'earthc'|'sunc'|rail key)
 predHorizon (s), predEvery (ms), predC?, caBodies? [keys], caShow? (km), soiShow? [keys]
 rings? [{r,w,label}] (target bands / reference orbits), zone? {center,half} + entryAlt (L7 reentry)
 burnupAlt? (default 70 km; -1 disables), sunMin? (L12, L16)
-zoomMin? (camera zoom floor, default 1.5e-6 — only L16 lowers it)
+zoomMin? (camera zoom floor, default 1.5e-6 — only the story levels L16/L17 lower it)
 kepler? (force the equal-areas sketch on; endLevel restores the player's own setting)
+survey? (L17: hidden-perturber survey level — RESIDUAL/TUG/SIGHT HUD, telescope sight, EXPOSE)
 predict? {q, choices:[{t,ok?}], good, bad}   // predict-first card in the mission panel
 resultStat?(S,L) -> [label,value]            // one extra row on the success card
 setup() -> {x,y,vx,vy,att|null,lock?}      // initial state; att null = face velocity
@@ -622,8 +690,15 @@ for briefing prose. Canvas draws bodies procedurally (gradients, no image assets
 - Toasts self-dedupe on identical text within 4 s (`UI.toast`).
 - `WARP_LADDER` is global; per-level `warpMax` picks the usable prefix — `warpLadderMax`
   walks DOWN from the top, so appending a rung is invisible to every level whose `warpMax`
-  does not admit it. The 25,000,000× top rung exists for L16 alone (see The Comet).
-- The camera's zoom floor is per-level (`zoomMin`, default `1.5e-6`); only L16 lowers it.
+  does not admit it. The 25,000,000× top rung is shared by the two outer-solar-system
+  story levels L16/L17 and no mission (see The Comet, The Invisible Planet).
+- The camera's zoom floor is per-level (`zoomMin`, default `1.5e-6`); only the two story
+  levels (L16, L17) lower it.
+- **`b.hidden` on a rails body** (L17 only) removes it from the four render/HUD sites — the
+  rails orbit circles and `drawBody` in `render()`, `focusList()`, and `dominant()` — but
+  **not** from `accelAt`/`adaptDt`, so a hidden body still perturbs correctly. It is
+  `undefined` for every other rail, so those `if(b.hidden) continue` guards are no-ops
+  everywhere else. Cleared when the player finds the body.
 
 ## Verified per-mission benchmarks (scripted pilots, dev/test-play.js)
 
@@ -644,10 +719,13 @@ for briefing prose. Canvas draws bodies procedurally (gradients, no image assets
 | 13 Halo | 68 | 100 | 30 |
 | 14 Human Computer | 112 | 200 | 115 |
 | 16 The Comet | 0 | — | — | 
+| 17 The Invisible Planet | 0 | — | — | 
 
 (m/s. The scripted pilots are competent but not optimal; 3★ thresholds sit between
-optimal play and the script's performance. L16 is engine-less and unscored — its pilot
-asserts that one full engine-less revolution completes and closes, on Δv 0.)
+optimal play and the script's performance. L16 and L17 are engine-less story levels,
+unscored — L16's pilot asserts one full revolution completes and closes on Δv 0; L17's
+runs the survey, catches the tug's reversal, sights the empty sky and reveals Neptune
+2.6° from its sight line, on Δv 0.)
 
 ## Roadmap / good next tasks
 

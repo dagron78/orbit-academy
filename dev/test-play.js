@@ -335,4 +335,40 @@ function report(name, ok, dv, budget, s3) {
   report('16 The Comet', ok, S.dvUsed, lv.dv, 0);
 })();
 
+// ---- L17 The Invisible Planet: Le Verrier's method, flown headlessly ----
+// Engine-less. The pilot runs the survey against the game's own integrator, watches the
+// unmodelled tug (accelAt with Neptune, minus the two-body Sun term) reverse at conjunction,
+// aims the telescope straight out from the Sun, and exposes a plate. The residual and hit
+// test are the level's own methods — this drives real level data, not a copy.
+(function () { const lv = L(17), S = mkSim(lv);
+  S.att = Math.PI / 2;
+  const done = lv.objectives.map(() => false);
+  const YR = 365.25 * 86400;
+  let tFound = null, resid = 0, missDeg = null, exposed = false;
+  while (S.t < 40 * YR && isFinite(S.x) && tFound === null) {
+    stepOnce(lv, S, null, 0);                       // coast; engine off
+    lv._twinStep(S);                                // the Sun-only ephemeris twin (the game's own)
+    lv.objectives.forEach((o, i) => {
+      if (o.needsPrev && !done[i - 1]) return;
+      if (o.test(S, lv)) done[i] = true;
+    });
+    resid = lv._resid(S);
+    if (done[0] && !exposed) {                       // localize: at the tug's reversal, sight radially out
+      const p = lv._pull(S, lv);
+      if (p.rad > 0 && Math.abs(p.tan) < 0.05 * Math.abs(p.rad)) {
+        exposed = true;
+        S.att = Math.atan2(S.y, S.x);                // straight out from the Sun = at the mass
+        missDeg = lv.expose(S, lv).missDeg;
+      }
+    }
+    if (done.every(Boolean)) tFound = S.t;
+  }
+  console.log(`   L17 detail: residual ${Math.round(resid).toLocaleString('en-US')} km at sighting, ` +
+    `aim ${missDeg === null ? '—' : missDeg.toFixed(1) + '°'} off, Neptune revealed at ` +
+    `${tFound === null ? '—' : (tFound / YR).toFixed(1) + ' yr'}, Δv 0`);
+  const ok = tFound !== null && done.every(Boolean) && S.flags.found === true &&
+    lv.rails[0].hidden === false && S.dvUsed === 0 && missDeg !== null && missDeg <= 8;
+  report('17 The Invisible Planet', ok, S.dvUsed, lv.dv, 0);
+})();
+
 console.log(res.every(Boolean) ? '\nALL PASS' : '\nSOME FAILED');
