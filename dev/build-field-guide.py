@@ -51,7 +51,8 @@ SECTIONS = [
    "Everything else in this guide is refinement: how fast is fast enough "
    "(<a href=\"#velocity\">orbital speed</a>), what shape the endless fall traces "
    "(<a href=\"#apsides\">apoapsis &amp; periapsis</a>, <a href=\"#eccentricity\">"
-   "eccentricity</a>), and what it costs to change it (<a href=\"#delta-v\">&Delta;v</a>, "
+   "eccentricity</a>, <a href=\"#kepler\">Kepler's laws</a>), and what it costs to change it "
+   "(<a href=\"#delta-v\">&Delta;v</a>, "
    "<a href=\"#rocket-equation\">the rocket equation</a>). If you ever get lost in the "
    "jargon, come back here: it is all still just falling.",
  ]},
@@ -111,8 +112,8 @@ SECTIONS = [
    "it is. Two orbits with the same average radius share the same period, however different "
    "their shapes.",
    "Higher means slower, and steeply so: the Space Station laps Earth every ~90 minutes, while "
-   "a geostationary satellite three times as far out takes a full 24 hours — which is exactly "
-   "why it hangs over one spot on the ground. Lining up two craft for a "
+   "a geostationary satellite six times as far from Earth's centre takes a full day — which is "
+   "exactly why it hangs over one spot on the ground. Lining up two craft for a "
    "<a href=\"#rendezvous\">rendezvous</a> is a game of playing their periods against each "
    "other.",
  ]},
@@ -132,6 +133,9 @@ SECTIONS = [
    "a constant rate is exactly what \"spin can't appear or vanish on its own\" looks like "
    "for an orbit. Fire the engine and you change the orbit, so the sketch politely starts "
    "over — the law is a promise about <em>coasting</em>.",
+   "Kepler published the laws without knowing why they were true. Newton supplied the why: "
+   "all three fall out of one inverse-square pull — the same plain "
+   "<a href=\"#falling\">falling</a> this guide began with, done with mathematics.",
  ]},
 {"id":"energy", "title":"Orbital energy",
  "body":[
@@ -142,7 +146,8 @@ SECTIONS = [
    "The sign tells you the whole story. <b>Negative</b> energy is a bound orbit that comes "
    "back around. <b>Zero</b> is the exact threshold of escape. <b>Positive</b> is a hyperbolic "
    "path that never returns. Every prograde burn nudges this number up; every retrograde burn "
-   "nudges it down. Escape is simply the moment it reaches zero.",
+   "nudges it down — and a burn moves it furthest where you are already fast, which is the "
+   "<a href=\"#oberth\">Oberth effect</a>. Escape is simply the moment it reaches zero.",
    "The Energy Well Lab, reachable from the title screen, is this idea made visible — the "
    "funnel's depth is potential energy and the glowing plane is the total. If tooltips are the "
    "quick reference, the Lab is the long lesson.",
@@ -172,8 +177,8 @@ SECTIONS = [
    "The cruelty is in the word fraction. Every kilogram of fuel must itself be accelerated by "
    "the fuel behind it, so the fuel needed grows <b>exponentially</b> with the &Delta;v you "
    "want. Doubling your &Delta;v does not double the fuel — it roughly squares the rocket. "
-   "That is why a 111-metre Saturn V, 85% propellant by weight, delivered a capsule the size "
-   "of a small camper van to the Moon.",
+   "That is why a 111-metre Saturn V, more than 90% propellant by weight, delivered a capsule "
+   "the size of a small camper van to the Moon.",
    "It is also why rockets shed <b>stages</b>: dropping an empty tank means the remaining fuel "
    "no longer pays to carry it. And it is why every mission in this academy grades you on "
    "&Delta;v spent — in the real world those \"a few hundred m/s saved\" are the difference "
@@ -269,7 +274,9 @@ SECTIONS = [
    "begins.",
    "In this simulator the switch is a display convenience — under the hood the ship always "
    "feels every body at once, including the subtle tidal tug that makes free returns and "
-   "slingshots work. The SOI just decides which orbit is the useful one to <em>show</em> you.",
+   "slingshots work. The SOI just decides which orbit is the useful one to <em>show</em> you. "
+   "Getting your arrival to happen inside one at all is the business of the "
+   "<a href=\"#lead-angle\">lead angle</a>.",
  ]},
 {"id":"lead-angle", "title":"Lead angle",
  "body":[
@@ -304,7 +311,7 @@ SECTIONS = [
    "the top like a stone on a pond; aim <b>too steep</b> and you arrive too fast and too low "
    "and burn up. <span class=\"tt\">ENTRY PE</span> is where that low point currently sits "
    "against the atmosphere.",
-   "The deorbit burn itself is small — a few hundred m/s — but its <em>timing</em> decides "
+   "The deorbit burn itself is small — on the order of a hundred m/s — but its <em>timing</em> decides "
    "where on the planet you come down, half a world away. Trim it with "
    "<a href=\"#thrust\">fine control</a>, put your entry point in the corridor, and let the "
    "atmosphere do the rest of the braking that fuel would otherwise have to.",

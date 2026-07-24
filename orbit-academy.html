@@ -953,7 +953,7 @@ const LEVELS=[
     phys:'Gravity never switches off. Fire your engine and you rise; cut it and Earth immediately starts reclaiming you — every trajectory you will ever fly is a negotiation with g = μ/r². Watch APOAPSIS in your telemetry: it is the highest point your current path will reach, and it moves live as you burn.',
     hist:'May 5, 1961 — Alan Shepard rode Freedom 7 on a Mercury-Redstone booster to 187 km. No orbit, just up and back down: a 15-minute flight with five minutes of weightlessness, three weeks after Gagarin.',
     tip:'Point radial-out (straight away from Earth) and burn. Once projected apoapsis clears ~190 km, cut thrust and coast to the top.'},
-  fact:'Shepard flew the whole mission in a capsule so cramped engineers called it "wearing the spacecraft." He later walked on the Moon on Apollo 14 — and hit two golf balls there.'},
+  fact:'Shepard flew the whole mission in a capsule so cramped the astronauts joked you didn’t climb in — you put it on. He later walked on the Moon on Apollo 14, and hit two golf balls there.'},
 
 { n:2, name:'Falcon’s Reach', patch:'🛰️', tag:'FALCON 1 · FLIGHT 4 · SPACEX · 2008',
   ship:'falcon1',
@@ -968,7 +968,7 @@ const LEVELS=[
     phys:'Orbit is not about going up — it is about going sideways so fast you keep missing the ground. At this altitude that takes about 7.8 km/s horizontally. Your ballistic arc currently dives back into the atmosphere: a prograde burn (along your velocity) raises the far side of your orbit. Lift your PERIAPSIS — the low point — out of the atmosphere and you will never come down.',
     hist:'September 28, 2008 — after three consecutive failures had nearly bankrupted the company, SpaceX’s Falcon 1 became the first privately developed liquid-fuel rocket to reach orbit.',
     tip:'Tap Q to hold prograde, then burn until PERIAPSIS reads 150 km or more. Watch it climb out of the atmosphere in real time.'},
-  fact:'Elon Musk has said SpaceX had funding for exactly four Falcon 1 flights. Flight 4 made orbit; NASA’s first commercial resupply contract arrived three months later.'},
+  fact:'Flight 4 flew, in Musk’s words, on "the last money that we had." It reached orbit; NASA’s first commercial resupply contract arrived three months later.'},
 
 { n:3, name:'Station Keeping', patch:'🏠', tag:'ISS · NASA / ROSCOSMOS · 1998–',
   ship:'soyuz',
@@ -1000,7 +1000,7 @@ const LEVELS=[
   fail(){ return null; },
   brief:{
     phys:'Two burns give you full command of an ellipse. The point where you burn stays pinned; the opposite side moves. A perigee burn sets your apogee, an apogee burn sets your perigee. This is orbital sculpting — every satellite operator’s daily craft.',
-    hist:'NASA’s Chandra X-ray Observatory (launched 1999 aboard Shuttle Columbia) flies an enormous ellipse of roughly 16,000 × 133,000 km, spending most of each 64-hour lap far above Earth’s radiation belts. Yours is a scaled training version.',
+    hist:'NASA’s Chandra X-ray Observatory (launched 1999 aboard Shuttle Columbia) flies an enormous ellipse of roughly 10,000 × 140,000 km, spending most of each 64-hour lap far above Earth’s radiation belts. Yours is a scaled training version.',
     tip:'Burn prograde now to stretch apogee to ~60,000 km. Then plan the second burn like a professional: click the cyan path at apogee, drag a maneuver node until the amber plan shows perigee ~1,000 km, press J and fly it.'},
   fact:'Chandra’s mirrors are so precisely figured that if Colorado were equally smooth, Pikes Peak would stand less than an inch tall.'},
 
@@ -1041,7 +1041,7 @@ const LEVELS=[
     phys:'Rendezvous is a race you win by slowing down. A lower orbit is a shorter, faster lap — so to catch a target ahead of you, burn RETROGRADE, drop your perigee, and lap the inside track. As the phase angle closes, come back up and match orbits. Never point at the target and thrust; orbital mechanics is not driving.',
     hist:'May 30, 2020 — Bob Behnken and Doug Hurley’s Crew Dragon Endeavour became the first crewed orbital launch from US soil since 2011, docking with the ISS nineteen hours of phasing later.',
     tip:'Retrograde ~60 m/s to drop into a phasing orbit. Watch PHASE shrink toward zero over a few laps, then circularize back at 420 km as you arrive. Finish with FINE burns.'},
-  fact:'Astronauts describe the final approach as "flying formation at 25 times the speed of a rifle bullet" — both craft moving 7.66 km/s, closing at centimeters per second.'},
+  fact:'On final approach both craft are moving at 7.66 km/s — eight times a rifle bullet — while closing on each other at centimeters per second. Formation flying, at orbital speed.'},
 
 { n:7, name:'Splashdown', patch:'🌊', tag:'DRAGON ENDEAVOUR RETURN · 2020',
   ship:'crew-dragon',
@@ -1136,7 +1136,7 @@ const LEVELS=[
   fail(S){ return S.flags.tooSteep?'Entry too steep — the capsule burned up. The corridor is razor thin: aim the post-flyby perigee at 0–150 km, then stop touching the controls.':null; },
   brief:{
     phys:'A quarter of the way to the Moon, centimeters per second steer thousands of kilometers. Your coast is slightly hot: uncorrected, you’ll swing wide of the Moon and miss Earth’s return corridor entirely. A free-return trajectory lets lunar gravity itself sling you home — sculpt it with tiny burns and trust the prediction line.',
-    hist:'April 1970 — "Houston, we’ve had a problem." After an oxygen tank exploded 330,000 km out, Apollo 13’s crew looped behind the Moon on a free-return trajectory, steering with the Lunar Module’s engine — one critical burn was just 7.8 m/s.',
+    hist:'April 1970 — "Houston, we’ve had a problem." After an oxygen tank exploded 330,000 km out, Apollo 13’s crew looped behind the Moon on a free-return trajectory, steering with the Lunar Module’s engine — one critical correction, flown by hand, lasted just 14 seconds.',
     tip:'Shed about 20 m/s (mostly retrograde — you’re pre-aimed) until the predicted path bends around the Moon at ~9,000 km. After the flyby, turn ACROSS your velocity (roughly 90°) and feather FINE burns while watching EARTH PE respond — that sideways push is what steers perigee. Apollo 13 corrected course three times on the way home.'},
   fact:'Apollo 13’s crew flew the corridor manually, keeping Earth’s terminator in the window as a reference — the guidance computer was powered down to save the batteries. They hit a corridor 2° wide from 400,000 km away.'},
 
@@ -1156,9 +1156,9 @@ const LEVELS=[
   fail(){ return null; },
   brief:{
     phys:'A gravity assist steals momentum from a moving world. Sweep close behind the Moon and its gravity drags you forward, flinging you out faster than you arrived — energy the Moon pays for by slowing immeasurably. Right now you’d miss by 100,000 km. A few m/s at perigee, where your speed is greatest, moves that flyby by that much.',
-    hist:'Launched in 1977, Voyager 2 chained gravity assists past Jupiter, Saturn, Uranus and Neptune — the "Grand Tour", possible once every 176 years. No rocket then or now could have flown it on fuel alone.',
+    hist:'Launched in 1977, Voyager 2 chained gravity assists past Jupiter, Saturn, Uranus and Neptune — the "Grand Tour", possible once every 175 years. No rocket then or now could have flown it on fuel alone.',
     tip:'You’re at perigee, prograde-locked. FINE-burn 3–5 m/s, then watch the lunar CA marker: aim ~2,500 km behind the Moon. Too close is a crater; too far and the sling fizzles. Mid-course trims are cheap insurance.'},
-  fact:'Voyager 2’s flyby of Neptune bent its path 30° and it never needed another burn. Both Voyagers are now in interstellar space, still calling home on 20 watts.'},
+  fact:'Neptune’s gravity bent Voyager 2’s path 48° southward, straight to a Triton flyby — no burn required. Both Voyagers are now in interstellar space, still calling home on about 20 watts.'},
 
 { n:12, name:'The Window to Mars', patch:'🔴', tag:'PERSEVERANCE · NASA · 2020',
   ship:'cruise-stage',
@@ -1187,7 +1187,7 @@ const LEVELS=[
     tip:'Warp until MARS LEAD ≈ 44°, then burn prograde ~2,940 m/s. Trim until the Mars CA marker dips under 577,000 km. You’re flying at millions-to-one time warp: months pass in seconds.'},
   fact:'Every 26 months a fleet leaves for Mars in the same three-week window — in July 2020 alone: Perseverance, China’s Tianwen-1, and the UAE’s Hope, all racing down the same Hohmann road.'},
 
-{ n:13, name:'Halo Station', patch:'🕸️', tag:'LAGRANGE L1 · EULER 1765 · JWST ERA',
+{ n:13, name:'Halo Station', patch:'🕸️', tag:'LAGRANGE L1 · EULER 1767 · JWST ERA',
   ship:'chandra', lPoints:true,
   central:EARTH_CENTRAL, rails:[moonRail(90)], maxR:8e5,
   dv:100, stars:[30,60], accel:0.005, warpMax:2500, zoom0:0.0011, focus0:'ship',
@@ -1213,7 +1213,7 @@ const LEVELS=[
     return null; },
   brief:{
     phys:'Between Earth and Moon lies a point where the two pulls and the sweep of your orbit balance perfectly. Park there and you circle Earth in lockstep with the Moon, hanging on the line between them — almost. L1 is a saddle point: stable along one direction, a hilltop along the other. Getting there was the easy part (you are there). Your mission is to STAY, with a thimble of fuel and a light touch.',
-    hist:'Leonhard Euler found the three in-line balance points in 1765; Joseph-Louis Lagrange added the stable L4 and L5 in 1772 — a century before anything could fly. Today the James Webb Space Telescope lives this exact mission at the Sun–Earth L2, spending a few m/s a year to sit still in the sky.',
+    hist:'Leonhard Euler found the three in-line balance points in 1767; Joseph-Louis Lagrange added the stable L4 and L5 in 1772 — a century before anything could fly. Today the James Webb Space Telescope lives this exact mission at the Sun–Earth L2, spending a few m/s a year to sit still in the sky.',
     tip:'Watch L1 DIST. The instant it creeps, kill the drift with a tiny FINE burn along the Earth–Moon line — that is the unstable direction. Small and early beats big and late.'},
   fact:'JWST budgets roughly 2–4 m/s of station-keeping per year — the quietest driving in the solar system. The stable points L4 and L5 collect actual cosmic litter: Jupiter’s hold thousands of Trojan asteroids.'},
 
@@ -2310,7 +2310,7 @@ const JRNL={
   DATA:[
    {k:'galileo',n:'Galileo Galilei',y:'1564–1642',init:'GG',hint:'Fly THE THROW (Basics 2)',
     note:'Saw that the fall and the sideways travel are two separate stories happening at once — the insight your first thrown orbit was built on.',
-    q:'“The book of nature is written in the language of mathematics.”'},
+    q:'“Philosophy is written in this grand book, the universe… It is written in the language of mathematics.”'},
    {k:'newton',n:'Isaac Newton',y:'1643–1727',init:'IN',hint:'Fly NEWTON’S CANNONBALL (Basics 3)',
     note:'Realized the Moon is a cannonball that never lands: the same pull that drops an apple bends every orbit you will ever fly.',
     q:'“If I have seen further it is by standing on the shoulders of giants.”'},
@@ -2328,13 +2328,13 @@ const JRNL={
     q:'“This is the goal: to make available for life every place where life is possible.”'},
    {k:'noether',n:'Emmy Noether',y:'1882–1935',init:'EN',hint:'Finish the ◍ Energy Well Lab journey',
     note:'Showed that every conservation law is a symmetry in disguise: energy holds because physics doesn’t care what time it is; angular momentum because it doesn’t care which way you face.',
-    q:'Einstein called her “the most significant creative mathematical genius thus far produced.”'},
+    q:'Einstein called her “the most significant creative mathematical genius thus far produced since the higher education of women began.”'},
    {k:'johnson',n:'Katherine Johnson',y:'1918–2020',init:'KJ',hint:'Thread the re-entry corridor — win Mission 07',
     note:'Computed re-entry corridors like yours by hand. John Glenn would not fly until she personally re-checked the machine’s numbers.',
     q:'“Like what you do, and then you will do your best.”'},
    {k:'euler',n:'Leonhard Euler',y:'1707–1783',init:'LE',hint:'Reach the Moon — win Mission 08',
     note:'Wrote the mathematics of the three-body dance you flew to the Moon — and found the three in-line balance points along the way.',
-    q:'“Nothing takes place in the world whose meaning is not that of some maximum or minimum.”'},
+    q:'“Nothing at all takes place in the universe in which some rule of maximum or minimum does not appear.”'},
    {k:'lagrange',n:'Joseph-Louis Lagrange',y:'1736–1813',init:'JL',hint:'Hold the saddle — win Mission 13',
     note:'Completed the map of the five balance points, including the stable L4/L5 where the sky collects Trojan asteroids. You parked on his family’s real estate.',
     q:'“The reader will find no figures in this work.” — proudly, in a book about motion'},
@@ -2416,7 +2416,7 @@ const JOURNEY={
      {kind:'hole',patch:'●',label:'The Event Horizon',sub:'TEACHING LAB · 7 LESSONS'},
     ]},
    {key:'modern',roman:'VI',title:'THE MODERN SKY',era:'1977 – NOW',
-    chapter:'Everything the story predicted is now equipment. In 1977 the Voyagers left on a once-in-176-years alignment, stealing speed from planet after planet — a slingshot is just falling, aimed well. Rovers ride the Mars window Hohmann drew. Telescopes park on the balance points Euler and Lagrange found in empty theory. And in 2019 the Event Horizon Telescope stitched dishes across the whole planet into one instrument and photographed the shadow of a black hole — Schwarzschild’s wartime mathematics, in a picture. The story is not finished. Gravitational waves were finally heard in 2015. Galaxies rotate off-prediction, and we call the error dark matter without yet knowing whether it is someone’s Neptune or someone’s 43 arcseconds. That open question is the whole method. Fly the modern sky — the Journal you’ve been filling is the reading list.',
+    chapter:'Everything the story predicted is now equipment. In 1977 the Voyagers left on a once-in-175-years alignment, stealing speed from planet after planet — a slingshot is just falling, aimed well. Rovers ride the Mars window Hohmann drew. Telescopes park on the balance points Euler and Lagrange found in empty theory. And in 2019 the Event Horizon Telescope stitched dishes across the whole planet into one instrument and photographed the shadow of a black hole — Schwarzschild’s wartime mathematics, in a picture. The story is not finished. Gravitational waves were finally heard in 2015. Galaxies rotate off-prediction, and we call the error dark matter without yet knowing whether it is someone’s Neptune or someone’s 43 arcseconds. That open question is the whole method. Fly the modern sky — the Journal you’ve been filling is the reading list.',
     beats:[
      {kind:'level',n:11},{kind:'level',n:12},{kind:'level',n:13},
      {kind:'hole',lesson:2,patch:'📷',label:'The Picture of a Shadow',sub:'EVENT HORIZON LAB · THE EHT LESSON'},
@@ -3540,8 +3540,8 @@ const HOLE={
     { tag:'JOHN MICHELL · 1783', name:'The dark star',
       body:'Long before Einstein, a country parson asked a simple question: escape speed grows as a '+
         'star gets heavier and smaller — <b class="hot">could it ever beat light?</b> Michell did the '+
-        'arithmetic and answered yes: there could be stars whose light "would return towards them… '+
-        'rendering them invisible."<br><br>You are orbiting one. The telemetry on the right shows the '+
+        'arithmetic and answered yes: all light from such a star "would be made to return towards it, '+
+        'by its own proper gravity."<br><br>You are orbiting one. The telemetry on the right shows the '+
         '<b>escape speed</b> where you are now. Sink lower and watch it climb toward c — the speed of light.',
       hint:'Tap RETRO a few times to sink, and watch ESCAPE SPEED climb. (↺ resets you; you cannot break this probe permanently.)',
       predict:{ q:'As you sink toward the hole, how far can <b>escape speed</b> grow?',
@@ -3600,7 +3600,7 @@ const HOLE={
         '<b class="hot">itself swings around</b>, drawing rose petals. Near a black hole, orbits refuse to close.<br><br>'+
         'This is the effect that made Einstein’s reputation. Mercury’s orbit creeps around the Sun by a '+
         'stray 43 arcseconds per century that Newton could not explain. In November 1915 Einstein computed it '+
-        'from general relativity, got exactly 43 — and wrote that he had <i>palpitations of the heart</i>. '+
+        'from general relativity, got exactly 43 — and told a colleague the discovery had given him <i>palpitations of the heart</i>. '+
         'Your rosette is Mercury’s whisper, turned up to a shout.',
       hint:'Let it coast a few laps and watch the petals bloom. Then ↺ and try a wider orbit — the petals nearly close. Distance tames relativity.',
       predict:{ q:'After one full lap of this stretched orbit, its <b>low point</b> will be…',
@@ -3614,8 +3614,8 @@ const HOLE={
     { tag:'GRAVITY BENDS TIME', name:'Time runs slow',
       body:'The purple panel is now the main event. Two clocks started together: yours, and one far from '+
         'the hole. Deep in gravity, <b class="hot">yours falls behind</b> — not the mechanism, time itself.<br><br>'+
-        'This is not science fiction bookkeeping. GPS satellites run fast by 45 microseconds a day for '+
-        'exactly this reason, and your phone corrects for it before it can find you. In the film '+
+        'This is not science fiction bookkeeping. GPS satellite clocks, sitting higher in Earth’s gravity, '+
+        'run fast by 45 microseconds a day — and your phone corrects for it before it can find you. In the film '+
         '<i>Interstellar</i>, one hour on Miller’s planet cost seven years — that needs a skimming orbit '+
         'over a huge, fast-spinning hole, but the physics is this physics.',
       hint:'Sink low and hold there a while, then compare the clocks. YOUR TIME RUNS AT shows the live rate — watch it dive as r → r_s.',

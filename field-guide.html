@@ -119,7 +119,7 @@ footer .fk{font-family:var(--mono); font-size:9.5px; letter-spacing:.2em; text-t
     
     <p>Everything in this academy grows from one plain fact: things fall. Let go of anything near a planet and it gains speed downward, second after second, without limit or mercy. Height becomes speed; that trade never stops and is never suspended — not for rockets, not for astronauts, not for the Moon.</p>
     <p>Thrown sideways, you still fall — the sideways travel and the fall are two separate stories happening at once (Galileo's insight, and Lesson 2's dropped-ball race). Thrown sideways <em>fast enough</em>, something wonderful happens: the ground curves away beneath you as quickly as you drop toward it. You fall forever, and forever miss. That is the whole secret: <b>an orbit is not floating — it is falling with enough sideways speed</b> (Newton's cannonball, Lesson 3).</p>
-    <p>Everything else in this guide is refinement: how fast is fast enough (<a href="#velocity">orbital speed</a>), what shape the endless fall traces (<a href="#apsides">apoapsis &amp; periapsis</a>, <a href="#eccentricity">eccentricity</a>), and what it costs to change it (<a href="#delta-v">&Delta;v</a>, <a href="#rocket-equation">the rocket equation</a>). If you ever get lost in the jargon, come back here: it is all still just falling.</p>
+    <p>Everything else in this guide is refinement: how fast is fast enough (<a href="#velocity">orbital speed</a>), what shape the endless fall traces (<a href="#apsides">apoapsis &amp; periapsis</a>, <a href="#eccentricity">eccentricity</a>, <a href="#kepler">Kepler's laws</a>), and what it costs to change it (<a href="#delta-v">&Delta;v</a>, <a href="#rocket-equation">the rocket equation</a>). If you ever get lost in the jargon, come back here: it is all still just falling.</p>
   </section>
   <section id="altitude">
     <h2>Altitude</h2>
@@ -152,7 +152,7 @@ footer .fk{font-family:var(--mono); font-size:9.5px; letter-spacing:.2em; text-t
     <h2>Orbital period</h2>
     <p class="incockpit"><span class="ck">In the cockpit</span><span class="chip">Orbital period</span></p>
     <p>The period is how long one complete lap takes. It depends only on the size of the orbit — specifically on the average of the high and low points — and not at all on how stretched it is. Two orbits with the same average radius share the same period, however different their shapes.</p>
-    <p>Higher means slower, and steeply so: the Space Station laps Earth every ~90 minutes, while a geostationary satellite three times as far out takes a full 24 hours — which is exactly why it hangs over one spot on the ground. Lining up two craft for a <a href="#rendezvous">rendezvous</a> is a game of playing their periods against each other.</p>
+    <p>Higher means slower, and steeply so: the Space Station laps Earth every ~90 minutes, while a geostationary satellite six times as far from Earth's centre takes a full day — which is exactly why it hangs over one spot on the ground. Lining up two craft for a <a href="#rendezvous">rendezvous</a> is a game of playing their periods against each other.</p>
   </section>
   <section id="kepler">
     <h2>Kepler&rsquo;s laws &amp; the equal-areas sketch</h2>
@@ -160,12 +160,13 @@ footer .fk{font-family:var(--mono); font-size:9.5px; letter-spacing:.2em; text-t
     <p>Johannes Kepler spent a decade wringing three laws out of Tycho Brahe's naked-eye observations of Mars. First: orbits are ellipses, with the central body at one focus — not the centre. Second: a line from the body to your ship sweeps out <b>equal areas in equal times</b>. Third: the square of the <a href="#period">period</a> grows as the cube of the orbit's size.</p>
     <p>The Kepler sketch (the ◔ button, or K) draws the second law live: it shades the area you sweep in each 1/12 of a lap. Near <a href="#apsides">periapsis</a> you move fast, so the slice is short and fat; near apoapsis you crawl, so it is long and thin — but while you coast, every slice comes out the same. The caption compares the last two slices so you can catch the law in the act.</p>
     <p>Equal areas is really conservation of angular momentum wearing a toga: sweeping area at a constant rate is exactly what "spin can't appear or vanish on its own" looks like for an orbit. Fire the engine and you change the orbit, so the sketch politely starts over — the law is a promise about <em>coasting</em>.</p>
+    <p>Kepler published the laws without knowing why they were true. Newton supplied the why: all three fall out of one inverse-square pull — the same plain <a href="#falling">falling</a> this guide began with, done with mathematics.</p>
   </section>
   <section id="energy">
     <h2>Orbital energy</h2>
     <p class="incockpit"><span class="ck">In the cockpit</span><span class="chip">Specific orbital energy</span></p>
     <p>An orbit's <b>specific orbital energy</b> (shown as <span class="tt">ENERGY ε</span>) is its kinetic energy of motion plus its potential energy of height, added together per kilogram. As you coast, the two trade back and forth — faster and lower, or slower and higher — but their sum never changes.</p>
-    <p>The sign tells you the whole story. <b>Negative</b> energy is a bound orbit that comes back around. <b>Zero</b> is the exact threshold of escape. <b>Positive</b> is a hyperbolic path that never returns. Every prograde burn nudges this number up; every retrograde burn nudges it down. Escape is simply the moment it reaches zero.</p>
+    <p>The sign tells you the whole story. <b>Negative</b> energy is a bound orbit that comes back around. <b>Zero</b> is the exact threshold of escape. <b>Positive</b> is a hyperbolic path that never returns. Every prograde burn nudges this number up; every retrograde burn nudges it down — and a burn moves it furthest where you are already fast, which is the <a href="#oberth">Oberth effect</a>. Escape is simply the moment it reaches zero.</p>
     <p>The Energy Well Lab, reachable from the title screen, is this idea made visible — the funnel's depth is potential energy and the glowing plane is the total. If tooltips are the quick reference, the Lab is the long lesson.</p>
   </section>
   <section id="delta-v">
@@ -179,7 +180,7 @@ footer .fk{font-family:var(--mono); font-size:9.5px; letter-spacing:.2em; text-t
     <h2>The rocket equation (why &Delta;v is precious)</h2>
     
     <p>In 1903 — the year of the Wright Flyer — a deaf, self-taught Russian schoolteacher named Konstantin Tsiolkovsky published the master equation of spaceflight. It answers one question: given a rocket, how much <a href="#delta-v">&Delta;v</a> can it produce? The answer depends on just two things: how fast the engine throws exhaust backwards, and what <em>fraction</em> of the rocket is fuel.</p>
-    <p>The cruelty is in the word fraction. Every kilogram of fuel must itself be accelerated by the fuel behind it, so the fuel needed grows <b>exponentially</b> with the &Delta;v you want. Doubling your &Delta;v does not double the fuel — it roughly squares the rocket. That is why a 111-metre Saturn V, 85% propellant by weight, delivered a capsule the size of a small camper van to the Moon.</p>
+    <p>The cruelty is in the word fraction. Every kilogram of fuel must itself be accelerated by the fuel behind it, so the fuel needed grows <b>exponentially</b> with the &Delta;v you want. Doubling your &Delta;v does not double the fuel — it roughly squares the rocket. That is why a 111-metre Saturn V, more than 90% propellant by weight, delivered a capsule the size of a small camper van to the Moon.</p>
     <p>It is also why rockets shed <b>stages</b>: dropping an empty tank means the remaining fuel no longer pays to carry it. And it is why every mission in this academy grades you on &Delta;v spent — in the real world those "a few hundred m/s saved" are the difference between a payload and a paperweight. Tsiolkovsky wrote it plainly: Earth is the cradle of humanity, but one cannot live in a cradle forever.</p>
   </section>
   <section id="thrust">
@@ -226,7 +227,7 @@ footer .fk{font-family:var(--mono); font-size:9.5px; letter-spacing:.2em; text-t
     <p class="incockpit"><span class="ck">In the cockpit</span><span class="chip">Sphere of influence</span><span class="chip">Moon distance</span><span class="chip">Mars distance</span></p>
     <p>Real gravity never truly switches off, but near any body its pull dominates everything else. That region is the body's <b>sphere of influence</b> (SOI). The telemetry panel picks the innermost body whose SOI you are inside and reports your orbit relative to <em>that</em> body — which is why the heading flips from ORBIT · EARTH to ORBIT · MOON as you arrive.</p>
     <p>The spheres are large: the Moon's reaches about 66,100 km, Mars's about 577,000 km. The <span class="tt">MOON DIST</span> and <span class="tt">MARS DIST</span> readouts are there so you can see yourself crossing that boundary, the moment the encounter really begins.</p>
-    <p>In this simulator the switch is a display convenience — under the hood the ship always feels every body at once, including the subtle tidal tug that makes free returns and slingshots work. The SOI just decides which orbit is the useful one to <em>show</em> you.</p>
+    <p>In this simulator the switch is a display convenience — under the hood the ship always feels every body at once, including the subtle tidal tug that makes free returns and slingshots work. The SOI just decides which orbit is the useful one to <em>show</em> you. Getting your arrival to happen inside one at all is the business of the <a href="#lead-angle">lead angle</a>.</p>
   </section>
   <section id="lead-angle">
     <h2>Lead angle</h2>
@@ -245,7 +246,7 @@ footer .fk{font-family:var(--mono); font-size:9.5px; letter-spacing:.2em; text-t
     <h2>Re-entry corridor</h2>
     <p class="incockpit"><span class="ck">In the cockpit</span><span class="chip">Entry periapsis</span></p>
     <p>Coming home means dropping your <a href="#apsides">periapsis</a> into the atmosphere on purpose. But there is a corridor, and it is narrow: aim <b>too shallow</b> and you skip off the top like a stone on a pond; aim <b>too steep</b> and you arrive too fast and too low and burn up. <span class="tt">ENTRY PE</span> is where that low point currently sits against the atmosphere.</p>
-    <p>The deorbit burn itself is small — a few hundred m/s — but its <em>timing</em> decides where on the planet you come down, half a world away. Trim it with <a href="#thrust">fine control</a>, put your entry point in the corridor, and let the atmosphere do the rest of the braking that fuel would otherwise have to.</p>
+    <p>The deorbit burn itself is small — on the order of a hundred m/s — but its <em>timing</em> decides where on the planet you come down, half a world away. Trim it with <a href="#thrust">fine control</a>, put your entry point in the corridor, and let the atmosphere do the rest of the braking that fuel would otherwise have to.</p>
   </section>
 </main>
 
