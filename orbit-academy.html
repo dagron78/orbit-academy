@@ -63,6 +63,8 @@
   #surveyPod.abeam #survObs{color:var(--good)}
   #surveyPod.abeam #exposeBtn{border-color:var(--good);color:var(--good);animation:survpulse 1s infinite}
   @keyframes survpulse{0%,100%{opacity:1}50%{opacity:.5}}
+  #epiStats{font-family:var(--mono,monospace);font-size:11px;letter-spacing:.14em;color:var(--gold);
+    text-transform:uppercase;margin:2px 0 14px}
 
   /* ---------- bottom bar ---------- */
   #bottomBar{bottom:0;left:0;right:0;display:flex;align-items:flex-end;justify-content:space-between;
@@ -498,6 +500,22 @@
   </div>
 </div>
 
+<div class="screen hidden" id="epilogueScreen">
+  <div class="card" id="epilogueCard" style="max-width:780px">
+    <div class="eyebrow">A BRIEF HISTORY OF FALLING · EPILOGUE</div>
+    <h2>The Open Questions</h2>
+    <div id="epiStats"><span id="epiStops"></span> · <span id="epiMinds"></span></div>
+    <div id="epiBody"></div>
+    <div class="foot">
+      <span style="display:flex;gap:10px">
+        <button class="ghostbtn" id="epiTitleBtn">TITLE</button>
+        <button class="ghostbtn" id="epiJournalBtn">📖 OPEN THE JOURNAL</button>
+      </span>
+      <button class="bigbtn" id="epiBackBtn">◀ THE JOURNEY</button>
+    </div>
+  </div>
+</div>
+
 <div class="screen hidden" id="briefScreen">
   <div class="card">
     <div class="eyebrow" id="bfTag"></div>
@@ -770,7 +788,7 @@ const AUD={ctx:null,thr:null,thrGain:null,muted:false,
 
 /* ============================== SAVE ============================== */
 const SAVE={data:{unlocked:1,stars:{},best:{},muted:false,explain:false,kepler:false,journal:{},hints:{},
-    done:{},wellDone:false,holeDone:false,wanderDone:false},
+    done:{},wellDone:false,holeDone:false,wanderDone:false,epilogueSeen:false},
   load(){ try{ const s=localStorage.getItem('orbit-academy-v1'); if(s) Object.assign(this.data,JSON.parse(s)); }catch(e){} },
   store(){ try{ localStorage.setItem('orbit-academy-v1',JSON.stringify(this.data)); }catch(e){} }};
 SAVE.load();
@@ -2702,7 +2720,9 @@ const JRNL={
     UI.toast('📖 Journal — '+d.n+' added','good'); },
   open(from){ this.from=from||'title'; this.build();
     G.mode='journal'; UI.showHud(false); UI.showScreen('journalScreen'); },
-  close(){ if(this.from==='levels'){ goLevels(); } else { G.mode='title'; UI.showScreen('titleScreen'); } },
+  close(){ if(this.from==='levels'){ goLevels(); }
+    else if(this.from==='epilogue'){ JOURNEY.openEpilogue(); }
+    else { G.mode='title'; UI.showScreen('titleScreen'); } },
   build(){ const j=this.got(); let n=0;
     // chronological by birth year — the Journal reads as the campaign's cast, in story order
     $('jGrid').innerHTML=this.DATA.slice().sort((a,b)=>parseInt(a.y)-parseInt(b.y)).map(d=>{
@@ -2762,7 +2782,7 @@ const JOURNEY={
     beats:[
      {kind:'level',n:11},{kind:'level',n:12},{kind:'level',n:13},
      {kind:'hole',lesson:2,patch:'📷',label:'The Picture of a Shadow',sub:'EVENT HORIZON LAB · THE EHT LESSON'},
-     {kind:'coming',patch:'∞',label:'Epilogue — The Open Questions',sub:'THE STORY CONTINUES · COMING SOON'},
+     {kind:'epilogue',patch:'∞',label:'Epilogue — The Open Questions',sub:'THE STORY CONTINUES'},
     ]},
   ],
   _flat:null,
@@ -2773,6 +2793,7 @@ const JOURNEY={
     if(b.kind==='well') return !!SAVE.data.wellDone;
     if(b.kind==='wander') return !!SAVE.data.wanderDone;
     if(b.kind==='hole') return !!SAVE.data.holeDone;   // lesson beats count once the lab is finished
+    if(b.kind==='epilogue') return !!SAVE.data.epilogueSeen;   // visiting the epilogue closes the campaign
     const L=this.level(b.n);
     return L.free ? !!(SAVE.data.done&&SAVE.data.done['l'+b.n]) : !!SAVE.data.stars['l'+b.n];
   },
@@ -2784,10 +2805,35 @@ const JOURNEY={
     if(b.kind==='well'){ WELL.open(); return true; }
     if(b.kind==='wander'){ WAND.open(); return true; }
     if(b.kind==='hole'){ if(b.lesson!==undefined) HOLE.lesson=b.lesson; HOLE.open(); return true; }
+    if(b.kind==='epilogue'){ this.openEpilogue(); return true; }
     G.fromJourney=true;
     UI.openBriefing(this.level(b.n));
     return true;
   },
+  /* The Epilogue — the campaign's ending. Opening it closes the story (epilogueSeen),
+     so it doubles as the completion marker: once seen, nextUp() is null and the Journey
+     reads complete. Pure presentation — the open questions, and the Journal as reading list. */
+  openEpilogue(){
+    const first=!SAVE.data.epilogueSeen;
+    SAVE.data.epilogueSeen=true; SAVE.store();
+    G.mode='epilogue'; INPUT.thrust=false; AUD.thrust(false);
+    UI.showHud(false); this.buildEpilogue(); UI.showScreen('epilogueScreen');
+    if(first){ AUD.win(); UI.toast('✦ A Brief History of Falling — complete.','good'); }
+    if(!G.demo) startDemo();
+  },
+  EPILOGUE_HTML:
+    '<p>You have flown the whole story now — from a ball dropped through thin air to a photograph of a shadow no light escapes. Every leg of it was a prediction someone staked their name on: Halley’s comet, Le Verrier’s pen, Einstein’s forty-three arcseconds. The method never changed. Watch carefully, compute honestly, say what you should see — and then look.</p>'+
+    '<p>The story is not finished, because the sky still misbehaves. Galaxies spin as though held by matter no telescope can find; we call it <b>dark matter</b> and cannot yet say what it is. Stephen Hawking showed that black holes must faintly glow and slowly die — the mathematics is clean, but no instrument has ever caught that light. Each of these is somebody’s Uranus, drifting off its computed path: an error that is really a signal, waiting for whoever reads it right. And some predictions have already come home — gravitational waves, Einstein’s ripples in spacetime, were finally heard in 2015, a century after he wrote them down.</p>'+
+    '<p>The Journal you filled is a list of people who were once as new to this as you were — and every one of them unlocked by <i>doing</i> the thing they discovered, not by reading that they had. The next entry is blank.</p>',
+  buildEpilogue(){
+    const beats=this.flat().filter(b=>b.kind!=='coming');
+    const flown=beats.filter(b=>this.isDone(b)).length;
+    const minds=Object.keys(JRNL.got()).length, all=JRNL.DATA.length;
+    $('epiStops').textContent=flown+' / '+beats.length+' stops flown';
+    $('epiMinds').textContent=minds+' / '+all+' minds collected';
+    $('epiBody').innerHTML=this.EPILOGUE_HTML;
+  },
+  closeEpilogue(){ this.open(); },
   open(){ G.mode='journey'; INPUT.thrust=false; AUD.thrust(false); G.resumeAfterBrief=false;
     G.fromJourney=false;
     UI.showHud(false); this.build(); UI.showScreen('journeyScreen'); if(!G.demo) startDemo(); },
@@ -2813,10 +2859,12 @@ const JOURNEY={
         '<span class="jt">'+a.title+'</span><span class="era">'+a.era+'</span></div>'+
         '<p class="jnyChap">'+a.chapter+'</p><div class="jnyBeats">'+rows+'</div></div>';
     }).join('');
-    $('jnyNote').textContent=done+' / '+total+' stops flown · finished stops replay freely · FREE FLIGHT keeps every mission open';
+    $('jnyNote').textContent=next
+      ? done+' / '+total+' stops flown · finished stops replay freely · FREE FLIGHT keeps every mission open'
+      : '✦ '+total+' / '+total+' stops flown — A Brief History of Falling, complete. The Journal is your reading list; the next entry is blank.';
     const nb=$('jnyNextBtn');
     nb.disabled=!next;
-    nb.textContent=next?('NEXT STOP · '+this.beatName(next)+' ▶'):'ALL STOPS COMPLETE';
+    nb.textContent=next?('NEXT STOP · '+this.beatName(next)+' ▶'):'★ CAMPAIGN COMPLETE';
   },
 };
 
@@ -2937,7 +2985,7 @@ const UI={
       sp.classList.toggle('abeam',abeam&&!found);
     }
   },
-  showScreen(id){ ['titleScreen','journeyScreen','levelScreen','briefScreen','resultScreen','pauseScreen','wellScreen','holeScreen','wandScreen','journalScreen'].forEach(s=>
+  showScreen(id){ ['titleScreen','journeyScreen','epilogueScreen','levelScreen','briefScreen','resultScreen','pauseScreen','wellScreen','holeScreen','wandScreen','journalScreen'].forEach(s=>
     $(s).classList.toggle('hidden',s!==id)); if(!id) return; },
   hideScreens(){ this.showScreen('___'); },
   buildLevels(){
@@ -2991,9 +3039,20 @@ const UI={
         '<div>MISSION TIME<b>'+fmtDur(S.t)+'</b></div>'+
         (extra?'<div>'+extra[0]+'<b>'+extra[1]+'</b></div>':'');
       $('resultFact').textContent=L.fact||'';
-      const nx=LEVELS.find(l=>l.n===L.n+1);
-      $('rsNextBtn').style.display=(nx&&(L.n<12||!nx.free))?'inline-block':'none';
-      $('rsNextBtn').textContent=nx&&nx.n===0?'FLIGHT SCHOOL':(nx&&nx.n<0?'NEXT LESSON':'NEXT MISSION');
+      /* D2: the Journey sequences the campaign. A run launched from the Journey advances
+         the Journey (this also closes the old gap where the result screen offered no way
+         back to it); a grid run keeps the convenient n+1. */
+      if(G.journeyRun){
+        const jb=JOURNEY.nextUp();
+        $('rsNextBtn').style.display=jb?'inline-block':'none';
+        $('rsNextBtn').textContent=jb?('NEXT STOP · '+JOURNEY.beatName(jb)):'';
+        $('rsNextBtn').dataset.journey=jb?'1':'';
+      } else {
+        const nx=LEVELS.find(l=>l.n===L.n+1);
+        $('rsNextBtn').style.display=(nx&&(L.n<12||!nx.free))?'inline-block':'none';
+        $('rsNextBtn').textContent=nx&&nx.n===0?'FLIGHT SCHOOL':(nx&&nx.n<0?'NEXT LESSON':'NEXT MISSION');
+        $('rsNextBtn').dataset.journey='';
+      }
     }else{
       $('rsTitle').textContent='Mission Failed';
       $('rsTitle').style.color='var(--bad)';
@@ -3111,17 +3170,23 @@ $('bfBackBtn').onclick=()=>{ AUD.click();
   if(G.resumeAfterBrief){ G.resumeAfterBrief=false; G.mode='run'; UI.hideScreens(); }
   else if(G.fromJourney){ JOURNEY.open(); } else goLevels(); };
 $('launchBtn').onclick=()=>{ AUD.init(); AUD.click(); UI.hideScreens();
+  G.journeyRun=G.fromJourney;          // remember whether this run came from the Journey (D2)
   G.fromJourney=false;
   if(G.resumeAfterBrief){ G.resumeAfterBrief=false; G.mode='run'; return; }
   startLevel(G.pendingLevel); };
 $('jnyGridBtn').onclick=()=>{ AUD.click(); goLevels(); };
 $('jnyTitleBtn').onclick=()=>{ AUD.click(); JOURNEY.close(); };
+$('epiBackBtn').onclick=()=>{ AUD.click(); JOURNEY.closeEpilogue(); };
+$('epiTitleBtn').onclick=()=>{ AUD.click(); G.mode='title'; UI.showScreen('titleScreen'); };
+$('epiJournalBtn').onclick=()=>{ AUD.click(); JRNL.open('epilogue'); };
 $('jnyNextBtn').onclick=()=>{ AUD.init(); AUD.click(); JOURNEY.launch(JOURNEY.nextUp()); };
 $('jnyTimeline').onclick=e=>{ const r=e.target&&e.target.closest?e.target.closest('.jnyBeat'):null;
   if(!r||r.disabled) return; AUD.init(); AUD.click(); JOURNEY.launch(JOURNEY.flat()[+r.dataset.i]); };
 $('rsLevelsBtn').onclick=()=>{ AUD.click(); goLevels(); };
 $('rsRetryBtn').onclick=()=>{ AUD.click(); UI.hideScreens(); startLevel(G.L); };
-$('rsNextBtn').onclick=()=>{ AUD.click(); const nx=LEVELS.find(l=>l.n===G.L.n+1);
+$('rsNextBtn').onclick=()=>{ AUD.click();
+  if($('rsNextBtn').dataset.journey==='1'){ UI.hideScreens(); JOURNEY.launch(JOURNEY.nextUp()); return; }
+  const nx=LEVELS.find(l=>l.n===G.L.n+1);
   if(nx){ UI.hideScreens(); UI.openBriefing(nx); } };
 $('psResumeBtn').onclick=()=>{ AUD.click(); togglePause(); };
 $('psRestartBtn').onclick=()=>{ AUD.click(); UI.hideScreens(); startLevel(G.L); };
