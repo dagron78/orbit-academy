@@ -451,7 +451,7 @@
 <div class="screen" id="titleScreen">
   <div class="sup">REAL GRAVITY · REAL MISSIONS</div>
   <h1>Orbit Academy</h1>
-  <div class="sub">FROM A FALLING APPLE TO MARS<br>FLOWN ON REAL ORBITAL MECHANICS</div>
+  <div class="sub">FROM A FALLING APPLE TO A BLACK HOLE’S SHADOW<br>FLOWN ON REAL ORBITAL MECHANICS</div>
   <button class="bigbtn" id="startBtn">START TRAINING</button>
   <button class="ghostbtn" id="basicsBtn" style="margin-top:14px">🍎 NEW TO ORBITS? START WITH GRAVITY</button>
   <div id="xtraRow"><span class="xlab">EXPLORE</span>
@@ -788,8 +788,10 @@ const AUD={ctx:null,thr:null,thrGain:null,muted:false,
 
 /* ============================== SAVE ============================== */
 const SAVE={data:{unlocked:1,stars:{},best:{},muted:false,explain:false,kepler:false,journal:{},hints:{},
-    done:{},wellDone:false,holeDone:false,wanderDone:false,epilogueSeen:false},
-  load(){ try{ const s=localStorage.getItem('orbit-academy-v1'); if(s) Object.assign(this.data,JSON.parse(s)); }catch(e){} },
+    done:{},wellDone:false,holeDone:false,wanderDone:false,ehtSeen:false,epilogueSeen:false},
+  load(){ try{ const s=localStorage.getItem('orbit-academy-v1'); if(s){ const d=JSON.parse(s); Object.assign(this.data,d);
+    // pre-ehtSeen saves: the EHT reprise used to share holeDone, so a finished campaign stays finished
+    if(d.epilogueSeen&&d.ehtSeen===undefined) this.data.ehtSeen=true; } }catch(e){} },
   store(){ try{ localStorage.setItem('orbit-academy-v1',JSON.stringify(this.data)); }catch(e){} }};
 SAVE.load();
 
@@ -2745,7 +2747,7 @@ const JRNL={
 const JOURNEY={
   ACTS:[
    {key:'wanderers',roman:'I',title:'THE WANDERERS',era:'ANTIQUITY → 1610',
-    chapter:'Watch the sky long enough and five of the stars misbehave. They drift against the others night after night — and sometimes one stops, turns, and runs backwards for weeks. The Greeks called them <i>planetes</i>, wanderers, and for two thousand years astronomers stacked circle upon circle to predict that backwards loop. It mostly worked. Copernicus offered something stranger and simpler: the loop isn’t in the sky, it’s in your feet. You watch from a moving platform, and when Earth overtakes slower Mars, Mars seems to slide backwards — the way a passed car does. In 1610 Galileo’s telescope found the evidence: moons circling Jupiter, and Venus showing phases only a sun-centred sky allows. This act begins where he did — not with the heavens, but with a falling ball.',
+    chapter:'Watch the sky long enough and five of the stars misbehave. They drift against the others night after night — and sometimes one stops, turns, and runs backwards for weeks. The Greeks called them <i>planetes</i>, wanderers, and for two thousand years astronomers stacked circle upon circle to predict that backwards loop. It mostly worked. Copernicus offered something stranger and simpler: the loop isn’t in the sky, it’s in your feet. You watch from a moving platform, and when Earth overtakes slower Mars, Mars seems to slide backwards — the way a passed car does. In 1610 Galileo’s telescope found the evidence: moons circling Jupiter, and Venus showing phases only a sun-centred sky allows. This act ends where he began — not with the heavens, but with a falling ball.',
     beats:[
      {kind:'wander',patch:'🔴',label:'The Wanderer',sub:'MARS RUNS BACKWARDS · COPERNICUS · 1543'},
      {kind:'level',n:-4},
@@ -2792,7 +2794,9 @@ const JOURNEY={
     if(b.kind==='coming') return false;
     if(b.kind==='well') return !!SAVE.data.wellDone;
     if(b.kind==='wander') return !!SAVE.data.wanderDone;
-    if(b.kind==='hole') return !!SAVE.data.holeDone;   // lesson beats count once the lab is finished
+    // the lab counts when finished; the Act VI EHT reprise (a pinned lesson) counts when
+    // VISITED — its own flag, or holeDone would auto-check it in Act V and NEXT STOP would skip it
+    if(b.kind==='hole') return b.lesson!==undefined?!!SAVE.data.ehtSeen:!!SAVE.data.holeDone;
     if(b.kind==='epilogue') return !!SAVE.data.epilogueSeen;   // visiting the epilogue closes the campaign
     const L=this.level(b.n);
     return L.free ? !!(SAVE.data.done&&SAVE.data.done['l'+b.n]) : !!SAVE.data.stars['l'+b.n];
@@ -2804,7 +2808,9 @@ const JOURNEY={
     UI.hideScreens();
     if(b.kind==='well'){ WELL.open(); return true; }
     if(b.kind==='wander'){ WAND.open(); return true; }
-    if(b.kind==='hole'){ if(b.lesson!==undefined) HOLE.lesson=b.lesson; HOLE.open(); return true; }
+    if(b.kind==='hole'){ if(b.lesson!==undefined){ HOLE.lesson=b.lesson;
+      if(!SAVE.data.ehtSeen){ SAVE.data.ehtSeen=true; SAVE.store(); } }   // visiting the reprise completes it
+      HOLE.open(); return true; }
     if(b.kind==='epilogue'){ this.openEpilogue(); return true; }
     G.fromJourney=true;
     UI.openBriefing(this.level(b.n));
