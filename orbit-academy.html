@@ -65,6 +65,8 @@
   @keyframes survpulse{0%,100%{opacity:1}50%{opacity:.5}}
   #epiStats{font-family:var(--mono,monospace);font-size:11px;letter-spacing:.14em;color:var(--gold);
     text-transform:uppercase;margin:2px 0 14px}
+  .epiNudge{font-style:italic;color:var(--dim);border-top:1px solid var(--line);
+    padding-top:10px;margin-top:14px}
 
   /* ---------- bottom bar ---------- */
   #bottomBar{bottom:0;left:0;right:0;display:flex;align-items:flex-end;justify-content:space-between;
@@ -155,6 +157,9 @@
   .jnyHead .roman{font-size:10px;letter-spacing:.2em;color:var(--amber)}
   .jnyHead .jt{font-size:14px;letter-spacing:.14em;color:var(--ink)}
   .jnyHead .era{font-size:9.5px;letter-spacing:.12em;color:var(--faint);margin-left:auto}
+  .jnyHead .actdone{font-size:9px;letter-spacing:.16em;color:var(--good);
+    border:1px solid rgba(87,224,141,.35);border-radius:99px;padding:2px 8px;flex:none}
+  .jnyAct.done:before{background:var(--good);box-shadow:0 0 8px rgba(87,224,141,.6)}
   .jnyChap{font-family:var(--sans);font-size:12.5px;line-height:1.62;color:var(--dim);margin:7px 0 10px}
   .jnyBeats{display:flex;flex-direction:column;gap:6px}
   .jnyBeat{display:flex;align-items:center;gap:11px;text-align:left;width:100%;
@@ -788,7 +793,8 @@ const AUD={ctx:null,thr:null,thrGain:null,muted:false,
 
 /* ============================== SAVE ============================== */
 const SAVE={data:{unlocked:1,stars:{},best:{},muted:false,explain:false,kepler:false,journal:{},hints:{},
-    done:{},wellDone:false,holeDone:false,wanderDone:false,ehtSeen:false,epilogueSeen:false},
+    done:{},wellDone:false,holeDone:false,wanderDone:false,ehtSeen:false,epilogueSeen:false,
+    holeMax:-1,acts:{}},
   load(){ try{ const s=localStorage.getItem('orbit-academy-v1'); if(s){ const d=JSON.parse(s); Object.assign(this.data,d);
     // pre-ehtSeen saves: the EHT reprise used to share holeDone, so a finished campaign stays finished
     if(d.epilogueSeen&&d.ehtSeen===undefined) this.data.ehtSeen=true; } }catch(e){} },
@@ -1754,6 +1760,7 @@ function endLevel(win,msg,boom){
     G.over.stars=stars;
   }
   if(win&&L.free){ (SAVE.data.done=SAVE.data.done||{})['l'+L.n]=true; SAVE.store(); }
+  if(win) JOURNEY.celebrate();              // an act whose last beat this was gets its moment
   KEP.restorePref();                        // give a forced-on sketch back to the player's setting
   $('kepBtn').classList.toggle('on',KEP.on);
   setTimeout(()=>UI.showResult(),boom?1300:700);
@@ -2741,8 +2748,9 @@ const JRNL={
 /* "A Brief History of Falling" — the campaign timeline. Pure presentation layer:
    it sequences content that already exists (story order lives HERE, never in level-n
    arithmetic) and derives beat completion from SAVE. Beat kinds:
-   {kind:'level',n} | {kind:'well'} | {kind:'hole',lesson?} | {kind:'wander'} |
-   {kind:'coming',...}.
+   {kind:'level',n} | {kind:'well'} | {kind:'wander'} | {kind:'epilogue'} |
+   {kind:'hole',lesson,until} (Act V segment, done at holeMax>=until) |
+   {kind:'hole',lesson,eht:true} (the Act VI reprise, done when visited: ehtSeen).
    Renders on open only — no per-frame cost. */
 const JOURNEY={
   ACTS:[
@@ -2776,14 +2784,19 @@ const JOURNEY={
     ]},
    {key:'crack',roman:'V',title:'THE CRACK',era:'1859 – 1919',
     chapter:'Le Verrier tried his Neptune trick twice. Mercury’s closest point creeps around the Sun a whisker faster than Newton’s law allows — 43 arcseconds a century, by the modern count — so in 1859 he predicted another unseen planet, Vulcan, sunward of Mercury. Astronomers hunted it for decades. It does not exist. The error was in the law itself. In 1915 Albert Einstein rebuilt gravity from the ground up: mass doesn’t pull, it curves — things fall along the shape of spacetime. His equations produced Mercury’s missing arcseconds on the first try; he said the result gave him heart palpitations. Within months Karl Schwarzschild, calculating between artillery duties on the Russian front, solved the new equations exactly — and found a radius from which nothing returns. This act takes you there: the one well with no far side.',
+    /* The lab's 7 lessons as three story stops (holeMax segments): each `lesson` is where the
+       stop opens, each `until` the lesson whose reaching completes it — contiguous, so walking
+       the lab straight through completes all three, and Act V paces like an act, not one row. */
     beats:[
-     {kind:'hole',patch:'●',label:'The Event Horizon',sub:'TEACHING LAB · 7 LESSONS'},
+     {kind:'hole',lesson:0,until:2,patch:'🌑',label:'The Dark Star',sub:'MICHELL → SCHWARZSCHILD · LESSONS 1–2'},
+     {kind:'hole',lesson:2,until:5,patch:'🌀',label:'Where Orbits End',sub:'PHOTON SPHERE · ISCO · ROSETTE · LESSONS 3–5'},
+     {kind:'hole',lesson:5,until:6,patch:'⏳',label:'Time, and the Way Out',sub:'CLOCKS · OBERTH · HAWKING · LESSONS 6–7'},
     ]},
    {key:'modern',roman:'VI',title:'THE MODERN SKY',era:'1977 – NOW',
     chapter:'Everything the story predicted is now equipment. In 1977 the Voyagers left on a once-in-175-years alignment, stealing speed from planet after planet — a slingshot is just falling, aimed well. Rovers ride the Mars window Hohmann drew. Telescopes park on the balance points Euler and Lagrange found in empty theory. And in 2019 the Event Horizon Telescope stitched dishes across the whole planet into one instrument and photographed the shadow of a black hole — Schwarzschild’s wartime mathematics, in a picture. The story is not finished. Gravitational waves were finally heard in 2015. Galaxies rotate off-prediction, and we call the error dark matter without yet knowing whether it is someone’s Neptune or someone’s 43 arcseconds. That open question is the whole method. Fly the modern sky — the Journal you’ve been filling is the reading list.',
     beats:[
      {kind:'level',n:11},{kind:'level',n:12},{kind:'level',n:13},
-     {kind:'hole',lesson:2,patch:'📷',label:'The Picture of a Shadow',sub:'EVENT HORIZON LAB · THE EHT LESSON'},
+     {kind:'hole',lesson:2,eht:true,patch:'📷',label:'The Picture of a Shadow',sub:'EVENT HORIZON LAB · THE EHT LESSON'},
      {kind:'epilogue',patch:'∞',label:'Epilogue — The Open Questions',sub:'THE STORY CONTINUES'},
     ]},
   ],
@@ -2794,9 +2807,14 @@ const JOURNEY={
     if(b.kind==='coming') return false;
     if(b.kind==='well') return !!SAVE.data.wellDone;
     if(b.kind==='wander') return !!SAVE.data.wanderDone;
-    // the lab counts when finished; the Act VI EHT reprise (a pinned lesson) counts when
-    // VISITED — its own flag, or holeDone would auto-check it in Act V and NEXT STOP would skip it
-    if(b.kind==='hole') return b.lesson!==undefined?!!SAVE.data.ehtSeen:!!SAVE.data.holeDone;
+    // three flavours of hole beat: the Act VI EHT reprise counts when VISITED (its own flag,
+    // or holeDone would auto-check it in Act V and NEXT STOP would skip it); Act V segments
+    // count when the lab has reached their boundary lesson (holeMax) — or on old saves that
+    // finished the whole lab before segments existed (holeDone)
+    if(b.kind==='hole'){
+      if(b.eht) return !!SAVE.data.ehtSeen;
+      if(b.until!==undefined) return !!(SAVE.data.holeDone||SAVE.data.holeMax>=b.until);
+      return !!SAVE.data.holeDone; }
     if(b.kind==='epilogue') return !!SAVE.data.epilogueSeen;   // visiting the epilogue closes the campaign
     const L=this.level(b.n);
     return L.free ? !!(SAVE.data.done&&SAVE.data.done['l'+b.n]) : !!SAVE.data.stars['l'+b.n];
@@ -2806,22 +2824,33 @@ const JOURNEY={
   launch(b){
     if(!b||b.kind==='coming') return false;
     UI.hideScreens();
-    if(b.kind==='well'){ WELL.open(); return true; }
-    if(b.kind==='wander'){ WAND.open(); return true; }
-    if(b.kind==='hole'){ if(b.lesson!==undefined){ HOLE.lesson=b.lesson;
-      if(!SAVE.data.ehtSeen){ SAVE.data.ehtSeen=true; SAVE.store(); } }   // visiting the reprise completes it
-      HOLE.open(); return true; }
+    if(b.kind==='well'){ WELL.open('journey'); return true; }
+    if(b.kind==='wander'){ WAND.open('journey'); return true; }
+    if(b.kind==='hole'){ if(b.lesson!==undefined) HOLE.lesson=b.lesson;
+      if(b.eht&&!SAVE.data.ehtSeen){ SAVE.data.ehtSeen=true; SAVE.store(); }   // visiting the reprise completes it
+      HOLE.open('journey'); return true; }
     if(b.kind==='epilogue'){ this.openEpilogue(); return true; }
     G.fromJourney=true;
     UI.openBriefing(this.level(b.n));
     return true;
   },
+  /* Act-completion moments. Called from every completion site (endLevel wins, the labs'
+     final-lesson flags, holeMax advances, the epilogue): any act whose last beat just
+     completed gets one toast + the win cue, persisted in SAVE.data.acts so it never
+     repeats. Acts already complete at load are seeded silently (below, at script end),
+     and Act VI stays silent — the campaign-complete celebration owns that moment. */
+  celebrate(){ const a=SAVE.data.acts=SAVE.data.acts||{};
+    const fresh=this.ACTS.filter(x=>!a[x.key]&&x.beats.every(b=>this.isDone(b)));
+    if(!fresh.length) return;
+    fresh.forEach(x=>a[x.key]=true); SAVE.store();
+    if(fresh.length===1&&!SAVE.data.epilogueSeen){
+      AUD.win(); UI.toast('★ ACT '+fresh[0].roman+' — '+fresh[0].title+' · COMPLETE','good'); } },
   /* The Epilogue — the campaign's ending. Opening it closes the story (epilogueSeen),
      so it doubles as the completion marker: once seen, nextUp() is null and the Journey
      reads complete. Pure presentation — the open questions, and the Journal as reading list. */
   openEpilogue(){
     const first=!SAVE.data.epilogueSeen;
-    SAVE.data.epilogueSeen=true; SAVE.store();
+    SAVE.data.epilogueSeen=true; SAVE.store(); this.celebrate();
     G.mode='epilogue'; INPUT.thrust=false; AUD.thrust(false);
     UI.showHud(false); this.buildEpilogue(); UI.showScreen('epilogueScreen');
     if(first){ AUD.win(); UI.toast('✦ A Brief History of Falling — complete.','good'); }
@@ -2829,7 +2858,7 @@ const JOURNEY={
   },
   EPILOGUE_HTML:
     '<p>You have flown the whole story now — from a ball dropped through thin air to a photograph of a shadow no light escapes. Every leg of it was a prediction someone staked their name on: Halley’s comet, Le Verrier’s pen, Einstein’s forty-three arcseconds. The method never changed. Watch carefully, compute honestly, say what you should see — and then look.</p>'+
-    '<p>The story is not finished, because the sky still misbehaves. Galaxies spin as though held by matter no telescope can find; we call it <b>dark matter</b> and cannot yet say what it is. Stephen Hawking showed that black holes must faintly glow and slowly die — the mathematics is clean, but no instrument has ever caught that light. Each of these is somebody’s Uranus, drifting off its computed path: an error that is really a signal, waiting for whoever reads it right. And some predictions have already come home — gravitational waves, Einstein’s ripples in spacetime, were finally heard in 2015, a century after he wrote them down.</p>'+
+    '<p>The story is not finished, because the sky still misbehaves. Galaxies spin as though held by matter no telescope can find; we call it <b>dark matter</b> and cannot yet say what it is. Stephen Hawking showed that black holes must faintly glow and slowly die — the mathematics is clean, but no instrument has ever caught that light. Each of these is somebody’s Uranus, drifting off its computed path: an error that is really a signal, waiting for whoever reads it right. And some predictions have already come home — gravitational waves, Einstein’s ripples in spacetime, were finally heard in 2015, a century after he wrote them down. The listening has only begun: LISA will fly laser arms millions of kilometres long between three spacecraft, and pulsar astronomers, timing the galaxy’s steadiest clocks, have already caught the first hints of a slower gravitational hum rolling through everything.</p>'+
     '<p>The Journal you filled is a list of people who were once as new to this as you were — and every one of them unlocked by <i>doing</i> the thing they discovered, not by reading that they had. The next entry is blank.</p>',
   buildEpilogue(){
     const beats=this.flat().filter(b=>b.kind!=='coming');
@@ -2837,7 +2866,9 @@ const JOURNEY={
     const minds=Object.keys(JRNL.got()).length, all=JRNL.DATA.length;
     $('epiStops').textContent=flown+' / '+beats.length+' stops flown';
     $('epiMinds').textContent=minds+' / '+all+' minds collected';
-    $('epiBody').innerHTML=this.EPILOGUE_HTML;
+    // the reading list doubles as unfinished business: point at the locked cards, once
+    $('epiBody').innerHTML=this.EPILOGUE_HTML+(minds<all
+      ?'<p class="epiNudge">'+(all-minds)+' of the '+all+' minds are still locked — each locked card in the Journal names the deed that earns it.</p>':'');
   },
   closeEpilogue(){ this.open(); },
   open(){ G.mode='journey'; INPUT.thrust=false; AUD.thrust(false); G.resumeAfterBrief=false;
@@ -2861,8 +2892,10 @@ const JOURNEY={
           '<span class="bname">'+name+'<small>'+sub+'</small></span>'+
           (st!==null&&st>0?'<span class="bst">'+'★'.repeat(st)+'</span>':'')+'</button>';
       }).join('');
-      return '<div class="jnyAct"><div class="jnyHead"><span class="roman">ACT '+a.roman+'</span>'+
-        '<span class="jt">'+a.title+'</span><span class="era">'+a.era+'</span></div>'+
+      const actDone=a.beats.every(b=>this.isDone(b));
+      return '<div class="jnyAct'+(actDone?' done':'')+'"><div class="jnyHead"><span class="roman">ACT '+a.roman+'</span>'+
+        '<span class="jt">'+a.title+'</span><span class="era">'+a.era+'</span>'+
+        (actDone?'<span class="actdone">✓ COMPLETE</span>':'')+'</div>'+
         '<p class="jnyChap">'+a.chapter+'</p><div class="jnyBeats">'+rows+'</div></div>';
     }).join('');
     $('jnyNote').textContent=next
@@ -3170,7 +3203,11 @@ function doExpose(){ if(!G.L||!G.L.expose||G.mode!=='run'||G.demo) return;
     UI.toast('Empty sky — your sight was '+Math.round(r.missDeg)+'° off. Take the plate when the TUG reads ◉ ABEAM: the mass is straight out from the Sun as it draws level with you.','warn'); } }
 
 $('startBtn').onclick=()=>{ AUD.init(); AUD.click(); JOURNEY.open(); };
-$('basicsBtn').onclick=()=>{ AUD.init(); AUD.click(); goLevels(); UI.openBriefing(LEVELS.find(l=>l.n===-4)); };
+// the beginner on-ramp IS Act I of the Journey — start (or resume) it rather than routing
+// around The Wanderer; with Act I finished, the button simply opens the Journey
+$('basicsBtn').onclick=()=>{ AUD.init(); AUD.click();
+  const b=JOURNEY.ACTS[0].beats.find(x=>!JOURNEY.isDone(x));
+  if(b) JOURNEY.launch(b); else JOURNEY.open(); };
 $('backTitleBtn').onclick=()=>{ AUD.click(); G.mode='title'; UI.showScreen('titleScreen'); };
 $('bfBackBtn').onclick=()=>{ AUD.click();
   if(G.resumeAfterBrief){ G.resumeAfterBrief=false; G.mode='run'; UI.hideScreens(); }
@@ -3447,19 +3484,22 @@ const WELL={
   ],
 
   /* ---------- lifecycle ---------- */
-  open(){
+  open(from){
+    this.from=from||null;                    // 'journey' routes close() back to the Journey
     if(!this.cv){ this.build(); }
     G.mode='well'; INPUT.thrust=false; AUD.thrust(false);
     UI.showHud(false); UI.showScreen('wellScreen');
     this.resize(); this.setLesson(this.lesson); this.running=true;
   },
-  close(){ this.running=false; this.thrust=0; G.mode='title'; UI.showScreen('titleScreen'); if(!G.demo) startDemo(); },
+  close(){ this.running=false; this.thrust=0;
+    if(this.from==='journey'){ this.from=null; JOURNEY.open(); return; }
+    G.mode='title'; UI.showScreen('titleScreen'); if(!G.demo) startDemo(); },
 
   setLesson(i){
     this.lesson=clamp(i,0,this.LESSONS.length-1);
     if(this.lesson===6) JRNL.unlock('oberth');
     if(this.lesson===this.LESSONS.length-1){ JRNL.unlock('noether');
-      if(!SAVE.data.wellDone){ SAVE.data.wellDone=true; SAVE.store(); } }
+      if(!SAVE.data.wellDone){ SAVE.data.wellDone=true; SAVE.store(); JOURNEY.celebrate(); } }
     const L=this.LESSONS[this.lesson], N=this.LESSONS.length;
     $('wLessonTag').textContent='ACT '+this.ACTS[L.act];
     $('wStep').textContent='LESSON '+(this.lesson+1)+' OF '+N;
@@ -4111,11 +4151,13 @@ const HOLE={
   ],
 
   /* ---------- lifecycle ---------- */
-  open(){ if(!this.cv) this.build();
+  open(from){ this.from=from||null; if(!this.cv) this.build();
     G.mode='hole'; INPUT.thrust=false; AUD.thrust(false);
     UI.showHud(false); UI.showScreen('holeScreen');
     this.resize(); this.setLesson(this.lesson); this.running=true; },
-  close(){ this.running=false; this.thrust=0; G.mode='title'; UI.showScreen('titleScreen'); if(!G.demo) startDemo(); },
+  close(){ this.running=false; this.thrust=0;
+    if(this.from==='journey'){ this.from=null; JOURNEY.open(); return; }
+    G.mode='title'; UI.showScreen('titleScreen'); if(!G.demo) startDemo(); },
   reset(){ const L=this.LESSONS[this.lesson];
     this.S={...L.setup(),t:0,tau:0};
     this.trail.length=0; this.dvUsed=0; this.thrust=0; this.fell=false; this.escaped=false;
@@ -4128,6 +4170,8 @@ const HOLE={
     if(this.lesson===4) JRNL.unlock('einstein');
     if(this.lesson===6) JRNL.unlock('hawking');
     if(this.lesson===this.LESSONS.length-1&&!SAVE.data.holeDone){ SAVE.data.holeDone=true; SAVE.store(); }
+    // high-water mark for the Journey's Act V segments (their `until` boundaries)
+    if(this.lesson>SAVE.data.holeMax){ SAVE.data.holeMax=this.lesson; SAVE.store(); JOURNEY.celebrate(); }
     const L=this.LESSONS[this.lesson],N=this.LESSONS.length;
     $('hLessonTag').textContent=L.tag;
     $('hStep').textContent='LESSON '+(this.lesson+1)+' OF '+N;
@@ -4475,11 +4519,13 @@ const WAND={
   ],
 
   /* ---------- lifecycle ---------- */
-  open(){ if(!this.cv) this.build();
+  open(from){ this.from=from||null; if(!this.cv) this.build();
     G.mode='wander'; INPUT.thrust=false; AUD.thrust(false);
     UI.showHud(false); UI.showScreen('wandScreen');
     this.resize(); this.setLesson(this.lesson); this.running=true; },
-  close(){ this.running=false; G.mode='title'; UI.showScreen('titleScreen'); if(!G.demo) startDemo(); },
+  close(){ this.running=false;
+    if(this.from==='journey'){ this.from=null; JOURNEY.open(); return; }
+    G.mode='title'; UI.showScreen('titleScreen'); if(!G.demo) startDemo(); },
   reset(){ const L=this.LESSONS[this.lesson];
     this.t=L.t0*this.DAY;
     this.stand=L.stand; this.blend=L.stand;
@@ -4498,7 +4544,7 @@ const WAND={
     this.lesson=clamp(i,0,this.LESSONS.length-1);
     if(this.lesson>=2) JRNL.unlock('copernicus');
     if(this.lesson===this.LESSONS.length-1){ JRNL.unlock('tycho');
-      if(!SAVE.data.wanderDone){ SAVE.data.wanderDone=true; SAVE.store(); } }
+      if(!SAVE.data.wanderDone){ SAVE.data.wanderDone=true; SAVE.store(); JOURNEY.celebrate(); } }
     const L=this.LESSONS[this.lesson],N=this.LESSONS.length;
     $('nLessonTag').textContent=L.tag;
     $('nStep').textContent='LESSON '+(this.lesson+1)+' OF '+N;
@@ -4755,6 +4801,11 @@ $('journalBtn2').onclick=()=>{ AUD.click(); JRNL.open('levels'); };
 $('jBackBtn').onclick=()=>{ AUD.click(); JRNL.close(); };
 $('holeBtn').onclick=()=>{ AUD.init(); AUD.click(); HOLE.open(); };
 $('holeBtn2').onclick=()=>{ AUD.init(); AUD.click(); HOLE.open(); };
+
+// seed act-complete state for saves that predate the celebration — marked without fanfare,
+// so JOURNEY.celebrate() only ever cheers an act the player finishes from here on
+JOURNEY.ACTS.forEach(x=>{ if(x.beats.every(b=>JOURNEY.isDone(b))) SAVE.data.acts[x.key]=true; });
+SAVE.store();
 
 // returning players (any prior progress) get one nudge that the Journey now exists;
 // brand-new players land on it by default and need no telling

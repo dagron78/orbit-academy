@@ -156,7 +156,7 @@ const win = { innerWidth: 1440, innerHeight: 900, devicePixelRatio: 2,
   AudioContext: undefined, webkitAudioContext: undefined };
 const html = fs.readFileSync(path.join(__dirname, '..', 'orbit-academy.html'), 'utf8');
 const src = html.match(/<script>\n([\s\S]*)<\/script>/)[1] +
-  '\n;globalThis.__T={G,UI,INPUT,LEVELS,warpVal,NODE};\n';
+  '\n;globalThis.__T={G,UI,INPUT,LEVELS,warpVal,NODE,WAND};\n';
 const sandbox = { document: doc, window: win, localStorage: win.localStorage, performance: win.performance,
   requestAnimationFrame: win.requestAnimationFrame,
   setTimeout: fn => (timeouts.push(fn), timeouts.length), clearTimeout() {},
@@ -168,7 +168,7 @@ let loadErr = null;
 try { vm.runInContext(src, sandbox, { filename: 'orbit-academy.html<script>' }); } catch (e) { loadErr = e; }
 report('page script loads under the UI harness', !loadErr, loadErr && loadErr.message);
 if (!loadErr) {
-  const { G, INPUT, NODE } = sandbox.__T;
+  const { G, UI, INPUT, LEVELS, NODE, WAND } = sandbox.__T;
   const flush = () => { while (timeouts.length) timeouts.shift()(); };
   function frames(n) { for (let i = 0; i < n; i++) { const cb = rafPending; rafPending = null;
     if (!cb) throw new Error('main loop stopped'); clock += 1000 / 60; cb(clock); } }
@@ -180,7 +180,14 @@ if (!loadErr) {
   }
   report('title screen has the 🍎 basics button', html.includes('id="basicsBtn"'));
   els.basicsBtn.onclick();
-  report('basics button opens the Lesson 1 briefing', G.mode === 'brief' &&
+  report('basics button starts Act I of the Journey — The Wanderer, not a bypass',
+    G.mode === 'wander');
+  WAND.close();
+  report('closing the Journey-launched Wanderer returns to the Journey (not the title)',
+    G.mode === 'journey');
+  // the lesson arc itself runs on the grid path — its n+1 chaining is what this suite pins
+  UI.openBriefing(LEVELS.find(l => l.n === -4));
+  report('the Lesson 1 briefing opens (grid path)', G.mode === 'brief' &&
     els.bfTag.textContent === 'GRAVITY · LESSON 1 OF 4', `bfTag="${els.bfTag.textContent}"`);
   report('no-engine lessons say so in the briefing', els.bfMeta._html.includes('NO ENGINE'));
   const arc = [

@@ -25,9 +25,11 @@ so a session inheriting zero context gets the amendments as well as the plan.
 | 5 · The Invisible Planet | ✅ merged | `invisible-planet` | `test-invisible-planet.js` | Act III closer as a **story level** (`LEVELS` n:17) — Le Verrier's Neptune; hidden perturber, honest residual |
 | 6 · The finale | ✅ merged | `finale` | `test-finale.js` | Epilogue screen ("The Open Questions"), campaign-completion state, full-campaign playthrough test; debts D2/D3 cleared |
 
-**The Journey today:** 26 beats — **all 26 playable, 0 `coming` placeholders**. The last
+**The Journey today:** 28 beats — **all 28 playable, 0 `coming` placeholders**. The last
 beat is the Epilogue (`{kind:'epilogue'}`); visiting it sets `epilogueSeen` and the campaign
-reads complete. Per act: I:3 II:3 III:2 IV:12 V:1 VI:5. **Every act is finished.**
+reads complete. Per act: I:3 II:3 III:2 IV:12 V:3 VI:5. (**Amended by the §7 second pass:**
+Act V is now three `holeMax` segments over the Horizon lab's 7 lessons, so the shipped 26
+became 28.) **Every act is finished.**
 
 **Hosted artifacts are current with `main`.** Republished 24 Jul 2026 from merged `main`
 @ `0357566` — the **complete campaign including the post-ship review fixes (§7)** — with the
@@ -271,6 +273,28 @@ Still open after this pass: **D1** (Kepler first-slice underweight) and **D5** (
 card / survey affordances still never rendered in a real browser — the extension was
 unavailable in this session too; three sessions running. Open with the D5 checklist next
 time a browser is available).
+
+### Second pass — the review's suggested improvements · branch `journey-polish`
+
+The same review's improvement list, implemented (all 13 suites green; no physics, tuned
+constants, or §3 contracts touched):
+
+1. **Act-completion moments.** `JOURNEY.celebrate()` is called from every completion site;
+   a newly complete act gets one toast + the win cue, persisted in `SAVE.data.acts`. Acts
+   already complete at load are seeded silently, and Act VI stays silent — the
+   campaign-complete state owns that moment. Finished act headers show `✓ COMPLETE`.
+2. **Act V is three stops, not one row.** The Horizon lab's 7 lessons are segmented (The
+   Dark Star 1–2 · Where Orbits End 3–5 · Time, and the Way Out 6–7) on a new
+   `SAVE.data.holeMax` high-water mark; `holeDone` remains the old-save fallback, so
+   finished labs migrate all-done. The Journey is now **28 beats**.
+3. **Journey-launched labs close back to the Journey** (`open('journey')`/`.from`) — the
+   lab-side twin of the D2 fix; free-play opens still exit to the title.
+4. **The 🍎 basics button routes through Act I** — it launches the first incomplete Act I
+   beat (The Wanderer for a new player) instead of bypassing the Journey. The tutorial
+   suite's n+1 lesson arc now runs on the grid path it actually pins.
+5. **The Epilogue nudges at unfinished collecting** (`.epiNudge`, when minds < all) and
+   closes on the next instruments listening — LISA's million-kilometre laser arms and the
+   pulsar-timing hum (first hints, 2023) — per `DRAFT-epilogue.md`'s own note.
 
 ## 8. Revised budget
 

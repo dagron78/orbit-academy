@@ -91,7 +91,7 @@ comments (these are also the anchors `extract-core.py` depends on — don't rena
 |---|---|
 | `CONSTANTS` | μ values (km³/s²), radii, warp ladder, formatters (`fmtKm/fmtV/fmtDur/fmtMET`) |
 | `AUDIO` | Lazy WebAudio: noise-loop thrust, blips, win/fail cues |
-| `SAVE` | `localStorage` key `orbit-academy-v1`: `{unlocked, stars{}, best{}, muted, explain, kepler, journal{}, hints{}, done{}, wellDone, holeDone, wanderDone, ehtSeen, epilogueSeen}` — `load()` migrates pre-`ehtSeen` finished campaigns (grants `ehtSeen` when `epilogueSeen` is set) |
+| `SAVE` | `localStorage` key `orbit-academy-v1`: `{unlocked, stars{}, best{}, muted, explain, kepler, journal{}, hints{}, done{}, wellDone, holeDone, wanderDone, ehtSeen, epilogueSeen, holeMax, acts{}}` — `load()` migrates pre-`ehtSeen` finished campaigns (grants `ehtSeen` when `epilogueSeen` is set); `holeMax` is the highest Horizon-lab lesson reached (−1 default, drives Act V's segments); `acts{}` marks celebrated act completions (complete acts are seeded silently at script end for older saves) |
 | `PHYSICS` | `railPos/railVel`, `accelAt`, `adaptDt`, `rk4`, `elements`, `dominant`, `relTo` |
 | `LEVEL DATA` | `LEVELS` array — every mission is pure config (schema below) |
 | `GAME STATE` | canvas setup, `G` (game), `INPUT`, `startLevel`, `startDemo` (title-screen attract sim) |
@@ -126,7 +126,10 @@ update the status doc as part of any slice.
 `JOURNEY` (its own banner section, between ACADEMY JOURNAL and UI) is a **pure
 presentation layer**: an `ACTS` array of six acts, each `{key, roman, title, era,
 chapter}` plus ordered beats. Beat kinds: `{kind:'level',n}` · `{kind:'well'}` ·
-`{kind:'hole',lesson?}` · `{kind:'wander'}` · `{kind:'epilogue'}` (the terminal beat) ·
+`{kind:'wander'}` · `{kind:'epilogue'}` (the terminal beat) ·
+`{kind:'hole',lesson,until}` (an **Act V segment** — opens the Horizon lab at `lesson`,
+done once the lab has reached `until`) · `{kind:'hole',lesson,eht:true}` (the Act VI
+reprise — done when visited) ·
 `{kind:'coming',label,sub,patch}` (**none remain — the campaign is fully built out**).
 **Story order lives here, never in level `n` arithmetic** — missions keep their numbers, and
 the Act IV sequence deliberately places M14 after M07.
@@ -137,15 +140,31 @@ the Act IV sequence deliberately places M14 after M07.
   `WELL.open()`/`HOLE.open()`/`WAND.open()` for labs and micro-modes — `hole` beats
   can pin a lesson index).
   The briefing's BACK button returns to the Journey when it was opened from there
-  (`G.fromJourney`). FREE FLIGHT · ALL MISSIONS routes to the untouched level grid.
+  (`G.fromJourney`), and a Journey-launched lab or micro-mode closes back to the
+  Journey too (`open('journey')` sets `.from`; free-play opens still exit to the
+  title). The 🍎 **basics button routes through Act I** — it launches the first
+  incomplete Act I beat (The Wanderer for a new player) instead of bypassing the
+  Journey. FREE FLIGHT · ALL MISSIONS routes to the untouched level grid.
   The screen renders on open only — no per-frame work.
+- **Act V is three stops, not one row.** The Horizon lab's 7 lessons are segmented
+  (`The Dark Star` 1–2 · `Where Orbits End` 3–5 · `Time, and the Way Out` 6–7) via
+  `SAVE.data.holeMax`, the highest lesson reached (set in `HOLE.setLesson`). Segments
+  are contiguous (`lesson` = previous `until`), so walking the lab straight through
+  completes all three; an old save with `holeDone` reads all-done via the fallback.
+- **Act completions celebrate.** `JOURNEY.celebrate()` — called from every completion
+  site (`endLevel` wins, the labs' final-lesson flags, `holeMax` advances, the
+  epilogue) — marks newly complete acts in `SAVE.data.acts` and fires one toast + the
+  win cue. Acts already complete at load are seeded silently (script end), and Act VI
+  stays silent: the campaign-complete state owns that moment. The timeline shows
+  `✓ COMPLETE` on finished act headers.
 - **Completion is derived, not duplicated:** missions from `SAVE.data.stars`; free/
   tutorial levels from the new `SAVE.data.done` map (set in `endLevel(win)` for
   `free` levels, keyed `'l'+n`); labs and micro-modes from `SAVE.data.wellDone`/
-  `holeDone`/`wanderDone` (set when `setLesson` reaches each one's final lesson); the
-  **Act VI EHT reprise** (`{kind:'hole',lesson:2}`) from its own `SAVE.data.ehtSeen`,
-  set when the beat is *launched* — it used to share `holeDone`, which Act V necessarily
-  sets first, so NEXT STOP silently skipped the reprise; the
+  `holeDone`/`wanderDone` (set when `setLesson` reaches each one's final lesson);
+  Act V segments from `holeMax` (above); the
+  **Act VI EHT reprise** (`{kind:'hole',lesson:2,eht:true}`) from its own
+  `SAVE.data.ehtSeen`, set when the beat is *launched* — it used to share `holeDone`,
+  which Act V necessarily sets first, so NEXT STOP silently skipped the reprise; the
   **Epilogue** from `SAVE.data.epilogueSeen` (set when its screen opens).
   Old saves migrate via the `Object.assign` defaults, plus one explicit step in
   `SAVE.load()`: a pre-`ehtSeen` save with `epilogueSeen` set gets `ehtSeen` too, so a
@@ -155,7 +174,10 @@ the Act IV sequence deliberately places M14 after M07.
   Hawking radiation, gravitational waves, the Journal as reading list) and sets
   `epilogueSeen`. Because that is the last incomplete beat, seeing it makes `nextUp()`
   return `null`, and the Journey renders its complete state (`★ CAMPAIGN COMPLETE`, a
-  celebratory note). The prose lives in `JOURNEY.EPILOGUE_HTML` (JS, so the suite reads it).
+  celebratory note). The prose lives in `JOURNEY.EPILOGUE_HTML` (JS, so the suite reads it);
+  it now closes with the next instruments listening (LISA, pulsar timing), and when minds
+  are missing the screen appends a one-line nudge at the locked Journal cards
+  (`.epiNudge`, built in `buildEpilogue`).
 - **The result-screen NEXT follows the Journey (Slice 6, debt D2 fixed).** A run launched
   from the Journey (`G.journeyRun`, set in `launchBtn` from `G.fromJourney`) routes its
   `#rsNextBtn` to `JOURNEY.nextUp()` ("NEXT STOP · …") instead of grid `n+1` — which also
@@ -395,9 +417,10 @@ Engineering notes:
 - Fail-safety: lessons 1–2 cannot fail (no engine, win on the way down — objectives are
   checked before crash detection in `checkEvents`); lessons 3–4 have coaching `fail()`
   messages (not enough sideways speed / accidental deorbit) and `R` restarts instantly.
-- Title screen gained `#basicsBtn` ("🍎 NEW TO ORBITS? START WITH GRAVITY") which opens
-  the Lesson 1 briefing directly; `missionTag()` renders headers for `n<=0` levels from
-  their `tag` alone (no "MISSION 0-4").
+- Title screen gained `#basicsBtn` ("🍎 NEW TO ORBITS? START WITH GRAVITY"), which now
+  launches the first incomplete Act I beat of the Journey (The Wanderer for a brand-new
+  player — the campaign's on-ramp, not a bypass around it); `missionTag()` renders
+  headers for `n<=0` levels from their `tag` alone (no "MISSION 0-4").
 - `dev/test-tutorial.js` covers it two ways: scripted pilots fly each lesson through the
   game's own integrator + objective semantics (including the no-burn fail path), then a
   stubbed-DOM run of the whole page (same harness style as `test-well.js`) clicks from the

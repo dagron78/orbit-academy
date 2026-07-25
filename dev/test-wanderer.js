@@ -325,10 +325,11 @@ chk('...so the Journey beat now reads done and the campaign moves on',
   JOURNEY.isDone(beat) && JOURNEY.nextUp() !== beat && JOURNEY.nextUp().n === -4,
   'next: ' + JOURNEY.beatName(JOURNEY.nextUp()));
 WAND.close();
-chk('exit returns to the title screen', G.mode === 'title');
+chk('a Journey-launched exit returns to the Journey, not the title', G.mode === 'journey');
 WAND.open();
 chk('re-entering the beat works (finished stops replay freely)', G.mode === 'wander');
 WAND.close();
+chk('a free-play (direct) exit still returns to the title screen', G.mode === 'title');
 
 /* ---- old saves: migrate clean, and the beat is correctly NOT done ---- */
 { const old = boot({ unlocked: 6, stars: { l1: 3, l2: 2 }, best: {}, muted: false, journal: { newton: true } });

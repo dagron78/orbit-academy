@@ -92,10 +92,14 @@ chk('Act III: The Comet (slice 4) then The Invisible Planet (slice 5) — both r
   LEVELS.find(l => l.n === 17).name === 'The Invisible Planet');
 chk('Act IV: Energy Well first, then M1–7, M14 after M7, then M8–10',
   beatsOf('engineers')[0].kind === 'well' && lvSeq('engineers') === '1,2,3,4,5,6,7,14,8,9,10');
-chk('Act V: the Event Horizon Lab', beatsOf('crack').length === 1 && beatsOf('crack')[0].kind === 'hole');
-chk('Act VI: M11–13, EHT reprise (hole lesson), then the real Epilogue beat (slice 6)',
+const segs = beatsOf('crack');
+chk('Act V: the Event Horizon Lab as three contiguous story stops covering all 7 lessons',
+  segs.length === 3 && segs.every(b => b.kind === 'hole' && b.lesson !== undefined && b.until !== undefined && !b.eht) &&
+  segs[0].lesson === 0 && segs.every((b, i) => i === 0 || b.lesson === segs[i - 1].until) &&
+  segs[2].until === HOLE.LESSONS.length - 1);
+chk('Act VI: M11–13, EHT reprise (eht-flagged hole lesson), then the real Epilogue beat (slice 6)',
   lvSeq('modern') === '11,12,13' &&
-  beatsOf('modern').some(b => b.kind === 'hole' && b.lesson !== undefined) &&
+  beatsOf('modern').some(b => b.kind === 'hole' && b.eht) &&
   beatsOf('modern')[beatsOf('modern').length - 1].kind === 'epilogue');
 
 // --- every non-coming beat resolves to something real ---
@@ -103,7 +107,7 @@ chk('every level beat resolves to a real level', JOURNEY.flat().filter(b => b.ki
   .every(b => LEVELS.some(l => l.n === b.n)));
 chk('hole lesson beats point at a real lesson', JOURNEY.flat().filter(b => b.kind === 'hole' && b.lesson !== undefined)
   .every(b => b.lesson >= 0 && b.lesson < HOLE.LESSONS.length));
-const eht = JOURNEY.flat().find(b => b.kind === 'hole' && b.lesson !== undefined);
+const eht = JOURNEY.flat().find(b => b.eht);
 chk('the EHT reprise targets the EHT lesson', /event horizon telescope|eht|picture/i.test(
   HOLE.LESSONS[eht.lesson].name + ' ' + HOLE.LESSONS[eht.lesson].body), HOLE.LESSONS[eht.lesson].name);
 chk('every playable level except the sandbox appears exactly once',
@@ -119,9 +123,10 @@ chk('the wander beat resolves to the shipped mode',
   JOURNEY.flat().filter(b => b.kind === 'wander').length === 1 && WAND.LESSONS.length > 0);
 
 // --- save shape ---
-chk('fresh save carries done/wellDone/holeDone/wanderDone/ehtSeen defaults',
+chk('fresh save carries done/wellDone/holeDone/wanderDone/ehtSeen/holeMax/acts defaults',
   typeof SAVE.data.done === 'object' && SAVE.data.wellDone === false && SAVE.data.holeDone === false &&
-  SAVE.data.wanderDone === false && SAVE.data.ehtSeen === false);
+  SAVE.data.wanderDone === false && SAVE.data.ehtSeen === false &&
+  SAVE.data.holeMax === -1 && typeof SAVE.data.acts === 'object');
 
 // --- next-up on a fresh save ---
 chk('fresh save: next up is The Wanderer (Act I now opens the campaign)',
@@ -152,6 +157,14 @@ chk('briefing BACK returns to the journey (not the grid)', G.mode === 'journey')
 JOURNEY.launch(JOURNEY.flat().find(b => b.kind === 'well'));
 chk('a well beat opens the Energy Well Lab', G.mode === 'well');
 WELL.close();
+JOURNEY.launch(segs[0]);
+chk('an Act V segment opens the lab at its lesson without touching ehtSeen',
+  G.mode === 'hole' && HOLE.lesson === 0 && SAVE.data.ehtSeen === false);
+HOLE.close();
+chk('…and a Journey-launched lab closes back to the Journey, not the title', G.mode === 'journey');
+HOLE.open(); HOLE.setLesson(segs[0].until); HOLE.close();
+chk('reaching a segment boundary completes that stop only (holeMax semantics)',
+  JOURNEY.isDone(segs[0]) && !JOURNEY.isDone(segs[1]) && SAVE.data.holeMax === segs[0].until);
 JOURNEY.launch(eht);
 chk('the EHT beat opens the Event Horizon Lab at its lesson', G.mode === 'hole' && HOLE.lesson === eht.lesson);
 chk('…and visiting the reprise completes it via its OWN flag (holeDone untouched)',
@@ -169,13 +182,16 @@ chk('winning a free level records it in SAVE.data.done', SAVE.data.done['l-4'] =
 chk('…and persists', JSON.parse(P.store['orbit-academy-v1']).done['l-4'] === true);
 chk('…and the beat now reads done, next moves on (Wanderer → Basics 1 → Basics 2)',
   JOURNEY.isDone(JOURNEY.flat().find(b => b.n === -4)) && JOURNEY.nextUp().n === -3);
+startLevel(LEVELS.find(l => l.n === -3)); endLevel(true);
+chk('completing an act\'s last beat celebrates the act — once, persisted in SAVE.data.acts',
+  SAVE.data.acts.wanderers === true &&
+  P.els.toasts.children.some(c => /ACT I — THE WANDERERS/.test(c.textContent)));
 WELL.open(); WELL.setLesson(WELL.LESSONS.length - 1); WELL.close();
 chk('finishing the Well journey sets wellDone', SAVE.data.wellDone === true &&
   JOURNEY.isDone(JOURNEY.flat().find(b => b.kind === 'well')));
 HOLE.open(); HOLE.setLesson(HOLE.LESSONS.length - 1); HOLE.close();
-chk('finishing the Horizon journey sets holeDone — completing the Act V lab beat, not the reprise',
-  SAVE.data.holeDone === true &&
-  JOURNEY.isDone(JOURNEY.flat().find(b => b.kind === 'hole' && b.lesson === undefined)));
+chk('finishing the Horizon journey sets holeDone — completing every Act V segment',
+  SAVE.data.holeDone === true && segs.every(b => JOURNEY.isDone(b)));
 
 // --- unlock chain survives an out-of-order Journey win (M14 after M07) ---
 SAVE.data.unlocked = 8; // grid state after winning M07
@@ -225,6 +241,9 @@ const R = boot();
 chk('brand-new player gets no journey hint', !R.els.toasts || !R.els.toasts.children.length);
 R.els.startBtn.onclick();
 chk('START TRAINING opens the Journey', R.G.mode === 'journey');
+R.els.basicsBtn.onclick();
+chk('the 🍎 basics button starts Act I — The Wanderer — for a brand-new player',
+  R.G.mode === 'wander');
 
 /* ---------------- everything done (incl. the Epilogue) → journey complete state ---------------- */
 // deliberately a PRE-ehtSeen save (the reprise used to share holeDone): a finished
@@ -235,6 +254,9 @@ for (const n of [-4, -3, -2, -1, 0, 16, 17]) ALLDONE.done['l' + n] = true;   // 
 const Z = boot(ALLDONE);
 chk('pre-ehtSeen finished campaign migrates finished (ehtSeen granted at load)',
   Z.SAVE.data.ehtSeen === true);
+chk('…its six acts are seeded complete at load, silently (no ACT toast in arrears)',
+  Object.keys(Z.SAVE.data.acts).length === 6 &&
+  !Z.els.toasts.children.some(c => /ACT [IV]+ —/.test(c.textContent)));
 chk('all stops flown (Epilogue seen): nextUp is null', Z.JOURNEY.nextUp() === null);
 Z.JOURNEY.open();
 chk('NEXT STOP disables and reads campaign-complete', Z.els.jnyNextBtn.disabled &&
