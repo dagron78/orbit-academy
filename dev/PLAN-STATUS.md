@@ -30,8 +30,9 @@ beat is the Epilogue (`{kind:'epilogue'}`); visiting it sets `epilogueSeen` and 
 reads complete. Per act: I:3 II:3 III:2 IV:12 V:1 VI:5. **Every act is finished.**
 
 **Hosted artifacts are current with `main`.** Republished 24 Jul 2026 from merged `main`
-@ `8ba934b` — the **complete campaign, including the finale/epilogue** — with the documented
-cross-link swap (repo files stay relative). Nothing trails; the campaign is fully shipped.
+@ `0357566` — the **complete campaign including the post-ship review fixes (§7)** — with the
+documented cross-link swap (repo files stay relative). Nothing trails; the campaign is fully
+shipped.
 
 ---
 
@@ -243,10 +244,11 @@ per-level answers.
 
 ---
 
-## 7. Post-ship review fixes · 24 Jul 2026 · branch `review-fixes`
+## 7. Post-ship review fixes · 24 Jul 2026 · branch `review-fixes` (merged @ `0357566`, artifacts republished)
 
 A full review against the plan (all 13 suites green before and after) found four lapses;
-all four are fixed on this branch. No physics, tuned constants, or §3 contracts touched.
+all four are fixed, merged to `main`, and live in both hosted artifacts. No physics, tuned
+constants, or §3 contracts touched.
 
 1. **The EHT reprise could never be the NEXT STOP.** `{kind:'hole',lesson:2}` derived
    completion from `holeDone`, which Act V's lab necessarily sets before the player reaches

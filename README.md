@@ -33,10 +33,12 @@ lead angles, and transfer times match textbook values.
     cross-links in publish copies only): in the game copy, point `const DOCS_URL` at the
     hosted Field Guide URL; in the guide copy, point the header `.backlink` href at the
     hosted game URL. Publish the guide first if its URL ever changes. Both hosted copies
-    republished 24 Jul 2026 from merged `main` at `8ba934b` — the **complete campaign**
+    republished 24 Jul 2026 from merged `main` at `0357566` — the **complete campaign**
     (14 missions / labs / nodes / journal / The Journey / The Wanderer / The Comet /
-    The Invisible Planet / **the Epilogue + completion state**). Favicons in use: 🚀 game,
-    📖 Field Guide. **The hosted copies are current with `main`** as of that republish.
+    The Invisible Planet / the Epilogue + completion state) **plus the post-ship review
+    fixes** (the EHT reprise as a real stop, the title-screen line — see PLAN-STATUS §7).
+    Favicons in use: 🚀 game, 📖 Field Guide. **The hosted copies are current with `main`**
+    as of that republish.
 - Built with Claude (Fable 5), July 2026. This README is the handoff doc for future
   sessions (including Opus) working on the code.
 
