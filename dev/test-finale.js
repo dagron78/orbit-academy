@@ -101,6 +101,13 @@ chk('the epilogue prose is substantial and in the house voice (no lorem)',
 chk('…and names the open questions the campaign set up',
   /dark matter/i.test(body) && /Hawking/i.test(body) && /gravitational waves/i.test(body) &&
   /Le Verrier|Uranus/i.test(body));
+chk('…and points at the next instruments listening (LISA, pulsar timing)',
+  /LISA/.test(body) && /pulsar/i.test(body));
+chk('with minds missing, the epilogue nudges at the locked Journal cards',
+  body.includes('still locked'));
+JRNL.DATA.forEach(d => JRNL.unlock(d.k)); JOURNEY.buildEpilogue();
+chk('…and with every mind collected, the nudge stands down',
+  !P.els.epiBody._html.includes('still locked'));
 chk('the completion stats render (stops flown + minds collected)',
   /^\d+ \/ \d+ stops flown$/.test(P.els.epiStops.textContent) &&
   /^\d+ \/ \d+ minds collected$/.test(P.els.epiMinds.textContent),
@@ -124,9 +131,11 @@ chk('START TRAINING opens the Journey on a fresh save', Q.G.mode === 'journey');
 function complete(b) {
   if (b.kind === 'level') { Q.startLevel(Q.LEVELS.find(l => l.n === b.n)); Q.endLevel(true); }
   else if (b.kind === 'well') { Q.WELL.open(); Q.WELL.setLesson(Q.WELL.LESSONS.length - 1); Q.WELL.close(); }
-  // hole beats go through the real Journey launch: the Act V lab completes by reaching its
-  // last lesson (holeDone); the Act VI EHT reprise completes by being visited (ehtSeen)
-  else if (b.kind === 'hole') { Q.JOURNEY.launch(b); Q.HOLE.setLesson(Q.HOLE.LESSONS.length - 1); Q.HOLE.close(); }
+  // hole beats go through the real Journey launch: Act V segments complete by reaching
+  // their boundary lesson (holeMax/until); the EHT reprise completes by being visited
+  else if (b.kind === 'hole') { Q.JOURNEY.launch(b);
+    if (b.until !== undefined) Q.HOLE.setLesson(b.until);
+    Q.HOLE.close(); }
   else if (b.kind === 'wander') { Q.WAND.open(); Q.WAND.setLesson(Q.WAND.LESSONS.length - 1); Q.WAND.close(); }
   else if (b.kind === 'epilogue') { Q.JOURNEY.openEpilogue(); }
 }
@@ -144,11 +153,13 @@ chk('the campaign plays through to completion from a fresh save',
 chk('the last stop flown was the Epilogue', last && last.kind === 'epilogue');
 chk('every non-coming beat is done at the end',
   Q.JOURNEY.flat().filter(b => b.kind !== 'coming').every(b => Q.JOURNEY.isDone(b)));
-// 26 beats, 26 distinct stops: the Act VI EHT reprise no longer shares holeDone — it has
-// its own ehtSeen, so NEXT STOP actually stops there instead of skipping to the Epilogue.
-chk('the walk took 26 steps — every beat is a distinct stop, the EHT reprise included',
-  steps === 26 && walked.filter(k => k === 'hole').length === 2,
+// 28 beats, 28 distinct stops: Act V is three holeMax segments, and the Act VI EHT
+// reprise has its own ehtSeen — NEXT STOP visits every one of them.
+chk('the walk took 28 steps — every beat is a distinct stop (3 Act V segments + the reprise)',
+  steps === 28 && walked.filter(k => k === 'hole').length === 4,
   steps + ' steps: ' + walked.join(' '));
+chk('every act got its completion mark along the way',
+  Object.keys(Q.SAVE.data.acts).length === 6);
 Q.JOURNEY.open();
 chk('the completed Journey reads campaign-complete and celebrates',
   Q.els.jnyNextBtn.textContent === '★ CAMPAIGN COMPLETE' && Q.els.jnyNextBtn.disabled &&
@@ -157,7 +168,7 @@ chk('the completed Journey reads campaign-complete and celebrates',
 // it collects the mission + last-lesson minds (not every card; that is test-journal's job).
 Q.JOURNEY.openEpilogue();
 chk('the epilogue reflects the campaign it just closed (all stops flown, minds counted)',
-  /^26 \/ 26 stops flown$/.test(Q.els.epiStops.textContent) &&
+  /^28 \/ 28 stops flown$/.test(Q.els.epiStops.textContent) &&
   Object.keys(Q.JRNL.got()).length > 0, Q.els.epiStops.textContent + ' · ' + Q.els.epiMinds.textContent);
 
 /* ================= 3. debt D2 — the result NEXT respects the Journey ================= */
