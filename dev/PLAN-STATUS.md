@@ -32,9 +32,9 @@ Act V is now three `holeMax` segments over the Horizon lab's 7 lessons, so the s
 became 28.) **Every act is finished.**
 
 **Hosted artifacts are current with `main`.** Republished 24 Jul 2026 from merged `main`
-@ `0357566` — the **complete campaign including the post-ship review fixes (§7)** — with the
-documented cross-link swap (repo files stay relative). Nothing trails; the campaign is fully
-shipped.
+@ `7168f63` — the **complete campaign including both §7 passes (the review fixes and the
+journey polish)** — with the documented cross-link swap (repo files stay relative). Nothing
+trails; the campaign is fully shipped.
 
 ---
 
