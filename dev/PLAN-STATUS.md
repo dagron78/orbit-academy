@@ -283,6 +283,10 @@ row: `#cPredict`, `#surveyPod`, the telescope-beam render, the ABEAM pulse, and 
 reach L16/L17 by seeding `localStorage['orbit-academy-v1']` and calling
 `startLevel(LEVELS.find(l=>l.n===16))` from the console rather than playing 15 missions first.
 
+**Both hosted artifacts republished 26 Jul 2026** from merged `main` @ `022f72c`, carrying the
+D1 fix. Favicons unchanged (🚀 game, 📖 Field Guide) — keep them stable; they are how a reader
+finds the tab. Nothing trails `main`.
+
 Also this session: the repo was pushed to GitHub for the first time —
 `https://github.com/dagron78/orbit-academy` (`main` plus the seven merged feature branches;
 GitHub's own initial commit carrying the MIT `LICENSE` was merged in rather than overwritten).
