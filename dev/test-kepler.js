@@ -88,8 +88,16 @@ chk('coasting fills the sketch with slices', KEP.segs.length >= 10, KEP.segs.len
 const areas = KEP.segs.map(s => s.area);
 const mean = areas.reduce((x, y) => x + y, 0) / areas.length;
 const worst = Math.max(...areas.map(x => Math.abs(x - mean) / mean));
-chk('KEPLER II: all slices equal within 2% on an e≈0.6 ellipse', worst < 0.02,
-  'worst deviation ' + (worst * 100).toFixed(2) + '%  (mean ' + (mean / 1e6).toFixed(1) + ' Mkm²)');
+chk('KEPLER II: all slices equal within 0.1% on an e≈0.6 ellipse', worst < 0.001,
+  'worst deviation ' + (worst * 100).toFixed(3) + '%  (mean ' + (mean / 1e6).toFixed(1) + ' Mkm²)');
+
+// D1 regression guard. reset() empties `cur`, so the first slice used to begin at its
+// first T/600 sample instead of at the reset point and came out ~1.9% light — the reason
+// this file once needed a 2% tolerance. It must now measure like any other slice.
+const rest = areas.slice(1), restMean = rest.reduce((x, y) => x + y, 0) / rest.length;
+chk('the first slice after a reset is not light (D1)',
+  Math.abs(areas[0] - restMean) / restMean < 0.001,
+  'slice 1 runs ' + ((areas[0] / restMean - 1) * 100).toFixed(3) + '% vs the rest');
 
 // slices must differ in SHAPE (fat near perigee, thin near apogee) while equal in area:
 // compare max radius reached by the points of the two extreme slices

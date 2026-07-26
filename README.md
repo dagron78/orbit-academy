@@ -490,8 +490,10 @@ on-canvas sim-note states the model's limits (no light bending, no frame draggin
 coasting, it accumulates the area swept about the central body in 1/12-lap slices
 (sampled in `step()`'s substep loop, ~50 points/slice) and draws them as alternating
 translucent fans under the planet, with a caption comparing the last two slices —
-Kepler's second law, produced live by the integrator (test asserts equality within 2%
-on an e≈0.6 ellipse). Burns reset the sketch (the law is about coasting); slices that
+Kepler's second law, produced live by the integrator (test asserts equality within 0.1%
+on an e≈0.6 ellipse). A slice is seeded with the position it starts from — both at a
+slice boundary and after any `reset()`, which is what keeps the first slice from
+measuring light. Burns reset the sketch (the law is about coasting); slices that
 would be under-sampled at extreme warp are discarded, not shown wrong. Has an Explain
 Mode entry and a Field Guide section (`kepler`).
 

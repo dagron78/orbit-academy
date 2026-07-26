@@ -2615,6 +2615,13 @@ const KEP={
     if(S.dvUsed!==this.lastDv){ this.lastDv=S.dvUsed; this.reset(); }
     if(!this.T){ const o=elements(L.mu,S.x,S.y,S.vx,S.vy);
       if(!(o.e<1)||!o.T){ return; } this.T=o.T; }
+    /* Seed the slice with the position it starts from. A slice closed at a boundary
+       seeds the next one (below), but reset() empties `cur` — so without this the
+       first slice after any reset began at its first T/600 sample instead of at t=0
+       and came out one sample (~2%) light. tick() runs after the substep, so we also
+       restart the clocks here: that puts the slice's time origin at the seed point
+       rather than a substep before it, and slice 1 measures like every other. */
+    if(!this.cur.length){ this.cur.push(S.x,S.y); this.tPt=0; this.tSeg=0; return; }
     this.tPt+=dt; this.tSeg+=dt;
     if(this.tPt>=this.T/600){ this.tPt=0; this.cur.push(S.x,S.y); }
     if(this.tSeg>=this.T/this.N){

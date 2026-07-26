@@ -151,7 +151,7 @@ Each is pinned by a test; the test is named so you know what will fail.
 
 | # | Debt | Where | Suggested owner |
 |---|---|---|---|
-| D1 | `KEP`'s **first slice after any `reset()` is ~2% light** — `reset()` empties `cur`, so slice 1 misses one `T/600` sample of sweep. Pre-existing, affects every level, currently *documented by test* rather than fixed. One-line fix in shared `KEP` code. | `KEPLER SKETCH` | Any slice authorised to touch `KEP` |
+| D1 | ~~`KEP`'s first slice after any `reset()` is ~2% light~~ — **fixed 26 Jul 2026.** `tick()` now seeds an empty `cur` with the current position and restarts its clocks there, so a slice's geometric and time origins coincide after a reset exactly as they already did at a slice boundary. Measured on the test's e≈0.59 ellipse: slice 1 went **−1.881% → −0.015%** vs the others (~142×), and the residual no longer scales with the substep. `test-kepler.js`'s tolerance is now **0.1%, not 2%**, plus a named D1 regression guard. All 13 suites green. | `KEPLER SKETCH` | ✅ done |
 | D2 | ~~The result NEXT follows `n`-order, not Journey order~~ — **cleared, Slice 6.** A run launched from the Journey (`G.journeyRun`) routes its result NEXT to `JOURNEY.nextUp()`; grid runs keep `n+1`. This also fixed a real gap: a Journey run's result screen previously had no path back to the Journey. — `test-finale.js` | `UI.showResult` | ✅ done |
 | D3 | ~~"Kepler sketch taught" (Act II) / "L-points as theory" (Act III) live in prose, not beats~~ — **resolved, Slice 6: prose is the final answer.** Both are taught by existing *playable* content the prose points at — the Kepler sketch is a live **K**-toggle introduced in Act II's flight training (and its own journal unlock), and the Lagrange points are flown as M13's actual mechanic, named in Act III's chapter as the theory that predicted them. Neither needs its own beat. | `JOURNEY.ACTS` | ✅ done |
 | D4 | ~~Hosted artifacts trail `main`~~ — **cleared 24 Jul 2026:** both republished from merged `main` @ `8ba934b` (the complete campaign, finale included). Current with `main`; nothing trails. | — | ✅ done |
@@ -238,7 +238,7 @@ the same distances.
 | Orbit closure after one revolution | Δa −1e-6 %, Δe −1.7e-10 |
 | `adaptDt` from 0.59 AU to 35 AU | 33,797 s → the **60,000 s clamp**; ~39,650 substeps/orbit |
 | Wall clock, full orbit at 25,000,000× | **95 s**; worst frame **13 substeps** (worry mark ≈ 3,500) |
-| Kepler slices on e = 0.967, clockwise | equal to **0.001%** (slices 2+); `KEP` is winding-agnostic — it takes `Math.abs` of the signed shoelace sum |
+| Kepler slices on e = 0.967, clockwise | equal to **0.001%** (slices 2+); `KEP` is winding-agnostic — it takes `Math.abs` of the signed shoelace sum. The "slices 2+" caveat is historical: since D1's fix (26 Jul 2026) slice 1 measures with them |
 
 **The integrator is not the limiting factor at outer-solar-system scales.** Framing (the
 zoom floor) and readout formatting (`fmtDur`) were the real constraints, and both now have
@@ -273,6 +273,19 @@ Still open after this pass: **D1** (Kepler first-slice underweight) and **D5** (
 card / survey affordances still never rendered in a real browser — the extension was
 unavailable in this session too; three sessions running. Open with the D5 checklist next
 time a browser is available).
+
+**Update, 26 Jul 2026.** **D1 is fixed** (see its row in §4). **D5 is still open — now four
+sessions.** The browser tools loaded in this session, but no Chrome extension was paired
+(`list_connected_browsers` returned empty) even though Chrome itself was running; the tools
+being available is not the same as an extension being connected, so check
+`list_connected_browsers` first rather than assuming. The D5 checklist is still just its §4
+row: `#cPredict`, `#surveyPod`, the telescope-beam render, the ABEAM pulse, and the reveal —
+reach L16/L17 by seeding `localStorage['orbit-academy-v1']` and calling
+`startLevel(LEVELS.find(l=>l.n===16))` from the console rather than playing 15 missions first.
+
+Also this session: the repo was pushed to GitHub for the first time —
+`https://github.com/dagron78/orbit-academy` (`main` plus the seven merged feature branches;
+GitHub's own initial commit carrying the MIT `LICENSE` was merged in rather than overwritten).
 
 ### Second pass — the review's suggested improvements · branch `journey-polish`
 
