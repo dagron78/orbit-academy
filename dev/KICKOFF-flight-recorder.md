@@ -7,23 +7,28 @@ written by the same hand and deserves the same suspicion.
 
 > **The prompt that starts this slice** (paste into a fresh session in `~/Games`):
 >
-> > Read `dev/KICKOFF-flight-recorder.md` and build Slice 3 of the Reach programme — record,
-> > replay, ghost, debrief and a shareable run URL. Read `README.md`, `dev/PLAN-reach.md` and
-> > `dev/PLAN-STATUS-reach.md` first; run the whole suite before you change anything so you
-> > know the baseline is green. Work on a branch off `main`, ship `dev/test-replay.js` with it,
-> > verify a real replay in a real browser, update the README and `PLAN-STATUS-reach.md`, and
-> > write `dev/KICKOFF-open-doors.md` for the next slice. Don't merge or republish artifacts
+> > Read `dev/KICKOFF-flight-recorder.md` and build Slice 3 of the Reach programme — record a
+> > run as its burn schedule, replay it through the game's own integrator, race it against the
+> > 3★ scripted pilot, debrief it from the player's own numbers, and put the schedule in a
+> > shareable URL. Read `README.md`, `dev/PLAN-reach.md` and `dev/PLAN-STATUS-reach.md` first;
+> > run the whole suite before you change anything so you know the baseline is green. Work on a
+> > branch off `main`, ship `dev/test-replay.js` with it, and clear debt R1 while you are in
+> > there — a 🔗 LINK TO THIS control on the result screen, the labs and the briefing, so deep
+> > links are finally discoverable from inside the game. Verify a real replay in a real browser
+> > (serve with `python3 -m http.server 8731` — `file://` is refused by the automation
+> > extension, and Chrome here is stuck fullscreen so use a same-origin iframe for any narrow
+> > viewport). Update the README and `PLAN-STATUS-reach.md`, and write
+> > `dev/KICKOFF-open-doors.md` for the next slice. Don't merge, push, or republish artifacts
 > > without asking me.
 
 ## Baseline
 
 ```bash
-cd ~/Games && git log --oneline -3
-git branch -a                            # `hands` may still be unmerged — see "Before you start"
+cd ~/Games && git log --oneline -3        # main @ fda14e7: the Hands merge + its record commit
 cd dev && python3 extract-core.py
 for t in test-*.js; do echo "== $t"; node $t; done   # every one must end ": ALL PASS" / "ALL PASS"
 python3 build-field-guide.py && node test-explain.js
-ls test-*.js | wc -l                     # count them; never trust a prose count
+ls test-*.js | wc -l                      # 15 as of slice 2 — count them; never trust a prose count
 ```
 
 Read first: `../README.md` (architecture, level schema, the ⚠️ tuned-constants table, and the
@@ -32,11 +37,14 @@ Read first: `../README.md` (architecture, level schema, the ⚠️ tuned-constan
 
 ### Before you start
 
-**Slice 2 shipped on branch `hands` and may not be merged.** Check. If `main` does not contain
-`dev/test-mobile.js`, ask Charlie whether to branch off `hands` instead — slices 2 and 3 both
-touch the result screen and the bottom bar, and rebasing that later is worse than branching
-right. The hosted artifacts trail `main` by at least one slice either way; republishing is
-Charlie's call, never yours.
+Slices 1 and 2 are both **merged and pushed**; `main` @ `fda14e7` is the whole programme to
+date, 15 suites green, and `origin/main` matches. Branch off `main`.
+
+**The hosted artifacts trail `main` by two slices** and republishing is Charlie's call, never
+yours — but know that it is pending, because it changes what "done" means for this slice: a
+shareable run URL that only exists on someone's laptop is not shared with anyone. If the share
+feature lands and the artifacts are still stale, say so explicitly rather than reporting the
+slice complete.
 
 ## What to build
 
