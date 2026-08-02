@@ -11,21 +11,22 @@ test that pins each), and the open debts.
 | Slice | State |
 |---|---|
 | 1 · The Front Door | **DELIVERED & MERGED** — branch `front-door`, fast-forwarded to `main` @ `31afba3` on Charlie's instruction (2 Aug 2026). 14 suites green on merged `main`, tree clean. Artifacts **not** republished — hosted game + Field Guide are one slice behind `main`. |
-| 2 · Hands | **DELIVERED, awaiting review** — branch `hands`, **not merged**, off `main` @ `0dd3dee` (2 Aug 2026). 15 suites green (`test-mobile.js` is new), verified in Chrome at 390/430 px. Debts R2 and R3 cleared. Artifacts **not** republished. |
+| 2 · Hands | **DELIVERED & MERGED** — branch `hands`, fast-forwarded to `main` @ `a2745c2` on Charlie's instruction (2 Aug 2026). 15 suites green on merged `main`, tree clean; verified in Chrome at 390/430 px and unchanged at 1500 px. Debts R2 and R3 cleared, R4–R6 opened. Artifacts **not** republished. |
 | 3 · The Flight Recorder | not started |
 | 4 · Show In The Well | not started |
 | 5 · Open Doors | not started |
 | 6 · The Workshop | not started |
 | 7 · New Physics | not started |
 
-**Current head:** branch `hands`, off `main` @ `0dd3dee`, **15 suites green**
-(`ls dev/test-*.js` = 15, counted not quoted, 2 Aug 2026). `main` itself is still `0dd3dee` with
-14. The programme's starting baseline was `45b1408` with 13.
+**Current head:** `main` @ `a2745c2`, tree clean, **15 suites green** (`ls dev/test-*.js` = 15,
+counted not quoted, verified on merged `main`, 2 Aug 2026). The programme's starting baseline
+was `45b1408` with 13.
 
-**Hosted artifacts trail `main` by one slice, and `main` now trails `hands`** — the deep links,
-the cold open and the whole phone layout are local-only until someone merges and republishes.
-Both are Charlie's call; the publish procedure (and the two cross-links to swap) is in
-`README.md`.
+**Hosted artifacts now trail `main` by two slices** — the deep links, the cold open and the
+whole phone layout are all local-only until someone republishes. That is Charlie's call; the
+procedure (and the two cross-links to swap) is in `README.md`. Worth noting for whoever does
+it: the mobile work is the part of this programme a hosted copy most needs, since an artifact
+URL is the form a phone actually receives the game in.
 
 ---
 
