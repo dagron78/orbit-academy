@@ -69,6 +69,7 @@ node test-comet.js        # The Comet: Halley re-derived, warp gating, sketch re
 node test-invisible-planet.js  # Neptune re-derived, drift honest, planet hidden -> INVISIBLE PLANET: ALL PASS
 node test-finale.js       # Epilogue screen + full-campaign playthrough + D2      -> FINALE: ALL PASS
 node test-routing.js      # deep links, embed mode, the cold open, prose clamp   -> ROUTING: ALL PASS
+node test-mobile.js       # phone layout, the telemetry strip, two-finger rotate -> MOBILE: ALL PASS
 python3 build-field-guide.py && node test-explain.js  # Explain Mode + Field Guide -> EXPLAIN: ALL PASS
 ```
 
@@ -85,7 +86,7 @@ extracted script is the quick syntax gate.
 
 ---
 
-## File map (`orbit-academy.html`, ~4,730 lines)
+## File map (`orbit-academy.html`, ~5,170 lines)
 
 One file: CSS → DOM skeleton → one `<script>`. The script is organized by banner
 comments (these are also the anchors `extract-core.py` depends on — don't rename
@@ -115,6 +116,7 @@ comments (these are also the anchors `extract-core.py` depends on — don't rena
 | *(L16 in `LEVEL DATA`)* | **The Comet** — Act III's opener, a story level rather than a mode (see below) |
 | *(L17 in `LEVEL DATA`)* | **The Invisible Planet** — Act III's closer, a survey level with a hidden perturber (see below) |
 | `ROUTE` | `ROUTE` — deep links (`?mission=` / `?basics=` / `?lab=` / …), embed mode, and the cold open (see below) |
+| *(in `UI`)* | **The phone layout** — `narrowView()`, `UI.layoutHud()`, `UI.buildStrip()`, `UI.fitHud()`, and `#telStrip` (see Hands, below) |
 | `MAIN LOOP` | rAF frame: rotation (real-time), `step`, particles, prediction refresh cadence, render; routes to `WELL.frame`/`HOLE.frame`/`WAND.frame` by `G.mode` |
 
 ### The Journey — "A Brief History of Falling" (the story campaign)
@@ -625,6 +627,72 @@ headless harnesses boot unchanged. `dev/test-routing.js` boots the whole page on
 re-derives its expectations from `LEVELS`/`WELL.LESSONS`/`HOLE.LESSONS` rather than hard-coding
 them.
 
+## Hands — the phone layout, touch targets & two-finger rotate
+
+Slice 2 of the **Reach** programme. No physics; attitude is not state the integrator owns.
+
+**The bug was not the one the plan described, and the correction matters.** `PLAN-reach.md` and
+`REVIEW-competitive-2026.md` §G1 both said `@media (max-width:760px){#telemetry{display:none}}`
+hid the telemetry panel on a phone. It never did: **`UI.showHud()` writes an inline
+`style.display`, and an inline style beats a media query**, so that rule had no effect from the
+first frame of the first flight. Measured at 390 px before any change, the real failure was
+*collision* — the 196 px panel overlapped the mission panel by **9,968 px²** (the objectives were
+unreadable underneath it) and `#surveyPod`, which carries L17's EXPOSE control, overlapped the
+bottom bar by **20,650 px²** because it was positioned at a hard-coded `bottom:96px` against a bar
+that wraps to 194 px at that width. The Event Horizon lab was worse and had **no narrow rules at
+all**: `#hSide` sat entirely on top of `#hLesson`. The prescribed fix — a compact strip — was
+right anyway; the diagnosis in those two documents is not.
+
+**`#telStrip`** is the phone's telemetry: a hairline-separated wrapping strip along the top edge
+carrying **ALT / AP / PE plus every row the level defines in its own `hud()`**, with a `▾ ALL`
+chip that expands `#telemetry` beneath it as a sheet. It is written inside `UI.updateHud()` from
+the *same* `rows` array the desktop table is built from — one writer, so a phone can never show
+something the desktop is not. Cells are rebuilt only when the label *set* changes; otherwise
+only `textContent` is written, so the 8 Hz tick allocates nothing. Labels carry the same
+`data-explain` keys, so Explain Mode reaches the strip too.
+
+- **The layout switch is JS, not the cascade** (`narrowView()` / `UI.layoutHud()`), for the
+  reason above: whatever hides the panel has to survive the `showHud` inline-style path.
+  `NARROW_W = 760` must stay in step with the `@media (max-width:760px)` block; the suite
+  asserts they match. `UI.layoutHud()` is the only writer of either element's display.
+- **`--stripH` / `--barH` / `--sideH`** are measured by `UI.fitHud()` and are what keep the
+  mission panel, toasts, `#tutPrompt`, `#surveyPod`, the lab lesson cards and the lab side
+  panels clear of each other. They are *measured* because at phone widths both the strip and
+  every control bar wrap, so their heights are not constants — the old hard-coded `96px` is
+  precisely the bug. `fitHud()` runs at 2 Hz from `frame()`, **above the mode dispatch** (all
+  three labs return early), and only when `narrowView()`; it is inert where there is no layout
+  to measure, so the headless harnesses boot unchanged.
+- **A hidden number is a deleted lesson.** The narrow block previously set `display:none` on
+  `#wEnergy table` and `#nSide table` as well. Those readouts are back: at phone widths the
+  three lab tables lay out as a wrapping row of label/value chips (`display:flex` +
+  `tbody{display:contents}`) — short and wide instead of tall and narrow — and the lesson cards
+  yield their ceiling to `calc(100vh - var(--barH) - var(--sideH) - 36px)`. Prose scrolls; every
+  word stays in the DOM, as with the slice-1 clamp. The only `display:none` left in that block
+  is `.kbtn small`, the keyboard hints, which are meaningless on glass.
+- **Touch targets** are keyed off `@media (max-width:760px),(pointer:coarse)` — the *pointer*,
+  so a tablet gets them and a mouse never does at any width. Measured in Chrome at 390 px: all
+  15 visible bottom-bar controls ≥ 44×44. Hiding the keyboard hints is what pays for the extra
+  height; `.pod{flex-wrap:wrap}` and a single-row `#dvPod` keep the bar to ~190 px.
+- **Two-finger rotate** (`touchSpan`/`touchAngle`/`TWIST_MIN` in `INPUT`, beside pinch-zoom):
+  twisting the pinch turns the ship, taking exactly the three steps the keyboard path takes in
+  `frame()` — clear the attitude lock, move `S.att`, bank `S.flags.rot` (which Flight School's
+  objectives read). Screen y is flipped against the world, so a counter-clockwise twist on glass
+  is a *decreasing* screen angle and an *increasing* `S.att`; hence `S.att -= d`. A ~5°
+  (`TWIST_MIN`) deadzone means a straight pinch never nudges the attitude on its way, and two
+  fingers cancel the pan the first finger armed. Discoverability: a one-time `HINTS.show('twist',…)`
+  fires at the first level start on a coarse pointer, naming all three gestures.
+- Basics 1's first objective read "Watch ALT (top right)". It now reads "up top" — on a phone
+  ALT is in the strip, and a tutorial that points at the wrong corner is the exact failure this
+  slice exists to fix.
+
+Covered by `dev/test-mobile.js` (→ `MOBILE: ALL PASS`), which **asserts the values, not the
+CSS**: it boots the whole page at 390×730 and requires every row every level defines to be
+reachable in the DOM with the same text the desktop table shows, and to *move when the sim
+does*. Six deliberate mutations were checked against it — dropping the custom rows, blank
+values, a frozen strip, no strip at all, a flipped twist sign, and a missing twist deadzone —
+and all six fail the suite. Touch-target geometry and where the panels actually land are not
+assertable in a stub DOM and were measured in a real browser; see `PLAN-STATUS-reach.md` §2.
+
 ## Explain Mode & the Field Guide
 
 A player-toggleable in-game glossary. With Explain Mode **on**, hovering (or tapping, or
@@ -794,6 +862,14 @@ for briefing prose. Canvas draws bodies procedurally (gradients, no image assets
 - Objective `test()` functions run every physics substep (up to 3,500/frame at high
   warp) — keep them cheap, no allocation-heavy work.
 - Toasts self-dedupe on identical text within 4 s (`UI.toast`).
+- **An inline style beats a media query, and this file writes a lot of inline `style.display`.**
+  `@media (max-width:760px){#telemetry{display:none}}` shipped for months doing nothing, because
+  `UI.showHud()` sets `#telemetry.style.display` on every level start. If you want a HUD element
+  to change with the viewport, the decision belongs in `UI.layoutHud()` (which is also the only
+  thing a headless suite can assert — the stub DOM has no stylesheet). See Hands.
+- **`--stripH` / `--barH` / `--sideH` are measured, not chosen.** Every control bar wraps at
+  phone widths, so anything positioned relative to one must read `UI.fitHud()`'s measurement.
+  A hard-coded `bottom:96px` is how the survey pod ended up 60 px inside a three-row bar.
 - `WARP_LADDER` is global; per-level `warpMax` picks the usable prefix — `warpLadderMax`
   walks DOWN from the top, so appending a rung is invisible to every level whose `warpMax`
   does not admit it. The 25,000,000× top rung is shared by the two outer-solar-system
@@ -840,7 +916,7 @@ runs the survey, catches the tug's reversal, sights the empty sky and reveals Ne
   (needs a landing/terminal-descent mechanic — currently "surface = crash").
 - Multiple simultaneous maneuver nodes (the planner currently holds one — enough for
   every mission, but chained TLI+capture planning would want two).
-- Mobile ergonomics: larger touch targets, two-finger rotate gesture.
+- ~~Mobile ergonomics: larger touch targets, two-finger rotate gesture.~~ **Done** — see Hands.
 - Level-select flourish: per-mission drawn patches instead of emoji.
 - Optional "physics inspector" overlay: live vis-viva / energy readouts for classroom use.
   (Partly done — the Energy Well Lab is a standalone version of this.)

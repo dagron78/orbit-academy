@@ -39,6 +39,21 @@
   #telemetry td:first-child{color:var(--dim);font-size:10px;letter-spacing:.06em}
   #telemetry td:last-child{text-align:right}
 
+  /* The phone's telemetry (slice 2, "Hands"). A hairline-separated wrapping strip along the
+     top edge carrying ALT/AP/PE plus every row the level itself defines — on L17 those three
+     custom rows ARE the puzzle, so they are not optional furniture. Written from the same
+     rows array as the table above by UI.updateHud(); ▾ opens the full table beneath it.
+     UI.layoutHud() owns which of the two is on screen — never the cascade, because
+     UI.showHud() writes an inline display that would beat any media query. */
+  #telStrip{top:0;left:0;right:0;display:none;flex-wrap:wrap;gap:1px;background:var(--line);
+    border-bottom:1px solid var(--line);pointer-events:auto;z-index:7}
+  #telStrip .tcell{flex:1 1 auto;min-width:74px;padding:5px 8px;background:rgba(10,16,28,.94);
+    backdrop-filter:blur(6px)}
+  #telStrip .tk{font-size:8.5px;letter-spacing:.1em;color:var(--dim);white-space:nowrap}
+  #telStrip .tv{font-size:12.5px;line-height:1.3;color:var(--ink);font-variant-numeric:tabular-nums}
+  #telStrip .tmore{flex:0 0 auto;min-width:44px;display:flex;align-items:center;justify-content:center;
+    color:var(--cyan);font-size:13px;letter-spacing:.1em}
+
   #toasts{top:12px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;z-index:8}
   .toast{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:7px 14px;font-size:11.5px;
     letter-spacing:.04em;max-width:520px;text-align:center;animation:toastIn .25s ease}
@@ -380,19 +395,61 @@
      doors leading out of it. Saving is untouched: a student who does the lesson keeps the star. */
   .chromeMin #titleScreen .cred,.chromeMin #backTitleBtn{display:none}
 
+  /* ---------- narrow viewports (slice 2, "Hands") ----------
+     The rule this block replaced was `#telemetry{display:none}`, and the governing principle
+     of everything below is the one that rule broke: A HIDDEN NUMBER IS A DELETED LESSON.
+     Nothing here removes a readout. The main HUD swaps its side panel for #telStrip; the three
+     labs keep their tables and lay them out as wrapping label/value chips instead of a tall
+     column, and dock clear of their own control bar. --barH / --stripH are measured by
+     UI.fitHud(), because at these widths both bars wrap and their heights are not constants. */
   @media (max-width:760px){
-    #telemetry{display:none}
-    #missionPanel{max-width:230px}
+    /* #telemetry is now the strip's expanded sheet — shown only when the player asks. */
+    #telemetry{top:calc(var(--stripH,52px) + 6px);left:10px;right:10px;width:auto;
+      max-height:52vh;overflow-y:auto;pointer-events:auto;z-index:9}
+    #missionPanel{max-width:230px;top:calc(var(--stripH,52px) + 6px)}
+    #toasts{top:calc(var(--stripH,52px) + 8px)}
+    /* both of these used a hard-coded 96px, which the wrapped bar overruns by ~60px */
+    #tutPrompt,#surveyPod{bottom:calc(var(--barH,150px) + 10px)}
     .card{padding:16px 18px}
-    #wLesson{width:calc(100% - 24px);max-height:42vh}
-    #wEnergy{top:auto;bottom:120px;right:12px;width:172px}
+    /* keyboard hints are dead weight on a phone, and they are what makes the controls tall */
+    .kbtn small{display:none}
+    .pod{flex-wrap:wrap;justify-content:center}
+    #bottomBar{gap:6px;padding:6px}
+    /* the Δv gauge stacks three lines on a desktop and was spending a whole row on it */
+    #dvPod{flex-direction:row;align-items:center;min-width:0;gap:9px;flex:1 1 100%}
+    #dvBar{flex:1 1 auto;height:6px}
+
+    /* The lesson card yields to the readouts rather than the other way round: its ceiling is
+       whatever is left once the panel and the bar have taken theirs. Prose scrolling is the
+       slice-1 clamp precedent — every word stays in the DOM. #hLesson had no narrow rule at
+       all, which is why the Horizon lab's side panel sat directly on top of it. */
+    #wLesson,#hLesson,#nLesson{width:calc(100% - 24px);
+      max-height:calc(100vh - var(--barH,150px) - var(--sideH,230px) - 36px)}
+    #wEnergy,#hSide,#nSide{top:auto;bottom:calc(var(--barH,150px) + 8px);left:12px;right:12px;width:auto}
     #wTube{height:150px;width:40px}
-    #wEnergy table{display:none}
-    #wBar,#nBar{gap:6px;padding:6px}
-    #nLesson{width:calc(100% - 24px);max-height:38vh}
-    #nSide{top:auto;bottom:132px;right:12px;width:188px}
-    #nSide table{display:none}
+    #wBar,#hBar,#nBar{gap:6px;padding:6px}
     #nFlip{min-width:0}
+    /* the tables these three panels carry used to be display:none here. Same numbers,
+       laid out as a wrapping row of chips — short and wide instead of tall and narrow. */
+    #wTable,#hTable,#nTable{display:flex;flex-wrap:wrap;gap:1px 12px}
+    #wTable tbody,#hTable tbody,#nTable tbody{display:contents}
+    #wTable tr,#hTable tr,#nTable tr{display:flex;align-items:baseline;gap:5px}
+    #wTable td,#hTable td,#nTable td{padding:0}
+    #wTable tr.rule td,#hTable tr.rule td,#nTable tr.rule td{border-top:none;padding-top:0}
+    #wEnergy .techhead{padding-top:0}
+  }
+
+  /* Touch targets. Keyed off the pointer, not the width, so a tablet gets them too and a
+     mouse never does — the desktop layout is a committed design and this slice is about
+     size, not style. 44px is the Apple/WCAG floor; these controls were 34-36px tall. */
+  @media (max-width:760px),(pointer:coarse){
+    .kbtn{min-height:44px;min-width:44px}
+    .kbtn.hold{min-width:76px}
+    .wnav button{min-height:44px;padding:6px 15px}
+    #briefBtn{min-height:44px;padding:3px 12px}
+    #exposeBtn{min-height:44px}
+    .ghostbtn{min-height:44px}
+    #nFlip{min-height:44px}
   }
 </style>
 
@@ -415,6 +472,8 @@
   <div class="tsec" id="telTitle" data-explain="soi">ORBIT · EARTH</div>
   <table id="telTable"></table>
 </div>
+
+<div class="hud" id="telStrip" style="display:none"></div>
 
 <div class="hud" id="toasts"></div>
 <div class="hud" id="tutPrompt"></div>
@@ -1020,7 +1079,8 @@ const LEVELS=[
   predHorizon:700, predEvery:200,
   setup(){ return {x:0,y:R_E+100,vx:-0.001,vy:0,att:Math.PI/2}; },
   objectives:[
-   {label:'Hands off everything. Watch ALT (top right) — gravity is already pulling you down', sticky:true,
+   // "up top", not "top right": on a phone ALT reads from the strip along the top edge
+   {label:'Hands off everything. Watch ALT up top — gravity is already pulling you down', sticky:true,
     test:(S)=>hyp(S.x,S.y)-R_E<=92},
    {label:'Watch VEL climb — the longer you fall, the faster you go (press . or WARP + to speed up time)', sticky:true, needsPrev:true,
     test:(S)=>hyp(S.vx,S.vy)>=0.8},
@@ -1591,6 +1651,18 @@ function resize(){ DPR=Math.min(window.devicePixelRatio||1,2);
   cv.width=W*DPR; cv.height=H*DPR; cv.style.width=W+'px'; cv.style.height=H+'px'; }
 window.addEventListener('resize',resize); resize();
 
+/* Phone/tablet layout switch. The JS owns this decision rather than the cascade alone,
+   because UI.showHud() writes an inline display on #telemetry and an inline style beats a
+   media query — the old `@media{#telemetry{display:none}}` was in fact never winning.
+   Must stay in step with the @media (max-width:760px) breakpoint in the CSS. */
+const NARROW_W=760;
+function narrowView(){ return (window.innerWidth||1024)<=NARROW_W; }
+/* Touch, asked properly: a coarse pointer, not a narrow window. A tablet at 1024px is a
+   touch device and a small desktop window is not. Inert where matchMedia is absent. */
+function coarsePointer(){
+  return !!(window.matchMedia&&window.matchMedia('(pointer:coarse)').matches);
+}
+
 const STARS=[]; (function(){ for(let i=0;i<420;i++) STARS.push({x:Math.random(),y:Math.random(),
   s:Math.random()<0.12?1.6:0.9, a:0.25+Math.random()*0.5}); })();
 
@@ -1634,6 +1706,11 @@ function startLevel(L){
   $('kepBtn').classList.toggle('on',KEP.on);
   UI.buildMission(); UI.showHud(true);
   G.mode='run';
+  /* On glass there are no A/D keys and the ⟲/⟳ buttons are the least obvious thing on the
+     bar, so the gesture that replaces them is named on arrival rather than discovered by
+     accident — the same rule every other tool in the game is held to. */
+  if(coarsePointer())
+    HINTS.show('twist','on touch: drag to pan, pinch to zoom, and twist two fingers to turn the ship');
   // first-use nudges, one each, at the mission where the tool starts paying off
   if(!L.tut&&!L.free){
     if(L.n===1) HINTS.show('explain','press ? and every control and readout will explain itself');
@@ -2945,6 +3022,10 @@ const JOURNEY={
 const $=id=>document.getElementById(id);
 // lessons (n<=0) and the sandbox aren't numbered missions — show their tag alone
 const missionTag=L=>(L.n>0&&!L.free?'MISSION '+String(L.n).padStart(2,'0')+' · ':'')+L.tag;
+/* Which of the six standard rows the narrow strip always carries. Matched by label rather
+   than index so reordering the table above cannot silently change what a phone shows.
+   The level's own hud() rows are appended to these and are never filtered. */
+const STRIP_CORE=['ALT','AP','PE'];
 const UI={
   toastTimes:{},
   toast(msg,cls){
@@ -2955,12 +3036,46 @@ const UI={
     $('toasts').appendChild(d);
     setTimeout(()=>d.remove(),4200);
   },
-  showHud(on){ $('missionPanel').style.display=on?'block':'none';
-    $('telemetry').style.display=on?'block':'none';
+  hudOn:false, telOpen:false, stripKey:'', stripVals:[], stripMore:null,
+  showHud(on){ this.hudOn=on;
+    $('missionPanel').style.display=on?'block':'none';
     $('bottomBar').style.display=on?'flex':'none';
+    this.layoutHud();
     if(!on){ $('tutPrompt').style.display='none'; $('nodePod').style.display='none'; $('surveyPod').style.display='none'; } },
+  /* Which telemetry is on screen. Wide: the side panel, exactly as it always was. Narrow:
+     the strip, plus the full table only while the player has asked for it. This is the one
+     writer of either element's display — see the NARROW_W note on why the CSS cannot own it. */
+  layoutHud(){
+    const nar=narrowView();
+    $('telStrip').style.display=(this.hudOn&&nar)?'flex':'none';
+    $('telemetry').style.display=(this.hudOn&&(!nar||this.telOpen))?'block':'none';
+    this.fitHud();
+  },
+  toggleTel(){ this.telOpen=!this.telOpen;
+    if(this.stripMore) this.stripMore.textContent=this.telOpen?'▴ LESS':'▾ ALL';
+    this.layoutHud(); },
+  /* The strip and the bottom bar both wrap at phone widths, so anything that has to sit
+     clear of them reads a measured height rather than a guessed constant (the old
+     `#surveyPod{bottom:96px}` sat 60px inside a three-row bar). Only ever runs when the row
+     set changes or the viewport does — never per frame. Inert in the headless harnesses,
+     which have no layout to measure. */
+  fitHud(){
+    const de=document.documentElement;
+    if(!de||!de.style||!de.style.setProperty) return;
+    // whichever of these is on screen — each mode brings its own bar and its own side panel
+    const tall=ids=>{ let m=0; for(const id of ids){ const e=$(id); const h=e&&e.offsetHeight;
+      if(h) m=Math.max(m,h); } return m; };
+    const sh=$('telStrip').offsetHeight||0;
+    const bh=tall(['bottomBar','wBar','hBar','nBar']);
+    const ph=tall(['wEnergy','hSide','nSide']);
+    if(sh) de.style.setProperty('--stripH',sh+'px');
+    if(bh) de.style.setProperty('--barH',bh+'px');
+    if(ph) de.style.setProperty('--sideH',ph+'px');
+  },
   buildMission(){
     const L=G.L;
+    // every level opens compact — the expanded sheet covers the mission panel while it is up
+    this.telOpen=false; this.stripKey=''; this.stripVals=[];
     // engine-less lessons (dv:0): a dead THRUST button and empty Δv gauge would only confuse
     $('thrustBtn').style.display=L.dv?'':'none';
     $('dvPod').style.display=L.dv?'':'none';
@@ -2994,6 +3109,31 @@ const UI={
         $('cRevealTxt').innerHTML=c.ok?L.predict.good:L.predict.bad; };
       wrap.appendChild(b); });
   },
+  /* Cells are rebuilt only when the label set changes (a new level, or a level whose hud()
+     rows come and go); otherwise just the values are written, so this costs a handful of
+     textContent assignments at the HUD's 8 Hz and allocates nothing. */
+  buildStrip(rows){
+    const strip=$('telStrip');
+    const key=rows.map(r=>r[0]).join('|');
+    if(key===this.stripKey){
+      rows.forEach((r,i)=>{ const v=this.stripVals[i]; if(v) v.textContent=r[1]; });
+      return;
+    }
+    this.stripKey=key; this.stripVals=[]; strip.innerHTML='';
+    rows.forEach(r=>{
+      const cell=document.createElement('div'); cell.className='tcell';
+      const lab=document.createElement('div'); lab.className='tk'; lab.textContent=r[0];
+      const k=EXPLAIN_ROW[r[0]];
+      if(k) lab.dataset.explain=k;          // Explain Mode reaches the strip too, not just the table
+      const val=document.createElement('div'); val.className='tv'; val.textContent=r[1];
+      cell.appendChild(lab); cell.appendChild(val); strip.appendChild(cell);
+      this.stripVals.push(val);
+    });
+    const more=document.createElement('div'); more.className='tcell tmore';
+    more.textContent=this.telOpen?'▴ LESS':'▾ ALL';
+    strip.appendChild(more); this.stripMore=more;   // held, not re-found by id, so it cannot go stale
+    this.fitHud();
+  },
   refreshObjectives(){
     const lis=$('objectives').children;
     G.objDone.forEach((d,i)=>{ if(lis[i]) lis[i].classList.toggle('done',d); });
@@ -3014,9 +3154,15 @@ const UI={
       ['AP',o.ra!==null?fmtKm(o.ra-R):'ESCAPE'],['PE',fmtKm(o.rp-R)],
       ['ECC',o.e.toFixed(3)],['PERIOD',o.T?fmtDur(o.T):'—'],
     ];
-    if(L.hud) rows.push(...L.hud(S,L));
+    const extra=L.hud?L.hud(S,L):[];
+    rows.push(...extra);
     $('telTable').innerHTML=rows.map(r=>{ const k=EXPLAIN_ROW[r[0]];
       return '<tr><td'+(k?' data-explain="'+k+'"':'')+'>'+r[0]+'</td><td>'+r[1]+'</td></tr>'; }).join('');
+    /* The strip is fed from the same `rows` this table is — one writer, so the phone can
+       never drift from the desktop. It carries ALT/AP/PE and, non-negotiably, every row the
+       level defines for itself: L17's RESIDUAL/TUG/SIGHT are the puzzle, not decoration. */
+    if(narrowView())
+      this.buildStrip(STRIP_CORE.map(k=>rows.find(r=>r[0]===k)).filter(Boolean).concat(extra));
     const frac=S.dvLeft/(L.dv/1000);
     $('dvFill').style.width=Math.max(frac*100,0)+'%';
     $('dvFill').style.background=frac<0.15?'var(--bad)':'';
@@ -3162,6 +3308,13 @@ $('muteBtn').onclick=()=>{ AUD.init(); AUD.muted=!AUD.muted; SAVE.data.muted=AUD
   $('muteBtn').textContent=AUD.muted?'🔇':'🔊'; if(AUD.muted)AUD.thrust(false); };
 $('explainBtn').onclick=()=>{ AUD.click(); EXP.toggle(); };
 $('exposeBtn').onclick=()=>{ AUD.init(); doExpose(); };
+/* The strip's ▾ ALL chip opens the full table. Delegated, because buildStrip() replaces the
+   cells whenever the row set changes. Only the chip toggles — the cells themselves stay free
+   to answer an Explain Mode tap. */
+$('telStrip').addEventListener('click',e=>{
+  if(e.target&&e.target.closest&&e.target.closest('.tmore')){ AUD.init(); AUD.click(); UI.toggleTel(); } });
+// a phone that rotates is a viewport that crosses the breakpoint mid-flight
+window.addEventListener('resize',()=>UI.layoutHud());
 
 /* Explain mode: hover/focus/tap tooltips over any [data-explain], gated behind body.explain.
    Purely event-driven — nothing here runs per frame or per substep. */
@@ -3321,6 +3474,7 @@ cv.addEventListener('pointerdown',e=>{
   dragging={x:e.clientX,y:e.clientY};
 });
 cv.addEventListener('pointermove',e=>{
+  if(multiTouch) return;              // two fingers is a pinch/twist, never a pan or a node drag
   if(nodeDrag){
     if(!G.node){ nodeDrag=null; return; }
     const dx=e.clientX-nodeDrag.x, dy=e.clientY-nodeDrag.y;
@@ -3334,14 +3488,38 @@ cv.addEventListener('pointermove',e=>{
   G.cam.panX+=e.clientX-dragging.x; G.cam.panY+=e.clientY-dragging.y;
   dragging={x:e.clientX,y:e.clientY}; });
 window.addEventListener('pointerup',()=>{ dragging=null; nodeDrag=null; });
-// pinch zoom
-let pinch=null;
-cv.addEventListener('touchstart',e=>{ if(e.touches.length===2){
-  pinch=hyp(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY); }},{passive:true});
-cv.addEventListener('touchmove',e=>{ if(pinch&&e.touches.length===2){
-  const d=hyp(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
-  G.cam.zoom=clamp(G.cam.zoom*d/pinch,zoomLo(),1.2); pinch=d; }},{passive:true});
-cv.addEventListener('touchend',()=>pinch=null);
+/* Two-finger gestures. Pinch-zoom was already here; twisting the same two fingers now turns
+   the ship, which is the touch equivalent of holding A/D and goes through exactly the same
+   three steps the keyboard path takes in frame() — clear the attitude lock, move S.att, and
+   bank the rotation in S.flags.rot that Flight School's objectives read. No physics: attitude
+   is not state the integrator owns.
+   Screen y is flipped against the world, so a counter-clockwise twist on glass is a DECREASING
+   screen angle and an INCREASING S.att — hence the minus. */
+const TWIST_MIN=0.09;    // ~5°, so a straight pinch does not nudge the attitude on its way
+function touchSpan(e){ return hyp(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY); }
+function touchAngle(e){ return Math.atan2(e.touches[1].clientY-e.touches[0].clientY,e.touches[1].clientX-e.touches[0].clientX); }
+let pinch=null, twist=null, multiTouch=false;
+cv.addEventListener('touchstart',e=>{
+  if(e.touches.length===1){ multiTouch=false; return; }
+  if(e.touches.length===2){
+    multiTouch=true; dragging=null; nodeDrag=null;   // a pan or node drag started by finger one
+    pinch=touchSpan(e); twist={a:touchAngle(e),acc:0,live:false}; }},{passive:true});
+cv.addEventListener('touchmove',e=>{
+  if(e.touches.length!==2) return;
+  if(pinch!==null){ const d=touchSpan(e);
+    G.cam.zoom=clamp(G.cam.zoom*d/pinch,zoomLo(),1.2); pinch=d; }
+  if(twist&&G.mode==='run'&&!G.demo&&G.S){
+    const a=touchAngle(e);
+    let d=a-twist.a; d=Math.atan2(Math.sin(d),Math.cos(d));   // shortest way round, not ±2π
+    twist.a=a; twist.acc+=d;
+    if(!twist.live&&Math.abs(twist.acc)>TWIST_MIN) twist.live=true;
+    if(twist.live){
+      setLock(null);
+      G.S.att-=d;
+      G.S.flags.rot=(G.S.flags.rot||0)+Math.abs(d);
+    } }},{passive:true});
+cv.addEventListener('touchend',e=>{ if(!e.touches||e.touches.length<2){ pinch=null; twist=null; multiTouch=false; } });
+cv.addEventListener('touchcancel',()=>{ pinch=null; twist=null; multiTouch=false; });
 
 /* ============================== ENERGY WELL LAB ==============================
    A standalone teaching mode: the same Newtonian physics (accelAt/rk4/elements)
@@ -4947,10 +5125,16 @@ ROUTE.apply();
 if(!ROUTE.deep&&!ROUTE.min&&!ROUTE.isNewPlayer())
   HINTS.show('journey','your training is now a story — START TRAINING opens THE JOURNEY, six acts from a falling apple to a black hole');
 
-let lastHud=0;
+let lastHud=0, lastFit=0;
 function frame(now){
   const realDt=Math.min((now-(G.lastFrame||now))/1000,0.1);
   G.lastFrame=now;
+  /* Re-measure the wrapping furniture at 2 Hz on a narrow viewport. Above the mode dispatch,
+     because every mode below returns early and all three labs need it: their bar and side
+     panel change height as lessons advance, and --barH / --sideH are what keep the lesson
+     card, the readouts and the controls from landing on each other. Costs nothing on a
+     desktop, where no rule reads those vars. */
+  if(now-lastFit>500&&narrowView()){ UI.fitHud(); lastFit=now; }
   if(G.mode==='well'){ WELL.frame(realDt); requestAnimationFrame(frame); return; }
   if(G.mode==='hole'){ HOLE.frame(realDt); requestAnimationFrame(frame); return; }
   if(G.mode==='wander'){ WAND.frame(realDt); requestAnimationFrame(frame); return; }
