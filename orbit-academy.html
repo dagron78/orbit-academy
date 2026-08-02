@@ -60,6 +60,10 @@
   .toast.good{border-color:rgba(87,224,141,.5);color:var(--good)}
   .toast.warn{border-color:rgba(255,180,87,.5);color:var(--amber)}
   .toast.bad{border-color:rgba(255,111,97,.5);color:var(--bad)}
+  /* the copy-failed fallback shows the URL itself, so this one toast has to be selectable —
+     the body sets user-select:none everywhere else */
+  .toast.pick{-webkit-user-select:text;user-select:text;word-break:break-all;max-width:560px;
+    font-size:10.5px;line-height:1.5;text-align:left}
   @keyframes toastIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1}}
   @media (prefers-reduced-motion: reduce){.toast{animation:none}}
 
@@ -204,6 +208,27 @@
   #resultStars{font-size:34px;letter-spacing:.3em;color:var(--gold);margin:10px 0 2px;text-indent:.3em}
   #resultStats{display:flex;justify-content:center;gap:26px;margin:14px 0;font-size:11.5px;color:var(--dim)}
   #resultStats b{display:block;font-size:15px;color:var(--ink);margin-top:3px;font-variant-numeric:tabular-nums}
+
+  /* ---------- flight recorder (slice 3) ---------- */
+  #rpWrap{border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+    padding:12px 0;margin:14px 0}
+  #rpCv{display:block;width:100%;height:190px;border-radius:8px;background:#050a14;
+    border:1px solid var(--line)}
+  #rpLegend{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;margin-top:9px;
+    font-size:9.5px;letter-spacing:.11em;color:var(--dim)}
+  #rpLegend span{display:flex;align-items:center;gap:6px}
+  #rpLegend i{width:15px;height:2px;border-radius:2px;display:block}
+  #rpDebrief{width:100%;border-collapse:collapse;margin-top:11px;font-size:11px}
+  #rpDebrief td{padding:3px 0;font-variant-numeric:tabular-nums;color:var(--ink)}
+  #rpDebrief td:first-child{color:var(--dim);font-size:9.5px;letter-spacing:.11em;width:64px}
+  #rpDebrief td:nth-child(2){width:64px;color:var(--dim)}
+  #rpDebrief td:nth-child(3){color:var(--amber);text-align:right;width:74px;padding-right:12px}
+  #rpDebrief td:last-child{font-family:var(--sans);font-size:11.5px;color:var(--dim)}
+  #rpVerdict{margin-top:10px;font-family:var(--sans);font-size:12.5px;line-height:1.55;color:var(--ink)}
+  #rpVerdict b{color:var(--good)} #rpVerdict i{color:var(--amber);font-style:normal}
+  #rpBtns{display:flex;justify-content:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+  #rpBtns button{padding:8px 14px;font-size:10.5px}
+  #rpLinkBtn.done{border-color:var(--good);color:var(--good)}
   #resultFact{font-family:var(--sans);color:var(--dim);font-size:12.5px;max-width:440px;margin:0 auto}
   #resultCard .foot{justify-content:center}
 
@@ -261,6 +286,12 @@
   .wnav button#wNext,.wnav button#hNext,.wnav button#nNext{background:var(--amber);color:#1a1006;border-color:var(--amber);font-weight:700}
   .wnav button:hover:not(:disabled){filter:brightness(1.12);border-color:var(--amber)}
   .wnav button:disabled{opacity:.3;cursor:not-allowed}
+  /* the share affordance (debt R1): deep links existed for a slice with nothing in the UI
+     saying so. Quiet by default — its audience is a teacher, not a pilot mid-lesson. */
+  .wnav .lnkbtn{margin-left:auto;background:none;border-color:var(--line);color:var(--faint);
+    font-size:9.5px;letter-spacing:.09em;padding:6px 10px}
+  .wnav .lnkbtn:hover{color:var(--cyan);border-color:var(--cyan);filter:none}
+  .wnav .lnkbtn.done{color:var(--good);border-color:var(--good)}
 
   #wEnergy{top:12px;right:12px;width:250px}
   #wEnergy .tsec{font-size:9.5px;letter-spacing:.14em;color:var(--cyan);margin:0 0 3px}
@@ -437,6 +468,13 @@
     #wTable td,#hTable td,#nTable td{padding:0}
     #wTable tr.rule td,#hTable tr.rule td,#nTable tr.rule td{border-top:none;padding-top:0}
     #wEnergy .techhead{padding-top:0}
+    /* The lesson card scrolls at these widths, which put BACK / NEXT (and, once slice 3 added
+       it, 🔗 LINK) below the fold — reachable only by scrolling to the end of the prose.
+       Pin the nav to the card's own bottom edge instead. Offsets undo .wpanel's 11px 13px so
+       the strip meets the card's border and inherits its corner radius. Opaque rather than
+       var(--panel2): at .94 alpha over the card's own .82 the prose reads through it. */
+    .wnav{position:sticky;bottom:-11px;z-index:1;margin:13px -13px -11px;padding:9px 13px;
+      background:#0b1220;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
   }
 
   /* Touch targets. Keyed off the pointer, not the width, so a tablet gets them too and a
@@ -603,6 +641,7 @@
     <div class="foot">
       <span class="meta" id="bfMeta"></span>
       <span style="display:flex;gap:10px">
+        <button class="ghostbtn" id="bfLinkBtn" data-explain="sharelink">🔗 LINK</button>
         <button class="ghostbtn" id="bfBackBtn">MISSIONS</button>
         <button class="bigbtn" id="launchBtn">LAUNCH</button>
       </span>
@@ -617,6 +656,16 @@
     <h2 id="rsTitle"></h2>
     <div id="resultStars"></div>
     <div id="resultStats"></div>
+    <div id="rpWrap" style="display:none">
+      <canvas id="rpCv"></canvas>
+      <div id="rpLegend"></div>
+      <table id="rpDebrief"></table>
+      <div id="rpVerdict"></div>
+      <div id="rpBtns">
+        <button class="ghostbtn" id="rpPlayBtn">▶ REPLAY</button>
+        <button class="ghostbtn" id="rpLinkBtn" data-explain="sharerun">🔗 LINK TO THIS RUN</button>
+      </div>
+    </div>
     <p id="resultFact"></p>
     <div class="foot">
       <button class="ghostbtn" id="rsLevelsBtn">MISSIONS</button>
@@ -662,6 +711,7 @@
     </div>
     <div class="wnav">
       <button id="wPrev">◀ BACK</button>
+      <button class="lnkbtn" id="wLinkBtn" title="Copy a link to this lesson">🔗 LINK</button>
       <button id="wNext">NEXT ▶</button>
     </div>
   </div>
@@ -725,6 +775,7 @@
     </div>
     <div class="wnav">
       <button id="hPrev">◀ BACK</button>
+      <button class="lnkbtn" id="hLinkBtn" title="Copy a link to this lesson">🔗 LINK</button>
       <button id="hNext">NEXT ▶</button>
     </div>
   </div>
@@ -779,6 +830,7 @@
     </div>
     <div class="wnav">
       <button id="nPrev">◀ BACK</button>
+      <button class="lnkbtn" id="nLinkBtn" title="Copy a link to this lesson">🔗 LINK</button>
       <button id="nNext">NEXT ▶</button>
     </div>
   </div>
@@ -863,7 +915,10 @@ const AUD={ctx:null,thr:null,thrGain:null,muted:false,
 };
 
 /* ============================== SAVE ============================== */
-const SAVE={data:{unlocked:1,stars:{},best:{},muted:false,explain:false,kepler:false,journal:{},hints:{},
+/* `runs{}` (slice 3) holds the encoded burn schedule of your best flight of each mission,
+   keyed like stars/best — a few hundred bytes each, and the ghost you race next time. It is
+   written only alongside a new best in endLevel, and an old save simply has none. */
+const SAVE={data:{unlocked:1,stars:{},best:{},runs:{},muted:false,explain:false,kepler:false,journal:{},hints:{},
     done:{},wellDone:false,holeDone:false,wanderDone:false,ehtSeen:false,epilogueSeen:false,
     holeMax:-1,acts:{}},
   load(){ try{ const s=localStorage.getItem('orbit-academy-v1'); if(s){ const d=JSON.parse(s); Object.assign(this.data,d);
@@ -899,6 +954,10 @@ const EXPLAIN = {
                tip:'Chooses what the view is centred on — your ship, the planet, or a body you’re flying out to meet.' },
   dv:        { term:'Delta-v (Δv)', anchor:'delta-v',
                tip:'Your fuel budget, measured as the total change in velocity you can still make. Every burn spends some.' },
+  sharelink: { term:'Link to this',      anchor:'sharing',
+               tip:'Copies a web address that opens exactly this screen — one mission, or one lab lesson. Anyone can follow it straight in, with no account and nothing to install.' },
+  sharerun:  { term:'Link to this run',  anchor:'sharing',
+               tip:'Copies an address carrying your whole flight — the times you burned and where you pointed, a few hundred characters. Whoever opens it flies the same mission with your run as the ghost to beat. It hands over a performance, never a score.' },
   // ---- core telemetry rows ----
   soi:       { term:'Sphere of influence', anchor:'soi',
                tip:'The bubble around a body where its gravity wins. Cross it and this panel re-centres on that body.' },
@@ -1673,6 +1732,8 @@ const G={
   pred:null, predAt:-1e9,
   warpIdx:0, over:null, demo:true,
   particles:[], lastFrame:0,
+  // flight recorder (slice 3): the run just flown, the run being raced, and where it came from
+  run:null, ghost:null, ghostLabel:'', challenge:null,
 };
 const INPUT={thrust:false,rotL:false,rotR:false,fine:false,fineLatch:false};
 
@@ -1694,6 +1755,12 @@ function startLevel(L){
     dvLeft:L.dv/1000, dvUsed:0, flags:{}, trail:[], trailAcc:0, dvWarned:false};
   G.objDone=L.objectives.map(()=>false);
   G.warpIdx=0; G.over=null; G.particles.length=0; G.pred=null; G.predAt=-1e9;
+  REC.start();                              // every run is recorded; keeping it is endLevel's call
+  G.run=null;
+  /* A shared run is the ghost for as long as you keep flying the mission it belongs to, so a
+     retry still races it. With no challenge, endLevel falls back to your own previous best. */
+  G.ghost=(G.challenge&&G.challenge.n===L.n)?G.challenge:null;
+  G.ghostLabel=G.ghost?'THE SHARED RUN':'';
   G.cam.zoom=L.zoom0; G.cam.focus=L.focus0||'ship'; G.cam.panX=0; G.cam.panY=0;
   G.demo=false;
   KEP.reset(); NODE.clear(); G.predPulse=0;
@@ -1781,8 +1848,11 @@ function step(realDt){
       if(G.node){ G.node.burned[0]+=tv[0]*dt; G.node.burned[1]+=tv[1]*dt; NODE.checkDone(); }
       if(S.dvLeft<=0&&!S.dvWarned){ S.dvWarned=true; UI.toast('Propellant depleted — coasting on physics alone','warn'); }
     }
+    const tPre=S.t;
     const ns=rk4(L,[S.x,S.y,S.vx,S.vy],S.t,dt,tv);
     S.x=ns[0];S.y=ns[1];S.vx=ns[2];S.vy=ns[3];S.t+=dt;
+    // the flight recorder, at the one place that knows thrust was actually delivered
+    if(!G.demo) REC.sample(tPre,S.t,!!tv,S.att,S.lock,fine);
     remain-=dt; steps++;
     // trail
     S.trailAcc+=dt;
@@ -1836,10 +1906,24 @@ function endLevel(win,msg,boom){
   if(boom){ G.over.boom=true; spawnBoom(); }
   if(win){ AUD.win(); } else { AUD.fail(); }
   const L=G.L,S=G.S;
+  REC.stop();
+  G.run=REC.take(L,S);                      // the flight just flown — the result screen replays it
   if(win&&!L.free){
     const used=Math.round(S.dvUsed*1000);
     const stars=used<=L.stars[0]?3:used<=L.stars[1]?2:1;
     const id='l'+L.n;
+    const prevBest=SAVE.data.best[id];
+    /* The ghost is whatever you were racing: a run someone shared with you, or failing that
+       your own previous best — read here, BEFORE the new one overwrites it, because "you,
+       last time" is the comparison that means something. */
+    const prevRun=(SAVE.data.runs||{})[id];
+    if(!G.ghost&&prevRun){ G.ghost=RUNC.decode(prevRun); G.ghostLabel='YOUR PREVIOUS BEST';
+      if(G.ghost) G.ghost.dv=prevBest!==undefined?prevBest:null; }
+    /* A new best keeps its schedule, not just its number, so next time you race yourself.
+       Checked against the PREVIOUS best, before the line below moves it. */
+    if(G.run&&(prevBest===undefined||used<=prevBest)){
+      (SAVE.data.runs=SAVE.data.runs||{})[id]=RUNC.encode(G.run);
+    }
     SAVE.data.stars[id]=Math.max(SAVE.data.stars[id]||0,stars);
     SAVE.data.best[id]=Math.min(SAVE.data.best[id]||1e12,used);
     // the Journey can launch a mission ahead of the grid's unlock chain (M14 sits
@@ -1985,6 +2069,193 @@ const NODE={
       prevR=rr;
     }
     return {pts,aps};
+  },
+};
+
+/* ============================== FLIGHT RECORDER ==============================
+   Slice 3 of the Reach programme. Records a run, replays it, and puts it in a URL.
+
+   THE ONE IDEA THIS SECTION RESTS ON: a run is not a path, it is a BURN SCHEDULE.
+   Everything the ship does between burns is the integrator's own business — given the
+   level's setup() and the times at which the engine was on and where it pointed, the
+   trajectory follows. So a whole mission records as a handful of segments, a few hundred
+   bytes, and replays by being FLOWN AGAIN through the game's own rk4 rather than played
+   back from a stored path. That is what makes it self-verifying: if a replay stops
+   reproducing the run it recorded, the physics moved.
+
+   ATTITUDE IS ONLY RECORDED WHILE THRUSTING, because attitude off-thrust cannot move the
+   trajectory. Under a prograde/retrograde lock it is not recorded at all — the replay
+   re-derives it from the state exactly as step() does, so a lock costs zero bytes.
+
+   Exact reproduction is neither expected nor claimed. The live game chops its substeps by
+   frame timing and warp (`remain` in step()); a replay chops them by adaptDt alone. Same
+   integrator, same schedule, different substep boundaries — so the two agree to integration
+   tolerance, not to the bit. test-replay.js states the tolerance it requires and measures
+   against it rather than asserting equality it would have to keep loosening. */
+const REC={
+  ATT_DT:0.4,          // s between attitude samples inside a manual (unlocked) burn
+  MAX_SEG:400,         // a hostile URL must not be able to ask for unbounded work
+  MAX_ATT:4000,
+  on:false, segs:null, cur:null, tEnd:0,
+  start(){ this.segs=[]; this.cur=null; this.tEnd=0; this.on=true; },
+  stop(){ this.on=false; this.cur=null; },
+  /* Called once per substep from step(), the only place that knows whether thrust was
+     actually delivered. `t0`/`t1` bracket the substep just integrated. */
+  sample(t0,t1,on,att,lock,fine){
+    if(!this.on) return;
+    this.tEnd=t1;
+    if(!on){ this.cur=null; return; }
+    lock=lock||null; fine=!!fine;
+    // a lock or throttle change mid-burn starts a new segment; both change what replay does
+    if(this.cur&&(this.cur.lock!==lock||this.cur.fine!==fine)) this.cur=null;
+    if(!this.cur){
+      if(this.segs.length>=this.MAX_SEG){ return; }
+      this.cur={t0:t0,t1:t1,lock:lock,fine:fine,att:[]};
+      this.segs.push(this.cur);
+    }
+    this.cur.t1=t1;
+    if(!lock){                                  // manual aim: nothing else can re-derive it
+      const a=this.cur.att;
+      if((!a.length||t0-a[a.length-2]>=this.ATT_DT)&&a.length<this.MAX_ATT*2){ a.push(t0,att); }
+    }
+  },
+  /* A finished run, or null if nothing was flown. Rounded on the way out: the URL is the
+     only consumer that cares, and a schedule that differs between the live object and its
+     encoded form would be a bug waiting to happen. */
+  take(L,S){
+    if(!this.segs||!this.segs.length) return null;
+    return {n:L.n, tEnd:r2(this.tEnd), dv:Math.round(S.dvUsed*1000),
+      segs:this.segs.map(s=>({t0:r2(s.t0),t1:r2(s.t1),lock:s.lock,fine:s.fine,
+        att:this.thin(s.att).map((v,i)=>i%2?r4(v):r2(v))}))};
+  },
+  /* Attitude samples compress hard: a hand on the rotation keys moves far more slowly than
+     the 0.4 s sample rate, and a burn flown at a steady aim is a straight line through
+     hundreds of them. Drop every sample the interpolation already predicts to within
+     ATT_TOL. This is the only lossy step in the recorder, and what bounds it is not this
+     tolerance but the fidelity checks in test-replay.js §2, which fly the thinned schedule
+     and compare it against the run it came from. */
+  ATT_TOL:0.009,        // ~0.5°
+  thin(a){
+    if(a.length<=4) return a.slice();
+    const out=[a[0],a[1]];
+    for(let i=1;i<a.length/2-1;i++){
+      const t=a[i*2], v=a[i*2+1];
+      const t0=out[out.length-2], v0=out[out.length-1];
+      const t1=a[(i+1)*2], v1=a[(i+1)*2+1];
+      let d=v1-v0; d=Math.atan2(Math.sin(d),Math.cos(d));
+      let err=v-(v0+d*(t-t0)/Math.max(t1-t0,1e-9));
+      err=Math.atan2(Math.sin(err),Math.cos(err));
+      if(Math.abs(err)>this.ATT_TOL) out.push(t,v);
+    }
+    out.push(a[a.length-2],a[a.length-1]);
+    return out;
+  },
+};
+const r2=v=>Math.round(v*100)/100, r4=v=>Math.round(v*10000)/10000;
+
+/* Fly a recorded schedule from the level's own setup(), through the game's own integrator.
+   No G, no INPUT, no UI — it is a pure function of (level, schedule), which is what lets
+   the suite call it and what lets two of them run side by side as ghost and replay.
+   `onStep` receives the live state; `budget` bounds the work a hostile URL can ask for. */
+function flyRecording(L,rec,onStep,budget){
+  const st=L.setup();
+  const S={t:0,x:st.x,y:st.y,vx:st.vx,vy:st.vy,
+    att:(st.att!==null&&st.att!==undefined)?st.att:Math.atan2(st.vy,st.vx),
+    lock:st.lock||null, dvLeft:L.dv/1000, dvUsed:0, flags:{}};
+  const segs=rec.segs||[], tEnd=rec.tEnd;
+  let si=0, steps=0, cap=budget||400000;
+  if(onStep) onStep(S,null);
+  while(S.t<tEnd-1e-9&&steps<cap&&isFinite(S.x)){
+    while(si<segs.length&&segs[si].t1<=S.t) si++;
+    const seg=(si<segs.length&&segs[si].t0<=S.t)?segs[si]:null;
+    let dt=Math.min(adaptDt(L,S.x,S.y,S.t),tEnd-S.t);
+    let tv=null;
+    if(seg&&S.dvLeft>0){
+      // never integrate past the end of a burn: the schedule's edges are the whole point
+      dt=Math.min(dt,0.35,seg.t1-S.t);
+      S.lock=seg.lock;
+      if(seg.lock==='pro'||seg.lock==='retro'){
+        const va=Math.atan2(S.vy,S.vx); S.att=seg.lock==='pro'?va:va+Math.PI;
+      } else if(seg.att.length){ S.att=attAt(seg,S.t); }
+      const eff=L.accel*(seg.fine?0.1:1);
+      tv=thrustVec(S,L,eff);
+      const used=Math.min(eff*dt,S.dvLeft);
+      S.dvLeft-=used; S.dvUsed+=used;
+    } else if(si<segs.length){
+      dt=Math.min(dt,Math.max(segs[si].t0-S.t,1e-6));   // …nor past the start of the next one
+    }
+    if(!(dt>1e-9)) break;
+    const ns=rk4(L,[S.x,S.y,S.vx,S.vy],S.t,dt,tv);
+    S.x=ns[0];S.y=ns[1];S.vx=ns[2];S.vy=ns[3];S.t+=dt;
+    steps++;
+    if(onStep) onStep(S,tv);
+  }
+  S.steps=steps;
+  return S;
+}
+/* Attitude inside a manual burn: linear between samples, held at the ends. */
+function attAt(seg,t){
+  const a=seg.att;
+  if(!a.length) return 0;
+  if(t<=a[0]) return a[1];
+  for(let i=2;i<a.length;i+=2){
+    if(t<=a[i]){ const f=(t-a[i-2])/Math.max(a[i]-a[i-2],1e-9);
+      let d=a[i+1]-a[i-1]; d=Math.atan2(Math.sin(d),Math.cos(d));   // short way round
+      return a[i-1]+d*f; }
+  }
+  return a[a.length-1];
+}
+
+/* ---- the wire format ----
+   Deliberately plain text rather than base64: it survives a hand-edit, it is legible in a
+   teacher's URL bar, it needs no btoa (absent in the headless harnesses), and a mission is
+   three or four segments, so the compactness base64 would buy is not worth the opacity.
+
+   Every separator is one of the characters encodeURIComponent leaves alone
+   (`- _ . ! ~ * ' ( )`), so an encoded run is byte-identical inside a URL and a teacher can
+   read it. Note `,` is NOT one of them despite being a legal sub-delim — it round-trips
+   through browsers fine but comes back percent-escaped from any honest encoder, which would
+   make the shared string ugly and the equality above untestable. Hence `*`.
+
+       r1~<level>~<tEnd>~<seg>!<seg>...        seg: t0*t1*lockCode*fine[*t*att]...
+       lockCode: p prograde · r retrograde · n node · f free (samples follow) */
+const RUNC={
+  LOCKS:{pro:'p',retro:'r',node:'n'}, UNLOCKS:{p:'pro',r:'retro',n:'node',f:null},
+  encode(rec){
+    if(!rec||!rec.segs||!rec.segs.length) return '';
+    return 'r1~'+rec.n+'~'+rec.tEnd+'~'+rec.segs.map(s=>
+      [s.t0,s.t1,(s.lock&&this.LOCKS[s.lock])||'f',s.fine?1:0].concat(s.att).join('*')
+    ).join('!');
+  },
+  /* Hostile until proven otherwise. Returns null on anything it does not fully understand —
+     a partly-parsed run would replay as a plausible-looking lie, which is worse than a
+     rejected link. */
+  decode(str){
+    if(typeof str!=='string'||str.length>20000) return null;
+    const p=str.split('~');
+    if(p.length!==4||p[0]!=='r1') return null;
+    const n=parseInt(p[1],10), tEnd=Number(p[2]);
+    if(!isFinite(n)||!isFinite(tEnd)||tEnd<=0||tEnd>3e10) return null;
+    const parts=p[3].split('!');
+    if(!parts.length||parts.length>REC.MAX_SEG) return null;
+    const segs=[]; let prev=-1, atts=0;
+    for(const q of parts){
+      const w=q.split('*');
+      if(w.length<4||w.length%2) return null;          // 4 fields + attitude in (t,att) pairs
+      if(!(w[2] in this.UNLOCKS)) return null;         // the lock code is the one non-number
+      const num=w.filter((_,i)=>i!==2).map(Number);
+      if(num.some(v=>!isFinite(v))) return null;
+      const t0=num[0], t1=num[1];
+      if(!(t0>=prev)||!(t1>=t0)||t1>tEnd) return null; // monotonic, non-overlapping, in range
+      prev=t1;
+      if(w[3]!=='0'&&w[3]!=='1') return null;
+      const att=num.slice(3);
+      atts+=att.length/2;
+      if(atts>REC.MAX_ATT) return null;
+      for(let i=0;i<att.length;i+=2) if(att[i]<t0-1e-6||att[i]>t1+1e-6) return null;
+      segs.push({t0,t1,lock:this.UNLOCKS[w[2]],fine:w[3]==='1',att});
+    }
+    return {n,tEnd,segs};
   },
 };
 
@@ -3281,7 +3552,263 @@ const UI={
       $('resultFact').textContent=ov.msg||'';
       $('rsNextBtn').style.display='none';
     }
+    this.buildReplay(L);
     this.showScreen('resultScreen');
+  },
+  /* The flight recorder's panel. Shown for any run that actually burned something — a
+     no-engine story level has no schedule to replay and gets no empty box. */
+  buildReplay(L){
+    const wrap=$('rpWrap');
+    RPL.stop();
+    const rec=G.run;
+    if(!rec||!rec.segs.length){ wrap.style.display='none'; return; }
+    wrap.style.display='block';
+    const ghost=G.ghost&&G.ghost.n===L.n?G.ghost:null;
+    const built=RPL.build(L,rec,ghost,G.ghostLabel);
+    if(!built){ wrap.style.display='none'; return; }
+    $('rpLegend').innerHTML='<span><i style="background:#5fd0ff"></i>THIS RUN</span>'+
+      (ghost?'<span><i style="background:#8095b3"></i>'+escHtml(G.ghostLabel||'GHOST')+'</span>':'');
+    const db=DEBRIEF.build(L,rec,RPL.mine,ghost,RPL.ghost);
+    $('rpDebrief').innerHTML=db.rows.map(r=>'<tr><td>'+escHtml(r[0])+'</td><td>'+escHtml(r[1])+
+      '</td><td>'+escHtml(r[2])+'</td><td>'+escHtml(r[3])+'</td></tr>').join('');
+    $('rpVerdict').innerHTML=db.verdict;
+    const b=$('rpLinkBtn'); b.classList.remove('done'); b.textContent='🔗 LINK TO THIS RUN';
+    RPL.draw(0); RPL.play();
+  },
+};
+
+/* ============================== REPLAY ON THE RESULT SCREEN ==============================
+   The presentation half of the flight recorder. FLIGHT RECORDER above owns no DOM at all —
+   that is what lets the suite call flyRecording() directly — so everything that touches a
+   canvas or a cell lives here.
+
+   Both tracks are produced by actually flying their schedules; nothing here stores a path
+   that came from anywhere but the integrator. */
+const RPL={
+  MAXPTS:520,               // enough that an ellipse is smooth, few enough to redraw at 60 Hz
+  mine:null, ghost:null, ghostLabel:'', box:null, t0:0, playing:false, L:null,
+  /* Fly a schedule and keep a decimated (t,x,y) track of where it went. */
+  track(L,rec){
+    if(!rec) return null;
+    const raw=[];
+    const S=flyRecording(L,rec,s=>raw.push(s.t,s.x,s.y));
+    if(raw.length<6) return null;
+    const n=raw.length/3, keep=Math.min(n,this.MAXPTS), out=[];
+    for(let i=0;i<keep;i++){ const j=Math.round(i*(n-1)/(keep-1))*3;
+      out.push(raw[j],raw[j+1],raw[j+2]); }
+    return {pts:out, end:S, tEnd:rec.tEnd};
+  },
+  /* Framed on the FLIGHT, not on the system. Framing on the largest radius (the obvious
+     first move) fits the whole planet every time, which is right for a GEO transfer and
+     useless for Falcon 1: 45 seconds of ascent is a 350 km arc against a 6,371 km globe, and
+     it renders as a thickening of the planet's own outline. Fitting the path's bounding box
+     instead lets the planet run off the edge as a curve — which is how a real ascent profile
+     is drawn — and costs a full orbit nothing, because there the box already contains it. */
+  build(L,mineRec,ghostRec,ghostLabel){
+    this.L=L; this.ghostLabel=ghostLabel||'';
+    this.mine=this.track(L,mineRec);
+    this.ghost=ghostRec?this.track(L,ghostRec):null;
+    if(!this.mine){ this.box=null; return false; }
+    let x0=1e18,x1=-1e18,y0=1e18,y1=-1e18;
+    const R=L.central.R;
+    const add=(x,y)=>{ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; };
+    const scan=tr=>{ for(let i=1;i<tr.pts.length;i+=3){
+      const x=tr.pts[i], y=tr.pts[i+1];
+      add(x,y);
+      /* …and the ground directly beneath. Without it an ascent frames as a line in empty
+         space with the horizon 6,000 km off-canvas; with it the limb curves along the
+         bottom and the picture is a launch profile. Costs an orbit nothing — its box
+         already encloses the planet. */
+      const r=hyp(x,y); if(r>1e-9) add(x/r*R,y/r*R);
+    } };
+    scan(this.mine); if(this.ghost) scan(this.ghost);
+    if(!isFinite(x0)||!isFinite(y0)){ this.box=null; return false; }
+    const pad=Math.max(x1-x0,y1-y0,L.central.R*0.05)*0.10;
+    this.box={x0:x0-pad,x1:x1+pad,y0:y0-pad,y1:y1+pad};
+    return true;
+  },
+  /* One shared clock for both tracks, so "you finished 12 minutes ahead" is visible as the
+     two markers separating rather than only stated in a sentence. */
+  dur(){ return Math.max(this.mine?this.mine.tEnd:0, this.ghost?this.ghost.tEnd:0)||1; },
+  at(tr,t){
+    const p=tr.pts;
+    if(t<=p[0]) return [p[1],p[2]];
+    for(let i=3;i<p.length;i+=3){
+      if(t<=p[i]){ const f=(t-p[i-3])/Math.max(p[i]-p[i-3],1e-9);
+        return [p[i-2]+(p[i+1]-p[i-2])*f, p[i-1]+(p[i+2]-p[i-1])*f]; }
+    }
+    return [p[p.length-2],p[p.length-1]];
+  },
+  draw(tNow){
+    const cv=$('rpCv'), c=cv&&cv.getContext&&cv.getContext('2d');
+    if(!c||!this.box) return;
+    const dpr=Math.min(window.devicePixelRatio||1,2);
+    const w=cv.clientWidth||520, h=cv.clientHeight||190;
+    if(cv.width!==Math.round(w*dpr)){ cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr); }
+    c.setTransform(dpr,0,0,dpr,0,0);
+    c.clearRect(0,0,w,h);
+    const b=this.box;
+    const k=Math.min(w/Math.max(b.x1-b.x0,1e-9),h/Math.max(b.y1-b.y0,1e-9))*0.94;
+    const mx=(b.x0+b.x1)/2, my=(b.y0+b.y1)/2;
+    const X=x=>w/2+(x-mx)*k, Y=y=>h/2-(y-my)*k;           // same y-flip as the game's w2s
+    // the central body, to scale — often larger than the frame, which is the honest picture
+    const R=this.L.central.R*k;
+    c.save(); c.beginPath(); c.rect(0,0,w,h); c.clip();
+    c.beginPath(); c.arc(X(0),Y(0),Math.max(R,2.5),0,7);
+    c.fillStyle='#12243c'; c.fill();
+    c.strokeStyle='rgba(95,208,255,.32)'; c.lineWidth=1; c.stroke();
+    c.restore();
+    const path=(tr,col,wid,dash)=>{
+      c.beginPath();
+      for(let i=0;i<tr.pts.length;i+=3){ const x=X(tr.pts[i+1]), y=Y(tr.pts[i+2]);
+        i?c.lineTo(x,y):c.moveTo(x,y); }
+      c.setLineDash(dash||[]); c.strokeStyle=col; c.lineWidth=wid; c.stroke(); c.setLineDash([]);
+    };
+    if(this.ghost) path(this.ghost,'rgba(128,149,179,.55)',1.2,[4,4]);
+    path(this.mine,'#5fd0ff',1.6);
+    const mark=(tr,col,t)=>{ if(t>tr.tEnd) t=tr.tEnd;
+      const [x,y]=this.at(tr,t);
+      c.beginPath(); c.arc(X(x),Y(y),3.2,0,7); c.fillStyle=col; c.fill(); };
+    if(this.ghost) mark(this.ghost,'#8095b3',tNow);
+    mark(this.mine,'#ffb457',tNow);
+  },
+  /* Driven from the main loop rather than an rAF of its own. The game already has exactly
+     one frame loop and everything periodic hangs off it (render, the 8 Hz HUD, fitHud); a
+     second one would be a second thing that can be running when you think it isn't. */
+  SECS:6000,                // every run replays in six seconds, however long it really took
+  play(){ if(!this.box) return; this.playing=true; this.t0=0; },
+  stop(){ this.playing=false; this.t0=0; },
+  tick(now){
+    if(!this.playing) return;
+    if(!this.t0) this.t0=now;
+    const f=Math.min((now-this.t0)/this.SECS,1);
+    this.draw(f*this.dur());
+    if(f>=1) this.playing=false;
+  },
+};
+
+/* The debrief. Every line is arithmetic on the player's own schedule and the path it
+   produced — no canned text, and nothing that would read the same after a different flight.
+   Apsides are found as turning points of r along the flown track rather than solved for,
+   which means they are the apsides the player actually flew through. */
+const DEBRIEF={
+  build(L,rec,track,ghostRec,ghostTrack){
+    const rows=[], p=track?track.pts:null;
+    // turning points of |r| along the flown path
+    const aps=[];
+    if(p) for(let i=3;i<p.length-3;i+=3){
+      const a=hyp(p[i-2],p[i-1]), b=hyp(p[i+1],p[i+2]), d=hyp(p[i+4],p[i+5]);
+      if((b>=a&&b>=d)||(b<=a&&b<=d)) aps.push({t:p[i],r:b,hi:b>=a});
+    }
+    const accel=L.accel;
+    rec.segs.forEach((s,i)=>{
+      const dur=s.t1-s.t0;
+      const dv=Math.round(accel*(s.fine?0.1:1)*dur*1000);
+      const at=p?this.rAt(p,s.t0):null;
+      let where='';
+      if(at!==null){
+        let best=null;
+        for(const a of aps){ const d=Math.abs(a.t-s.t0);
+          if(best===null||d<Math.abs(best.t-s.t0)) best=a; }
+        const alt=fmtKm(at-L.central.R);
+        if(best&&Math.abs(best.t-s.t0)<(rec.tEnd/3)){
+          const off=s.t0-best.t, name=best.hi?'apoapsis':'periapsis';
+          where=Math.abs(off)<60?('at '+name+', '+alt)
+            :(fmtDur(Math.abs(off))+(off>0?' after ':' before ')+name+', '+alt);
+        } else where='at '+alt;
+      }
+      rows.push(['BURN '+(i+1), fmtMET(s.t0).replace('T+ ',''), dv.toLocaleString('en-US')+' m/s',
+        where+(s.fine?' · fine throttle':'')+(s.lock?' · '+s.lock+' lock':'')]);
+    });
+    return {rows, verdict:this.verdict(L,rec,track,ghostRec,ghostTrack)};
+  },
+  rAt(p,t){
+    if(t<=p[0]) return hyp(p[1],p[2]);
+    for(let i=3;i<p.length;i+=3) if(t<=p[i]) return hyp(p[i+1],p[i+2]);
+    return hyp(p[p.length-2],p[p.length-1]);
+  },
+  /* One sentence, and only claims it can support. */
+  verdict(L,rec,track,ghostRec,ghostTrack){
+    const dv=rec.dv!==undefined?rec.dv:null;
+    const bits=[];
+    if(rec.segs.length) bits.push(rec.segs.length===1?'One burn.':rec.segs.length+' burns.');
+    if(dv!==null&&!L.free&&L.stars){
+      const over=dv-L.stars[0];
+      bits.push(over<=0?('<b>'+Math.abs(over).toLocaleString('en-US')+' m/s inside the ★★★ target.</b>')
+        :('<i>'+over.toLocaleString('en-US')+' m/s over the ★★★ target of '+L.stars[0].toLocaleString('en-US')+'.</i>'));
+    }
+    if(ghostRec&&ghostTrack&&dv!==null&&ghostRec.dv!==undefined&&ghostRec.dv!==null){
+      const d=dv-ghostRec.dv;
+      bits.push(d<0?('<b>'+Math.abs(d).toLocaleString('en-US')+' m/s cheaper than the run you were racing.</b>')
+        :d>0?(d.toLocaleString('en-US')+' m/s dearer than the run you were racing.')
+        :'Dead level with the run you were racing.');
+      const dt=rec.tEnd-ghostRec.tEnd;
+      if(Math.abs(dt)>60) bits.push(fmtDur(Math.abs(dt))+(dt<0?' quicker.':' slower.'));
+    }
+    return bits.join(' ');
+  },
+};
+
+/* ============================== SHARE ==============================
+   Debt R1, from slice 1: the deep-link grammar shipped with nothing anywhere in the game
+   that admitted it existed. A link's audience is a teacher rather than a pilot, so these
+   controls are deliberately quiet — but they are present, on the three things worth
+   linking to: a mission briefing, a lab lesson, and now a flown run. */
+const SHARE={
+  url(q){
+    if(typeof location==='undefined') return '?'+q;      // headless: the query is the answer
+    const base=(location.origin||'')+(location.pathname||'');
+    return (base||'')+'?'+q;
+  },
+  /* Copy, with fallbacks, because the clipboard API is absent on a plain-http page, rejects
+     without a user gesture, and — the case that actually bit, in Chrome, on localhost —
+     can simply NEVER SETTLE while a permission prompt is pending. A promise that hangs left
+     the button unchanged and the player told nothing at all, which is the one outcome this
+     must not have. So: race it against a timer, fall back to execCommand, and failing even
+     that, put the URL on screen in a toast you are allowed to select. */
+  COPY_WAIT:1200,
+  copy(text,btn,label){
+    let settled=false;
+    const done=won=>{
+      if(settled) return; settled=true;
+      if(won&&btn){ btn.classList.add('done');
+        const was=btn.textContent; btn.textContent='✓ LINK COPIED';
+        setTimeout(()=>{ btn.textContent=was; btn.classList.remove('done'); },2400); }
+      if(won) UI.toast('Link copied — '+label,'good');
+      else UI.toast(text,'warn pick');
+    };
+    const fallback=()=>done(this.legacy(text));
+    try{
+      if(navigator&&navigator.clipboard&&navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(()=>done(true),fallback);
+        setTimeout(fallback,this.COPY_WAIT);
+        return;
+      }
+    }catch(e){}
+    fallback();
+  },
+  legacy(text){
+    try{
+      const ta=document.createElement('textarea');
+      ta.value=text; ta.style.position='fixed'; ta.style.opacity='0';
+      document.body.appendChild(ta); ta.focus(); ta.select();
+      const ok=document.execCommand&&document.execCommand('copy');
+      document.body.removeChild(ta);
+      return !!ok;
+    }catch(e){ return false; }
+  },
+  mission(L){ this.copy(this.url('mission='+L.n),$('bfLinkBtn'),'it opens this briefing'); },
+  lab(kind,lesson,btn){
+    const q=kind==='wanderer'?'lab=wanderer':('lab='+kind+'&lesson='+(lesson+1));   // 1-based in the URL
+    this.copy(this.url(q),btn,'it opens this lesson');
+  },
+  /* A run link opens the mission with the run loaded as the ghost to race. It carries a
+     performance, not a permission: ROUTE gives it exactly what ?mission= already gives, and
+     the run itself writes nothing at all. */
+  run(L,rec){
+    const enc=RUNC.encode(rec);
+    if(!enc){ UI.toast('Nothing to share — this run had no burns.','warn'); return; }
+    this.copy(this.url('mission='+L.n+'&run='+enc),$('rpLinkBtn'),'whoever opens it races this flight');
   },
 };
 
@@ -3308,6 +3835,12 @@ $('muteBtn').onclick=()=>{ AUD.init(); AUD.muted=!AUD.muted; SAVE.data.muted=AUD
   $('muteBtn').textContent=AUD.muted?'🔇':'🔊'; if(AUD.muted)AUD.thrust(false); };
 $('explainBtn').onclick=()=>{ AUD.click(); EXP.toggle(); };
 $('exposeBtn').onclick=()=>{ AUD.init(); doExpose(); };
+$('rpPlayBtn').onclick=()=>{ AUD.click(); RPL.play(); };
+$('rpLinkBtn').onclick=()=>{ AUD.click(); if(G.run&&G.L) SHARE.run(G.L,G.run); };
+$('bfLinkBtn').onclick=()=>{ AUD.click(); if(G.pendingLevel) SHARE.mission(G.pendingLevel); };
+$('wLinkBtn').onclick=()=>{ AUD.click(); SHARE.lab('well',WELL.lesson,$('wLinkBtn')); };
+$('hLinkBtn').onclick=()=>{ AUD.click(); SHARE.lab('horizon',HOLE.lesson,$('hLinkBtn')); };
+$('nLinkBtn').onclick=()=>{ AUD.click(); SHARE.lab('wanderer',0,$('nLinkBtn')); };
 /* The strip's ▾ ALL chip opens the full table. Delegated, because buildStrip() replaces the
    cells whenever the row set changes. Only the chip toggles — the cells themselves stay free
    to answer an Explain Mode tap. */
@@ -5066,6 +5599,15 @@ const ROUTE={
     this.min=p.get('chrome')==='min';
     if(this.min) document.documentElement.classList.add('chromeMin');
     const go=p.has('go')&&p.get('go')!=='0';   // ?go, ?go=1 — anything but an explicit 0
+    /* ?run= carries somebody's flight, to be raced. It is the hardest case for slice 1's
+       authorization rule and it obeys it exactly: the run becomes a ghost and nothing else.
+       It grants no star, no unlock, no completion — a link cannot hand you a performance,
+       only something to beat. Garbage decodes to null and is simply ignored, so a mangled
+       run still opens the mission rather than failing the whole URL. */
+    if(p.has('run')){
+      const rec=RUNC.decode(p.get('run'));
+      if(rec&&this.level(rec.n)) G.challenge=rec;
+    }
     let ok=false;
     if(p.has('mission')){ const n=parseInt(p.get('mission'),10);
       ok=isFinite(n)&&this.fly(this.level(n),go); }
@@ -5162,6 +5704,7 @@ function frame(now){
   }
   render(now);
   if(now-lastHud>140&&(G.mode==='run'||G.mode==='paused'||G.mode==='over')){ UI.updateHud(); lastHud=now; }
+  RPL.tick(now);                            // the result screen's replay, on the one frame loop
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

@@ -402,6 +402,34 @@ console.log('\n--- 7. the desktop is exactly as it was ---');
 /* ---------------------------------------------------------------- */
 console.log('\n--- 8. the stylesheet no longer deletes readouts at phone widths ---');
 {
+  // This stylesheet is heavily commented, and a malformed comment fails silently: CSS
+  // recovery skips to the next block and DROPS the rule after it. That happened once, live —
+  // a stray comment-close left mid-block killed the sticky lab nav, and the only symptom was
+  // a nav that was not pinned, with nothing anywhere saying why.
+  // Two guards, and it is worth being honest about what each is worth: the balance check
+  // catches an unclosed comment but NOT prose stranded between two closed ones, which is the
+  // case that actually bit. What protects against that is naming the rules this slice needs
+  // and checking they survived — the assertions further down, and the sentence check here.
+  const raw = html.match(/<style>([\s\S]*?)<\/style>/)[1];
+  const bare = raw.replace(/\/\*[\s\S]*?\*\//g, '');
+  chk('every CSS comment is closed', !bare.includes('*/') && !bare.includes('/*'),
+    bare.includes('*/') ? 'stray */ near: ' + bare.slice(Math.max(0, bare.indexOf('*/') - 60), bare.indexOf('*/') + 4).trim()
+      : 'balanced');
+  chk('every rule is closed', bare.split('{').length === bare.split('}').length,
+    bare.split('{').length - 1 + ' open, ' + (bare.split('}').length - 1) + ' close');
+  // And the case the balance check misses: prose stranded between two closed comments, which
+  // a browser skips past — taking the following rule with it. No heuristic needed. Stripped
+  // of comments this stylesheet contains not one of these English fragments (verified: all
+  // zero), while any stranded sentence contains several. Selector length is NOT usable here —
+  // the comma-extended groups in this file run past 200 characters legitimately.
+  const english = [' the ', ' a ', ' is ', ' not ', '. ', "'s ", ' so ', ' it '];
+  const found = english.filter(w => bare.includes(w));
+  chk('no English prose escaped a comment into the rules themselves', found.length === 0,
+    found.length ? 'found ' + JSON.stringify(found) + ' near: ' +
+      bare.slice(Math.max(0, bare.indexOf(found[0]) - 50), bare.indexOf(found[0]) + 40).replace(/\s+/g, ' ').trim()
+      : 'none of ' + english.length + ' prose markers present');
+}
+{
   const narrow = css.slice(css.indexOf('@media (max-width:760px)'));
   const block = narrow.slice(0, narrow.indexOf('\n  }') + 4);
   chk('the narrow block exists and is the one the game ships', block.length > 200 && /telStrip|telemetry/.test(css));
@@ -420,6 +448,10 @@ console.log('\n--- 8. the stylesheet no longer deletes readouts at phone widths 
      off the pointer, so a mouse at any width never sees it. */
   chk('the 44px rule is keyed off (pointer:coarse) as well as width, and off nothing else',
     /@media \(max-width:760px\),\(pointer:coarse\)\{[\s\S]*?\.kbtn\{min-height:44px;min-width:44px\}/.test(css.replace(/\n\s*/g, '')));
+  /* Named explicitly because a dropped comment took this exact rule out once, and the only
+     symptom was a lab nav you had to scroll the lesson prose to reach. */
+  chk('the lab nav is pinned to its card at phone width, so BACK / 🔗 LINK / NEXT stay reachable',
+    /\.wnav\{position:sticky/.test(block.replace(/\s+/g, '')), 'in the narrow block');
 }
 
 /* ---------------------------------------------------------------- */

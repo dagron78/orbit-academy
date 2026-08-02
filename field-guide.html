@@ -106,6 +106,7 @@ footer .fk{font-family:var(--mono); font-size:9.5px; letter-spacing:.2em; text-t
     <li><a href="#thrust">Thrust &amp; fine control</a></li>
     <li><a href="#prograde-retrograde">Prograde &amp; retrograde</a></li>
     <li><a href="#maneuver-node">Maneuver nodes: plan the burn, then fly it</a></li>
+    <li><a href="#sharing">Links, and the flight recorder</a></li>
     <li><a href="#oberth">The Oberth effect</a></li>
     <li><a href="#time-warp">Time warp</a></li>
     <li><a href="#focus">Camera focus</a></li>
@@ -236,6 +237,14 @@ footer .fk{font-family:var(--mono); font-size:9.5px; letter-spacing:.2em; text-t
     <p>Real missions never wing it. Every burn is planned in advance — a place on the current orbit, a direction, and an amount of <a href="#delta-v">&Delta;v</a> — then the spacecraft coasts to the spot, points the right way, and delivers exactly that push. The maneuver node is that plan, made visible: click anywhere on the cyan prediction line to place one, then drag it to size the burn. The amber dashed line shows the orbit your plan buys, with its own high and low points, <em>before you spend a gram of fuel</em>.</p>
     <p>Dragging along your direction of travel sets the <a href="#prograde-retrograde">prograde/retrograde</a> part; dragging across it adds a radial part (useful for fine corrections, expensive for big changes — notice how little it bends the orbit per m/s). ALIGN (J) locks your nose along the planned push, and the pod counts down to the burn.</p>
     <p>One honest wrinkle the node teaches: a real engine is not instantaneous. The pod's START BURN line fires at T&minus;half your burn time, so the push straddles the node — the same trick every real mission uses. And because a burn is worth most where you move fastest, where you place the node matters as much as how hard you drag it: that is the <a href="#oberth">Oberth effect</a>, waiting to pay you for planning well.</p>
+  </section>
+  <section id="sharing">
+    <h2>Links, and the flight recorder</h2>
+    <p class="incockpit"><span class="ck">In the cockpit</span><span class="chip">Link to this</span><span class="chip">Link to this run</span></p>
+    <p>Every screen in Orbit Academy has an address. A mission briefing, a lab lesson, the Journey, the Journal — each is one web address away, and following one needs no account, no download and no prior progress: a link to Mission 12 opens Mission 12, even on a machine that has never run the game. The <b>&#128279; LINK</b> buttons on a briefing and in each lab copy the address of exactly what you are looking at. That is the whole mechanism a teacher needs to set one lesson to thirty students.</p>
+    <p>A link opens what it names and grants nothing else. It will not award you a star, unlock a mission you have not flown, or mark a campaign complete — the grid and the Journey go on telling the truth about what you personally have done.</p>
+    <p>The <b>flight recorder</b> takes this one step further. When you finish a mission the result screen replays your flight, and <b>&#128279; LINK TO THIS RUN</b> puts that flight in an address. What travels is not a video and not a score: it is your <b>burn schedule</b> &mdash; the moments the engine was lit and where the ship was pointed, a few hundred characters of it. Whoever opens the link flies the same mission with your run drawn beside them as a ghost to beat.</p>
+    <p>This is why a run is stored as a schedule rather than a path. Handing over a path would be handing over a picture; handing over a schedule means their copy of the game <em>flies it again</em>, through the same integrator that flew yours. If the two ever disagreed, it would mean the physics had changed &mdash; which makes the replay a check on the simulation as much as a record of your flight.</p>
   </section>
   <section id="oberth">
     <h2>The Oberth effect</h2>

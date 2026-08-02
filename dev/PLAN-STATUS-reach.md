@@ -12,15 +12,15 @@ test that pins each), and the open debts.
 |---|---|
 | 1 · The Front Door | **DELIVERED & MERGED** — branch `front-door`, fast-forwarded to `main` @ `31afba3` on Charlie's instruction (2 Aug 2026). 14 suites green on merged `main`, tree clean. Artifacts **not** republished — hosted game + Field Guide are one slice behind `main`. |
 | 2 · Hands | **DELIVERED & MERGED** — branch `hands`, fast-forwarded to `main` @ `a2745c2` on Charlie's instruction (2 Aug 2026). 15 suites green on merged `main`, tree clean; verified in Chrome at 390/430 px and unchanged at 1500 px. Debts R2 and R3 cleared, R4–R6 opened. Artifacts **not** republished. |
-| 3 · The Flight Recorder | not started |
+| 3 · The Flight Recorder | **DELIVERED, awaiting review** — branch `flight-recorder`, **not merged**, off `main` @ `2b21ba3` (2 Aug 2026). 16 suites green (`test-replay.js` is new), verified in Chrome at 1100 px and 390 px. Debt R1 cleared; R7 and R8 opened. Artifacts **not** republished. |
 | 4 · Show In The Well | not started |
 | 5 · Open Doors | not started |
 | 6 · The Workshop | not started |
 | 7 · New Physics | not started |
 
-**Current head:** `main` @ `a2745c2`, tree clean, **15 suites green** (`ls dev/test-*.js` = 15,
-counted not quoted, verified on merged `main`, 2 Aug 2026). The programme's starting baseline
-was `45b1408` with 13.
+**Current head:** branch `flight-recorder`, off `main` @ `2b21ba3`, **16 suites green**
+(`ls dev/test-*.js` = 16, counted not quoted, 2 Aug 2026). `main` is `2b21ba3` with 15 and is
+pushed; `origin/main` matches it. The programme's starting baseline was `45b1408` with 13.
 
 **Hosted artifacts now trail `main` by two slices** — the deep links, the cold open and the
 whole phone layout are all local-only until someone republishes. That is Charlie's call; the
@@ -149,6 +149,106 @@ hand (`WELL.frame(0.016); UI.fitHud()`), before measuring.
   built (0 children after 30 frames), `(pointer:coarse)` false so no touch-target rule applies.
 - **The touch hint** fires once, at first level start, with `matchMedia` reporting coarse.
 
+### 2.10 (Slice 3) A run is a burn schedule, and that is the whole design
+
+Everything the recorder is worth follows from refusing to store a path. A schedule replays by
+being **flown again** through the game's own `rk4`, so it is self-verifying — a replay that
+stops reproducing its run means the physics moved, which `test-replay.js` §3 demonstrates by
+shifting μ 0.1% and measuring 3,451 km of divergence. It is also *small*: a full GEO Hohmann is
+48 characters, because attitude is recorded only while thrusting and not at all under a lock
+(the replay re-derives a lock exactly as `step()` does).
+
+**Exact reproduction is not claimed and should not be.** The live game chops substeps by frame
+timing and warp; a replay chops by `adaptDt` alone. Measured agreement: L5 GEO 2.6 km in
+42,207 (0.0063%) and 0.03 m/s; L1 and L3 exact. The suite states a tolerance and measures
+against it rather than asserting an equality it would spend the next five slices loosening.
+
+### 2.11 (Slice 3) The only lossy step, and what actually bounds it
+
+Attitude sampling at 0.4 s made a hand-flown burn 1,285 characters — too long to share and
+absurd for a burn flown at a steady aim. Thinning drops any sample the interpolation already
+predicts within ~0.5°, taking that case to **42 characters** with the fidelity check still
+exact. The point worth keeping: *what bounds the loss is not the tolerance constant, it is that
+§2 flies the thinned schedule and compares it to the run it came from.* A compression tuned
+against its own tolerance would be marking its own homework.
+
+### 2.12 (Slice 3) The ghost is your previous best, not the scripted pilot — deliberately
+
+`PLAN-reach.md` §"Slice 3" specifies "the 3★ scripted pilot (already in `test-play.js`) as a
+ghost beside it". Not done as written, and this is a substitution rather than a narrowing —
+there is still a ghost, drawn from the same replay path.
+
+The pilots are fourteen IIFEs closing over test-only helpers (`burn`, `coast`, `stepOnce`,
+`el`). Extracting them means either shipping ~200 lines of test scaffolding inside
+`orbit-academy.html`, or maintaining a second copy — and the kickoff itself warned that two
+copies of a pilot will drift. Against that, a **personal-best ghost** costs one save field
+(`SAVE.data.runs{}`), reuses the replay path unchanged, and is the comparison a player actually
+wants. It is also what makes `?run=` worth having: the plan's own goal for this slice was
+"something a friend can beat and a teacher can collect", and a ghost of *somebody's real
+flight* serves that where a scripted pilot does not. The 3★ number is already on the result
+card, and the verdict line measures against it.
+
+**If a future slice wants the scripted pilot after all**, the cheap route is now open and does
+not touch the game: run a pilot in `test-play.js`, `RUNC.encode` the result, and paste the
+string into the level config as a reference run. It would replay through the same integrator
+and `test-replay.js` could assert it still earns 3★.
+
+### 2.13 (Slice 3) `?run=` is the authorization rule's hardest case
+
+A deep link that carries a *performance* is the first one that could plausibly be argued into
+granting something. It grants nothing: no star, no unlock, no `done{}` entry — pinned by
+§5, which reads the whole save after following such a link. Two smaller decisions fell out:
+a mangled run is **dropped rather than fatal** (the mission still opens — failing the whole URL
+because the ghost was corrupt would punish the wrong person), and a run naming a level that
+does not exist is dropped entirely so no later mission inherits it.
+
+### 2.14 (Slice 3) Three bugs the browser found that no headless suite could
+
+- **The clipboard promise never settles.** In Chrome on localhost, `navigator.clipboard
+  .writeText` returns a promise that neither resolves nor rejects while a permission prompt is
+  pending. The first implementation only handled rejection, so the button sat unchanged and the
+  player was told nothing at all. Now: race a 1.2 s timer → `execCommand` → a selectable toast
+  carrying the URL. *A fallback that only handles rejection does not handle the API.*
+- **Framing on the largest radius makes short missions invisible.** Falcon 1 is 45 s of ascent,
+  a 350 km arc against a 6,371 km globe: it rendered as a thickening of the planet's outline.
+  Framing on the path's bounds *plus the ground beneath it* turns it into a launch profile and
+  costs an orbit nothing. The first mission most players finish is the one this ruined.
+- **A malformed CSS comment silently drops the next rule.** A stray comment-close killed
+  `.wnav{position:sticky}`; the symptom was a lab nav that was not pinned, with nothing saying
+  why. Now guarded in `test-mobile.js` §8 — and note the *first* guard written for it (balanced
+  comment markers) did **not** catch it, because the prose was stranded between two closed
+  comments. What works is exact rather than heuristic: stripped of comments this stylesheet
+  contains not one English fragment like `" the "`. A selector-length heuristic was tried first
+  and false-positived immediately on the file's legitimate 200-character selector groups.
+
+### 2.15 (Slice 3) One frame loop
+
+`RPL` first animated on an rAF of its own. That is fine in a browser and fatal in the stub
+harnesses, which hold a single rAF callback — the replay's callback silently *replaced*
+`frame()` and `test-tutorial.js` died with "main loop stopped". Driving it from the existing
+loop (`RPL.tick(now)` beside `UI.updateHud`) is both the fix and the better design: the game
+has one loop and everything periodic already hangs off it.
+
+### 2.16 What was verified in a real browser (Slice 3, 2 Aug 2026)
+
+Same iframe harness as §2.9 (Chrome is still stuck fullscreen), served on `:8731`.
+
+- **L2 Falcon 1 at 1100 px:** flown live through `step()` to a 3★ win on 910 m/s; result card
+  shows the ascent profile with the limb curving along the bottom, `BURN 1 · 00:00:00 ·
+  910 m/s · at 180 km · pro lock`, and `One burn. 40 m/s inside the ★★★ target.`
+- **L5 GEO at 1100 px:** 3,853 m/s, 3★ — matching the README's benchmark to the metre — drawn
+  as a clean 180° transfer arc. Debrief: `BURN 2 · 05:22:00 · 1,452 m/s · 3m 35s after
+  apoapsis, 35,842 km`. Wire form **48 characters**.
+- **The ghost:** a second flight of L2 loaded the first as `YOUR PREVIOUS BEST`, both tracks
+  drawn, verdict comparing the two in m/s.
+- **The copy fallback:** with the clipboard promise hanging, the 1.2 s timer fired and a
+  selectable 77-character toast appeared carrying the URL.
+- **Result card at 390 px:** 628 px tall in a 730 px viewport, canvas 320 px, both buttons
+  ≥ 44×44, debrief on one line.
+- **The 🔗 LINK buttons** in the Well and Horizon labs, at 1100 px and 390 px, each copying the
+  lesson actually open (1-based), 44 px tall on the phone, and pinned to the card's bottom edge
+  so they need no scrolling.
+
 ## 3. Contracts now load-bearing — do not break these
 
 | Contract | Pinned by |
@@ -174,6 +274,19 @@ hand (`WELL.frame(0.016); UI.fitHud()`), before measuring.
 | The 44 px rule is keyed off `(pointer:coarse)` as well as width, so a mouse never sees it | `test-mobile.js` §8 |
 | `jnyTimeline` emits one top-level element per act, so `children[act-1]` is the act `?journey=N` scrolls to | `test-mobile.js` §9 |
 | `UI.fitHud()` is inert where there is no layout to measure | `test-mobile.js` §1 |
+| **A recorded schedule, re-flown from `setup()` alone, reproduces the run** — within a stated tolerance, over locked, manual and fine-throttle burns | `test-replay.js` §2 |
+| The replay is **flown, not played back**: move μ and it diverges | `test-replay.js` §3 |
+| Attitude is recorded only while thrusting, and not at all under a lock | `test-replay.js` §1, §2 |
+| `RUNC.decode` returns null on anything it does not fully understand (19 hostile inputs) | `test-replay.js` §1 |
+| An encoded run is byte-identical after `encodeURIComponent` | `test-replay.js` §1 |
+| **`?run=` grants no star, no unlock, no completion** — it installs a ghost and nothing else | `test-replay.js` §5 |
+| A mangled run is dropped; the mission it names still opens | `test-replay.js` §5 |
+| A new best stores its *schedule* beside its number; a dearer run replaces neither | `test-replay.js` §4 |
+| The ghost is read **before** the new best overwrites it | `test-replay.js` §4 |
+| An engine-less level shows no replay panel at all | `test-replay.js` §4 |
+| Every 🔗 LINK hands out a URL `ROUTE` actually understands, with the lab lesson 1-based | `test-replay.js` §6 |
+| The lab nav stays reachable at phone width (`.wnav{position:sticky}`) | `test-mobile.js` §8 |
+| The stylesheet's comments are balanced and no prose escapes into the rules | `test-mobile.js` §8 |
 
 ---
 
@@ -182,12 +295,14 @@ hand (`WELL.frame(0.016); UI.fitHud()`), before measuring.
 | # | Debt | Where | Owner |
 |---|---|---|---|
 | R0 | ~~L17's survey affordances never seen in a real browser~~ (campaign debt D5) — **cleared 1 Aug 2026**: served the repo over `http://localhost` and confirmed `#surveyPod`, the telescope beam, the SIGHT/TUG/RESIDUAL rows and EXPOSE PLATE all render correctly, as does the Energy Well Lab. | — | ✅ done |
-| R1 | **No deep link is discoverable from inside the game.** The grammar exists and works, but nothing in the UI tells a teacher it exists — there is no "copy a link to this" affordance anywhere. Against the standing discoverability rule this slice is half-shipped: the feature has no in-context teaching because its audience is not the player. Slice 3 lands a share-URL affordance on the result screen; **fold a "🔗 LINK TO THIS" control into the labs and the briefing at the same time**, so one pattern covers both. | `ROUTE`, result screen | Slice 3 |
+| R1 | ~~No deep link is discoverable from inside the game~~ — **cleared 2 Aug 2026.** 🔗 LINK on the briefing and in all three labs' lesson navs (copying the lesson you are actually on, 1-based as the grammar says), 🔗 LINK TO THIS RUN on the result screen. One `SHARE` module, one pattern. Pinned by `test-replay.js` §6, which also follows each generated URL back through `ROUTE` — copying a link that goes nowhere would be worse than having no button. | — | ✅ done |
 | R2 | ~~Deep links verified at desktop width only~~ — **cleared 2 Aug 2026.** `?lab=horizon&lesson=4&chrome=min` was run in a real 390 px iframe (the actual embed case, not a simulation of it): routes correctly, the doors out are suppressed, all 7 telemetry rows render, `hExit` is 55×44, and saving is untouched (`holeMax` persisted). Pinned by `test-mobile.js` §10. | — | ✅ done |
 | R3 | ~~`?journey=3` never seen to scroll~~ — **cleared 2 Aug 2026: CONFIRMED, not replaced.** At 390×730 the Journey card genuinely scrolls (`scrollHeight` 2895 vs `clientHeight` 626) and `?journey=3` left Act III's header 1 px below its top. `scrollIntoView()` stays. The assumption underneath it — that `jnyTimeline.children[act-1]` *is* the act — is now pinned by `test-mobile.js` §9, since the timeline is built by `innerHTML` and a wrapper element would silently break the indexing. | — | ✅ done |
 | R4 | **The plan's own description of the Slice 2 bug is wrong** (§2.5). `PLAN-reach.md` §"Slice 2" and `REVIEW-competitive-2026.md` §G1 both still say the telemetry panel is hidden under 760 px; it never was. `PLAN-reach.md` is the fixed-vision document and was deliberately not edited. If G1 is ever cited again — in a retrospective, a pitch, or slice 5's accessibility work — cite §2.5 instead. | `PLAN-reach.md`, `REVIEW-competitive-2026.md` §G1 | whoever cites it |
 | R5 | **The bottom bar takes ~190 px of a 730 px phone viewport** (three wrapped rows, 15 controls). Everything is reachable and ≥44 px, but a quarter of the screen is chrome. The honest fix is fewer controls on glass — the warp pod's `⌖ ◔ ⏸ 🔊 ? ↺ ☰` cluster is seven buttons of which two or three matter in flight — which is a design decision, not a layout one, and was out of this slice's remit. | `#bottomBar` | a later slice |
 | R6 | **Canvas-drawn text does not know about the wrapped bars.** The Horizon lab's sim-note and the Wanderer's star-strip caption are drawn at fixed canvas offsets and sit partly behind the bar / lesson card at 390 px. Pre-existing and unchanged by this slice — the DOM furniture is now measured, the canvas text is not. | `HOLE.frame`, `WAND.frame` | a later slice |
+| R7 | **A shared run is never seen while you fly against it — only afterwards.** `?run=` loads the ghost and the result screen draws it, but during the flight there is nothing on the canvas showing where your rival was at this moment. That is the half of "racing" that makes it a race. `flyRecording` already produces a time-indexed track, so the piece that is missing is a render pass, not a mechanism. Slice 4 ("Show In The Well") is adjacent — both are about replaying a stored trajectory into a live view. | `render()`, `RPL.track` | Slice 4 or later |
+| R8 | **A run link is opaque about what it will do before you click it.** `?mission=5&run=r1~5~…` gives no hint that following it loads somebody's flight, and the briefing it lands on does not say a ghost is loaded either. A one-line note on the briefing when `G.challenge` is set would close it. | `UI.openBriefing`, `ROUTE` | a later slice |
 
 ---
 

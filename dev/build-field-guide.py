@@ -344,6 +344,29 @@ SECTIONS = [
    "fastest, where you place the node matters as much as how hard you drag it: that is the "
    "<a href=\"#oberth\">Oberth effect</a>, waiting to pay you for planning well.",
  ]},
+{"id":"sharing", "title":"Links, and the flight recorder",
+ "body":[
+   "Every screen in Orbit Academy has an address. A mission briefing, a lab lesson, the "
+   "Journey, the Journal — each is one web address away, and following one needs no account, "
+   "no download and no prior progress: a link to Mission 12 opens Mission 12, even on a "
+   "machine that has never run the game. The <b>&#128279; LINK</b> buttons on a briefing and "
+   "in each lab copy the address of exactly what you are looking at. That is the whole "
+   "mechanism a teacher needs to set one lesson to thirty students.",
+   "A link opens what it names and grants nothing else. It will not award you a star, unlock "
+   "a mission you have not flown, or mark a campaign complete — the grid and the Journey go "
+   "on telling the truth about what you personally have done.",
+   "The <b>flight recorder</b> takes this one step further. When you finish a mission the "
+   "result screen replays your flight, and <b>&#128279; LINK TO THIS RUN</b> puts that flight "
+   "in an address. What travels is not a video and not a score: it is your <b>burn "
+   "schedule</b> &mdash; the moments the engine was lit and where the ship was pointed, a few "
+   "hundred characters of it. Whoever opens the link flies the same mission with your run "
+   "drawn beside them as a ghost to beat.",
+   "This is why a run is stored as a schedule rather than a path. Handing over a path would "
+   "be handing over a picture; handing over a schedule means their copy of the game "
+   "<em>flies it again</em>, through the same integrator that flew yours. If the two ever "
+   "disagreed, it would mean the physics had changed &mdash; which makes the replay a check "
+   "on the simulation as much as a record of your flight.",
+ ]},
 {"id":"oberth", "title":"The Oberth effect",
  "body":[
    "A burn buys more orbital <a href=\"#energy\">energy</a> when you are moving fast — which "

@@ -70,6 +70,7 @@ node test-invisible-planet.js  # Neptune re-derived, drift honest, planet hidden
 node test-finale.js       # Epilogue screen + full-campaign playthrough + D2      -> FINALE: ALL PASS
 node test-routing.js      # deep links, embed mode, the cold open, prose clamp   -> ROUTING: ALL PASS
 node test-mobile.js       # phone layout, the telemetry strip, two-finger rotate -> MOBILE: ALL PASS
+node test-replay.js       # the flight recorder: record, re-fly, share, ?run=    -> REPLAY: ALL PASS
 python3 build-field-guide.py && node test-explain.js  # Explain Mode + Field Guide -> EXPLAIN: ALL PASS
 ```
 
@@ -117,6 +118,9 @@ comments (these are also the anchors `extract-core.py` depends on — don't rena
 | *(L17 in `LEVEL DATA`)* | **The Invisible Planet** — Act III's closer, a survey level with a hidden perturber (see below) |
 | `ROUTE` | `ROUTE` — deep links (`?mission=` / `?basics=` / `?lab=` / …), embed mode, and the cold open (see below) |
 | *(in `UI`)* | **The phone layout** — `narrowView()`, `UI.layoutHud()`, `UI.buildStrip()`, `UI.fitHud()`, and `#telStrip` (see Hands, below) |
+| `FLIGHT RECORDER` | `REC` (records a run as a burn schedule), `flyRecording()` (re-flies one), `RUNC` (the wire format). **No DOM** — see The Flight Recorder, below |
+| `REPLAY ON THE RESULT SCREEN` | `RPL` (draws both tracks), `DEBRIEF` (the per-burn readout) — the presentation half |
+| `SHARE` | `SHARE` — the 🔗 LINK controls and clipboard handling (debt R1) |
 | `MAIN LOOP` | rAF frame: rotation (real-time), `step`, particles, prediction refresh cadence, render; routes to `WELL.frame`/`HOLE.frame`/`WAND.frame` by `G.mode` |
 
 ### The Journey — "A Brief History of Falling" (the story campaign)
@@ -595,6 +599,7 @@ and SPA wrappers that strip query strings; a real query wins when both are prese
 | `?journey` · `?journey=3` | the Journey (optionally scrolled to Act III) |
 | `?levels` · `?journal` · `?epilogue` | the grid, the Journal, the Epilogue |
 | `&chrome=min` | embed mode |
+| `&run=<schedule>` | somebody's flight, loaded as the ghost to race (see The Flight Recorder) |
 
 Anything unrecognized — `?mission=99`, `?lab=nope`, a stray param — routes nowhere and the
 title screen appears as normal. `ROUTE.deep` records whether a URL named a destination.
@@ -692,6 +697,76 @@ does*. Six deliberate mutations were checked against it — dropping the custom 
 values, a frozen strip, no strip at all, a flipped twist sign, and a missing twist deadzone —
 and all six fail the suite. Touch-target geometry and where the panels actually land are not
 assertable in a stub DOM and were measured in a real browser; see `PLAN-STATUS-reach.md` §2.
+
+## The Flight Recorder — record, replay, ghost, debrief, share (`REC` / `RPL` / `SHARE`)
+
+Slice 3 of the **Reach** programme. No physics: attitude and thrust timing are inputs, not
+state the integrator owns, and nothing in `PHYSICS` / `SIM STEP` changed.
+
+**The one idea the whole feature rests on: a run is not a path, it is a burn schedule.**
+Given the level's `setup()` and the times the engine was lit and where the ship pointed, the
+trajectory *follows*. So a whole mission records as a handful of segments — a full GEO
+Hohmann is **48 characters** — and a replay is not played back, it is **flown again** through
+the game's own `rk4`. That is what makes it self-verifying: if a replay ever stopped
+reproducing the run it came from, the physics would have moved. `test-replay.js` §3 proves the
+mechanism by moving μ 0.1% and watching the replay diverge by 3,451 km.
+
+- **`REC`** hooks `step()` at the one place that knows thrust was actually delivered, and
+  coalesces substeps into segments `{t0, t1, lock, fine, att[]}`. **Attitude is recorded only
+  while thrusting** (attitude off-thrust cannot move the trajectory) and **not at all under a
+  prograde/retrograde lock** — the replay re-derives it from the state exactly as `step()`
+  does, so a locked burn costs zero bytes.
+- **Attitude thinning is the only lossy step.** A hand-aimed burn samples every 0.4 s; samples
+  the interpolation already predicts within ~0.5° are dropped. On the worst real case — 164 s
+  of continuously hand-flown thrust — that is **1,285 characters down to 42**, and the
+  fidelity checks fly the *thinned* schedule, so what bounds the loss is a measured trajectory
+  rather than the tolerance constant.
+- **Exact reproduction is not claimed.** The live game chops substeps by frame timing and warp
+  (`remain` in `step()`); a replay chops by `adaptDt` alone. Same integrator, same schedule,
+  different substep boundaries. Measured: L5 GEO agrees to **2.6 km in 42,207 (0.0063%)** and
+  **0.03 m/s**; L1 and L3 agree exactly. The suite states its tolerance and measures against
+  it rather than asserting an equality it would have to keep loosening.
+- **`RPL`** draws both tracks on the result card, produced by actually flying them. It is
+  **framed on the flight, not the system**: framing on the largest radius (the obvious first
+  move) fits the whole planet every time, which is right for a GEO transfer and useless for
+  Falcon 1 — 45 s of ascent is a 350 km arc against a 6,371 km globe and renders as a
+  thickening of the planet's own outline. The box is the path's bounds *plus the ground
+  directly beneath it*, so an ascent frames as a launch profile with the limb curving along
+  the bottom, and an orbit is unchanged. It animates off the **main frame loop**, not an rAF
+  of its own — one loop, as with `render` and the 8 Hz HUD.
+- **`DEBRIEF`** is arithmetic on your own schedule and the path it produced. Apsides are found
+  as turning points of *r* along the flown track rather than solved for, so they are the
+  apsides you actually flew through. A real line from a real flight:
+  `BURN 2 · 05:22:00 · 1,452 m/s · 3m 35s after apoapsis, 35,842 km · pro lock`.
+- **The ghost is whoever you are racing** — a run shared with you via `?run=`, or failing that
+  **your own previous best**, read in `endLevel` *before* the new best overwrites it.
+  `SAVE.data.runs{}` stores the schedule of your best flight of each mission beside its
+  number. **This is a deliberate substitution for the plan's "3★ scripted pilot" ghost**, and
+  the reason is stated in `PLAN-STATUS-reach.md` §2.12: the pilots in `test-play.js` are
+  fourteen closures over test-only helpers, and importing them would have put test scaffolding
+  in the shipped file to race a run nobody made. A personal best costs one save field, reuses
+  the same replay path, and is the thing that makes a shared link worth opening.
+
+**`?run=<schedule>`** is slice 1's authorization rule at its hardest: the link carries a
+*performance*. It becomes a ghost and nothing else — no star, no unlock, no completion, pinned
+by `test-replay.js` §5. A mangled run is dropped and the mission still opens; a run naming a
+level that does not exist is dropped entirely. The wire format is plain text on purpose
+(legible in a URL bar, survives a hand-edit, needs no `btoa`), and every separator is a
+character `encodeURIComponent` leaves alone — note `,` is **not** one of them, which is why
+segments use `*`.
+
+**Debt R1 is cleared**: 🔗 LINK on the briefing, in all three labs' lesson navs, and 🔗 LINK TO
+THIS RUN on the result screen. Copying has three fallbacks, because in Chrome on localhost the
+clipboard promise **never settles** while a permission prompt is pending — the first version
+left the button unchanged and told the player nothing, which is the one outcome it must not
+have. It now races a 1.2 s timer, falls back to `execCommand`, and failing that shows the URL
+in a toast you are allowed to select.
+
+Covered by `dev/test-replay.js` (→ `REPLAY: ALL PASS`), which never replays a replay: every
+fidelity check starts from a **live** run driven through the real `step()`. Eight deliberate
+mutations were checked against it — a run link that unlocks, a recorder that never stops, three
+separate decoder validations removed, a lab link that forgets its lesson, a replay that ignores
+its burns, and thinning disabled — and all eight fail the suite.
 
 ## Explain Mode & the Field Guide
 
@@ -870,6 +945,15 @@ for briefing prose. Canvas draws bodies procedurally (gradients, no image assets
 - **`--stripH` / `--barH` / `--sideH` are measured, not chosen.** Every control bar wraps at
   phone widths, so anything positioned relative to one must read `UI.fitHud()`'s measurement.
   A hard-coded `bottom:96px` is how the survey pod ended up 60 px inside a three-row bar.
+- **A malformed CSS comment fails silently and takes the *next rule* with it.** The stylesheet
+  is heavily commented; a stray comment-close left mid-block once killed
+  `.wnav{position:sticky}`, and the only symptom was a lab nav that was not pinned.
+  `test-mobile.js` §8 guards it two ways — balanced comments, and the fact that this
+  stylesheet, stripped of comments, contains not one English fragment like `" the "`.
+- **There is exactly one `requestAnimationFrame` loop.** `frame()` drives render, the 8 Hz
+  HUD, `fitHud` and the result-screen replay. A second loop is a second thing that can be
+  running when you think it isn't — and in the stub harnesses, which hold a single rAF
+  callback, it silently replaces the main loop and the game stops.
 - `WARP_LADDER` is global; per-level `warpMax` picks the usable prefix — `warpLadderMax`
   walks DOWN from the top, so appending a rung is invisible to every level whose `warpMax`
   does not admit it. The 25,000,000× top rung is shared by the two outer-solar-system
