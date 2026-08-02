@@ -3,10 +3,21 @@
 Self-contained handoff. You do not need to have seen slice 1. **Flag what is wrong in this
 spec — do not silently work around it.**
 
+> **The prompt that starts this slice** (paste into a fresh session in `~/Games`):
+>
+> > Read `dev/KICKOFF-hands.md` and build Slice 2 of the Reach programme — mobile and touch
+> > parity for Orbit Academy. Read `README.md`, `dev/PLAN-reach.md` and
+> > `dev/PLAN-STATUS-reach.md` first; run the whole suite before you change anything so you
+> > know the baseline is green. Work on a branch off `main`, ship `dev/test-mobile.js` with
+> > it, verify in a real browser at phone width (serve with `python3 -m http.server 8731` —
+> > `file://` is refused by the automation extension), update the README and
+> > `PLAN-STATUS-reach.md`, and write `dev/KICKOFF-flight-recorder.md` for the next slice.
+> > Don't merge or republish artifacts without asking me.
+
 ## Baseline
 
 ```bash
-cd ~/Games && git log --oneline -3        # expect the front-door slice on top
+cd ~/Games && git log --oneline -3        # front-door merge on top: 31afba3 + its record commit
 cd dev && python3 extract-core.py
 for t in test-*.js; do echo "== $t"; node $t; done   # every one must end ": ALL PASS" / "ALL PASS"
 python3 build-field-guide.py && node test-explain.js
