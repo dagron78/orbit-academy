@@ -73,6 +73,7 @@ function elStub(id) {
     remove() {}, addEventListener() {}, removeEventListener() {},
     setAttribute(k, v) { this._attr[k] = v; }, getAttribute(k) { return this._attr[k]; },
     getContext: () => ctxStub(), getBoundingClientRect: () => ({ left: 100, top: 50, bottom: 70, right: 180, width: 80, height: 20 }),
+    querySelectorAll: () => [], querySelector: () => null,
     focus() {}, blur() {} };
 }
 const els = {};

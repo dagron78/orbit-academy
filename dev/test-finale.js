@@ -43,6 +43,7 @@ function elStub(id) {
     removeChild(k) { const i = this.children.indexOf(k); if (i >= 0) this.children.splice(i, 1); },
     remove() {}, addEventListener() {}, removeEventListener() {},
     setAttribute() {}, getContext: () => ctxStub(), getBoundingClientRect: () => ({ left: 0, top: 0, width: 1440, height: 900 }),
+    querySelectorAll: () => [], querySelector: () => null,
     focus() {}, blur() {} };
 }
 const html = fs.readFileSync(path.join(__dirname, '..', 'orbit-academy.html'), 'utf8');
@@ -125,8 +126,10 @@ chk('the epilogue BACK returns to the Journey', G.mode === 'journey');
 console.log('\n--- 2. full-campaign playthrough (title → complete) ---');
 const Q = boot();
 Q.G.demo = false;
-Q.els.startBtn.onclick();
-chk('START TRAINING opens the Journey on a fresh save', Q.G.mode === 'journey');
+// since the "Front Door" slice a fresh save's big button flies (The Fall); the Journey has its
+// own title-screen door, and that is the one a campaign playthrough starts from
+Q.els.journeyBtn.onclick();
+chk('the title screen’s Journey door opens the Journey on a fresh save', Q.G.mode === 'journey');
 
 function complete(b) {
   if (b.kind === 'level') { Q.startLevel(Q.LEVELS.find(l => l.n === b.n)); Q.endLevel(true); }

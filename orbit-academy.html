@@ -160,8 +160,15 @@
   .jnyHead .actdone{font-size:9px;letter-spacing:.16em;color:var(--good);
     border:1px solid rgba(87,224,141,.35);border-radius:99px;padding:2px 8px;flex:none}
   .jnyAct.done:before{background:var(--good);box-shadow:0 0 8px rgba(87,224,141,.6)}
-  .jnyChap{font-family:var(--sans);font-size:12.5px;line-height:1.62;color:var(--dim);margin:7px 0 10px}
-  .jnyBeats{display:flex;flex-direction:column;gap:6px}
+  .jnyChap{font-family:var(--sans);font-size:12.5px;line-height:1.62;color:var(--dim);margin:7px 0 0}
+  /* Collapsed by default so the timeline — the interactive part — is above the fold. Every
+     word is still in the DOM; the act you are actually in renders open (see JOURNEY.build). */
+  .jnyChap.clamp{max-height:3.24em;overflow:hidden;
+    -webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
+  .jnyMore{background:none;border:0;padding:2px 0 0;cursor:pointer;font-family:var(--mono);
+    font-size:9px;letter-spacing:.16em;color:var(--cyan);opacity:.75}
+  .jnyMore:hover{opacity:1}
+  .jnyBeats{display:flex;flex-direction:column;gap:6px;margin-top:10px}
   .jnyBeat{display:flex;align-items:center;gap:11px;text-align:left;width:100%;
     background:#0d1626;border:1px solid var(--line);border-radius:9px;padding:8px 12px;color:var(--ink)}
   .jnyBeat .mark{width:16px;text-align:center;font-size:12px;color:var(--faint);flex:none}
@@ -369,6 +376,10 @@
   #nFrameVal{min-width:112px;text-align:center;font-size:12.5px;color:var(--amber);letter-spacing:.04em}
   #nSpeedVal{min-width:74px;text-align:center;font-size:12.5px;color:var(--cyan);font-variant-numeric:tabular-nums}
 
+  /* Embed mode (?chrome=min) — an iframe in a lesson page opens on the thing itself, with no
+     doors leading out of it. Saving is untouched: a student who does the lesson keeps the star. */
+  .chromeMin #titleScreen .cred,.chromeMin #backTitleBtn{display:none}
+
   @media (max-width:760px){
     #telemetry{display:none}
     #missionPanel{max-width:230px}
@@ -459,6 +470,7 @@
   <div class="sub">FROM A FALLING APPLE TO A BLACK HOLE’S SHADOW<br>FLOWN ON REAL ORBITAL MECHANICS</div>
   <button class="bigbtn" id="startBtn">START TRAINING</button>
   <button class="ghostbtn" id="basicsBtn" style="margin-top:14px">🍎 NEW TO ORBITS? START WITH GRAVITY</button>
+  <button class="ghostbtn" id="journeyBtn" style="margin-top:14px;display:none">📖 THE JOURNEY · SIX ACTS</button>
   <div id="xtraRow"><span class="xlab">EXPLORE</span>
     <button class="ghostbtn xbtn" id="wellBtn">◍ ENERGY WELL</button>
     <button class="ghostbtn xbtn" id="holeBtn">● EVENT HORIZON</button>
@@ -2855,12 +2867,16 @@ const JOURNEY={
   /* The Epilogue — the campaign's ending. Opening it closes the story (epilogueSeen),
      so it doubles as the completion marker: once seen, nextUp() is null and the Journey
      reads complete. Pure presentation — the open questions, and the Journal as reading list. */
-  openEpilogue(){
+  /* `peek` shows the ending without closing the campaign — used only by a deep link, because
+     a link authorizes the thing it names and nothing else: a teacher showing the class the
+     Epilogue must not mark thirty students' campaigns complete. Play reaches it without the
+     flag, and the completion contract is unchanged. */
+  openEpilogue(peek){
     const first=!SAVE.data.epilogueSeen;
-    SAVE.data.epilogueSeen=true; SAVE.store(); this.celebrate();
+    if(!peek){ SAVE.data.epilogueSeen=true; SAVE.store(); this.celebrate(); }
     G.mode='epilogue'; INPUT.thrust=false; AUD.thrust(false);
     UI.showHud(false); this.buildEpilogue(); UI.showScreen('epilogueScreen');
-    if(first){ AUD.win(); UI.toast('✦ A Brief History of Falling — complete.','good'); }
+    if(first&&!peek){ AUD.win(); UI.toast('✦ A Brief History of Falling — complete.','good'); }
     if(!G.demo) startDemo();
   },
   EPILOGUE_HTML:
@@ -2900,11 +2916,22 @@ const JOURNEY={
           (st!==null&&st>0?'<span class="bst">'+'★'.repeat(st)+'</span>':'')+'</button>';
       }).join('');
       const actDone=a.beats.every(b=>this.isDone(b));
+      /* The act you are actually in opens; the rest clamp behind MORE. The prose is the
+         campaign's spine, so none of it is cut — but ten lines of it above the timeline was
+         the first thing a new player met, and reading is not flying. */
+      const here=a.beats.indexOf(next)>=0;
       return '<div class="jnyAct'+(actDone?' done':'')+'"><div class="jnyHead"><span class="roman">ACT '+a.roman+'</span>'+
         '<span class="jt">'+a.title+'</span><span class="era">'+a.era+'</span>'+
         (actDone?'<span class="actdone">✓ COMPLETE</span>':'')+'</div>'+
-        '<p class="jnyChap">'+a.chapter+'</p><div class="jnyBeats">'+rows+'</div></div>';
+        '<p class="jnyChap'+(here?'':' clamp')+'">'+a.chapter+'</p>'+
+        (here?'':'<button class="jnyMore">MORE ▾</button>')+
+        '<div class="jnyBeats">'+rows+'</div></div>';
     }).join('');
+    $('jnyTimeline').querySelectorAll('.jnyMore').forEach(btn=>{
+      btn.onclick=()=>{ AUD.click();
+        const p=btn.previousElementSibling, open=p.classList.toggle('clamp');
+        btn.textContent=open?'MORE ▾':'LESS ▴'; };
+    });
     $('jnyNote').textContent=next
       ? done+' / '+total+' stops flown · finished stops replay freely · FREE FLIGHT keeps every mission open'
       : '✦ '+total+' / '+total+' stops flown — A Brief History of Falling, complete. The Journal is your reading list; the next entry is blank.';
@@ -3209,7 +3236,7 @@ function doExpose(){ if(!G.L||!G.L.expose||G.mode!=='run'||G.demo) return;
   else { AUD.fail();
     UI.toast('Empty sky — your sight was '+Math.round(r.missDeg)+'° off. Take the plate when the TUG reads ◉ ABEAM: the mass is straight out from the Sun as it draws level with you.','warn'); } }
 
-$('startBtn').onclick=()=>{ AUD.init(); AUD.click(); JOURNEY.open(); };
+$('startBtn').onclick=()=>{ AUD.init(); AUD.click(); ROUTE.start(); };
 // the beginner on-ramp IS Act I of the Journey — start (or resume) it rather than routing
 // around The Wanderer; with Act I finished, the button simply opens the Journey
 $('basicsBtn').onclick=()=>{ AUD.init(); AUD.click();
@@ -4814,14 +4841,112 @@ $('holeBtn2').onclick=()=>{ AUD.init(); AUD.click(); HOLE.open(); };
 JOURNEY.ACTS.forEach(x=>{ if(x.beats.every(b=>JOURNEY.isDone(b))) SAVE.data.acts[x.key]=true; });
 SAVE.store();
 
-// returning players (any prior progress) get one nudge that the Journey now exists;
-// brand-new players land on it by default and need no telling
-if(SAVE.data.unlocked>1||Object.keys(SAVE.data.stars).length)
-  HINTS.show('journey','your training is now a story — START TRAINING opens THE JOURNEY, six acts from a falling apple to a black hole');
+/* ============================== ROUTE ==============================
+   Deep links and the cold open. Two jobs, one module, no physics:
+
+   1. A URL can name any single thing in the game, so a teacher can assign one mission or one
+      lab lesson and a lesson page can embed it. The grammar is read from BOTH ?search and
+      #hash — hash survives static hosts and SPA wrappers that strip query strings.
+
+        ?mission=5          briefing for the level numbered 5   (&go=1 skips the briefing)
+        ?basics=2           Gravity Basics lesson 2 (1-based here; the levels are n:-4..-1)
+        ?school             Flight School (n:0)
+        ?lab=well&lesson=3  Energy Well Lab, lesson 3 (1-based in the URL, 0-based inside)
+        ?lab=horizon&lesson=2 · ?lab=wanderer
+        ?journey  ?journey=3 (scroll to Act III)  ?levels  ?journal  ?epilogue
+        &chrome=min         embed mode — no doors out, saving untouched
+
+      A deep link AUTHORIZES THE THING IT NAMES, AND NOTHING ELSE: ?mission=12 opens for a
+      brand-new player (a teacher must not have to talk 30 students through eleven
+      prerequisites) but never raises SAVE.data.unlocked, so the grid and the Journey still
+      tell the truth about progress. This is the point of the feature, not an oversight.
+
+   2. Without a link, a first-time visitor should be FLYING in one click. START TRAINING used
+      to open ten lines of Act I prose; for a player with no progress it now launches The Fall,
+      and the Journey gets its own door. Returning players keep exactly today's behaviour. */
+const ROUTE={
+  min:false, deep:false,
+  params(){
+    // headless harnesses (and any host without a URL) simply have no destination
+    if(typeof URLSearchParams==='undefined'||typeof location==='undefined')
+      return {has:()=>false,get:()=>null};
+    const q=new URLSearchParams(location.search||'');
+    const h=(location.hash||'').replace(/^#\/?/,'').replace(/^\?/,'');
+    if(h) new URLSearchParams(h).forEach((v,k)=>{ if(!q.has(k)) q.set(k,v); });
+    return q;
+  },
+  level(n){ return LEVELS.find(l=>l.n===n)||null; },
+  // 1-based in the URL because "lesson 1" is what a teacher writes; 0-based inside
+  lessonOf(p){ const v=parseInt(p.get('lesson'),10); return isFinite(v)?Math.max(0,v-1):0; },
+  fly(L,go){ if(!L) return false;
+    UI.hideScreens();
+    if(go) startLevel(L); else UI.openBriefing(L);
+    return true; },
+  /* Returns true if the URL named a destination (so boot leaves the title screen alone). */
+  apply(){
+    const p=this.params();
+    this.min=p.get('chrome')==='min';
+    if(this.min) document.documentElement.classList.add('chromeMin');
+    const go=p.has('go')&&p.get('go')!=='0';   // ?go, ?go=1 — anything but an explicit 0
+    let ok=false;
+    if(p.has('mission')){ const n=parseInt(p.get('mission'),10);
+      ok=isFinite(n)&&this.fly(this.level(n),go); }
+    else if(p.has('basics')){ const k=parseInt(p.get('basics'),10);
+      ok=isFinite(k)&&k>=1&&k<=4&&this.fly(this.level(k-5),go); }
+    else if(p.has('school')){ ok=this.fly(this.level(0),go); }
+    else if(p.has('lab')){
+      const lab=p.get('lab'), i=this.lessonOf(p);
+      if(lab==='well'){ WELL.lesson=Math.min(i,WELL.LESSONS.length-1); UI.hideScreens(); WELL.open(); ok=true; }
+      else if(lab==='horizon'){ HOLE.lesson=Math.min(i,HOLE.LESSONS.length-1); UI.hideScreens(); HOLE.open(); ok=true; }
+      else if(lab==='wanderer'){ UI.hideScreens(); WAND.open(); ok=true; }
+    }
+    else if(p.has('journey')){ JOURNEY.open(); ok=true;
+      const act=parseInt(p.get('journey'),10);
+      if(isFinite(act)){ const el=$('jnyTimeline').children[act-1]; if(el) el.scrollIntoView(); } }
+    else if(p.has('levels')){ goLevels(); ok=true; }
+    else if(p.has('journal')){ JRNL.open('title'); ok=true; }
+    else if(p.has('epilogue')){ JOURNEY.openEpilogue(true); ok=true; }   // peek: does not close the campaign
+    this.deep=ok;
+    return ok;
+  },
+  /* No prior flight of any kind: no missions unlocked past the first, no stars, nothing in
+     done{} (basics/story completions land there). Deliberately the same test the returning-
+     player nudge used, plus done{} — a player who has only flown the free lessons is not new. */
+  isNewPlayer(){ return !(SAVE.data.unlocked>1
+    ||Object.keys(SAVE.data.stars).length
+    ||Object.keys(SAVE.data.done||{}).length); },
+  /* The title screen wears one of two faces. */
+  dressTitle(){
+    const fresh=this.isNewPlayer();
+    $('startBtn').textContent=fresh?'▶ START FLYING':'START TRAINING';
+    $('basicsBtn').style.display=fresh?'none':'';      // START FLYING already is that door
+    $('journeyBtn').style.display=fresh?'':'none';
+  },
+  /* START TRAINING / START FLYING. A first-timer goes straight into The Fall; everyone else
+     gets the Journey, unchanged. */
+  start(){
+    if(!this.isNewPlayer()){ JOURNEY.open(); return; }
+    const L=this.level(-4);
+    if(L) this.fly(L,false); else JOURNEY.open();
+  },
+};
+$('journeyBtn').onclick=()=>{ AUD.init(); AUD.click(); JOURNEY.open(); };
+ROUTE.dressTitle();
 
 /* ============================== MAIN LOOP ============================== */
 AUD.muted=!!SAVE.data.muted; if(AUD.muted)$('muteBtn').textContent='🔇';
 startDemo();
+
+// A URL that names a destination wins over the title screen. Do this after startDemo() so the
+// attract sim exists for whatever screen we land on, and before the first frame is scheduled.
+ROUTE.apply();
+
+// Returning players get one nudge that the Journey exists. Not for a deep link or an embed —
+// that visitor was sent to one specific thing and is not looking for a campaign — and not for
+// a brand-new player, whose title screen now says THE JOURNEY on it in plain sight.
+if(!ROUTE.deep&&!ROUTE.min&&!ROUTE.isNewPlayer())
+  HINTS.show('journey','your training is now a story — START TRAINING opens THE JOURNEY, six acts from a falling apple to a black hole');
+
 let lastHud=0;
 function frame(now){
   const realDt=Math.min((now-(G.lastFrame||now))/1000,0.1);

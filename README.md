@@ -68,6 +68,7 @@ node test-wanderer.js     # The Wanderer: real retrograde, standpoint flip, layo
 node test-comet.js        # The Comet: Halley re-derived, warp gating, sketch restore -> COMET: ALL PASS
 node test-invisible-planet.js  # Neptune re-derived, drift honest, planet hidden -> INVISIBLE PLANET: ALL PASS
 node test-finale.js       # Epilogue screen + full-campaign playthrough + D2      -> FINALE: ALL PASS
+node test-routing.js      # deep links, embed mode, the cold open, prose clamp   -> ROUTING: ALL PASS
 python3 build-field-guide.py && node test-explain.js  # Explain Mode + Field Guide -> EXPLAIN: ALL PASS
 ```
 
@@ -113,6 +114,7 @@ comments (these are also the anchors `extract-core.py` depends on — don't rena
 | `THE WANDERER` | `WAND` — retrograde-Mars micro-mode, Act I's opener (see below) |
 | *(L16 in `LEVEL DATA`)* | **The Comet** — Act III's opener, a story level rather than a mode (see below) |
 | *(L17 in `LEVEL DATA`)* | **The Invisible Planet** — Act III's closer, a survey level with a hidden perturber (see below) |
+| `ROUTE` | `ROUTE` — deep links (`?mission=` / `?basics=` / `?lab=` / …), embed mode, and the cold open (see below) |
 | `MAIN LOOP` | rAF frame: rotation (real-time), `step`, particles, prediction refresh cadence, render; routes to `WELL.frame`/`HOLE.frame`/`WAND.frame` by `G.mode` |
 
 ### The Journey — "A Brief History of Falling" (the story campaign)
@@ -570,6 +572,58 @@ integrates a ball dropped from the same point at the same moment (same `rk4`, in
 level's `tick`) and renders it with a live ALT tag — the fall is shared, only the
 travel differs. And the Field Guide gained `rocket-equation` (Tsiolkovsky, exponential
 tyranny, staging), linked from the Δv material.
+
+## Deep links, embed mode & the cold open (`ROUTE`)
+
+Slice 1 of the **Reach** upgrade programme — see `dev/PLAN-reach.md` (fixed vision) and
+`dev/PLAN-STATUS-reach.md` (living status). `ROUTE` sits between the boot tail and `MAIN LOOP`
+and touches no physics.
+
+**The grammar** (read from *both* `?search` and `#hash` — the hash form survives static hosts
+and SPA wrappers that strip query strings; a real query wins when both are present):
+
+| URL | Lands on |
+|---|---|
+| `?mission=5` | the briefing for the level numbered 5 (`LEVELS` `n`, so 15/16/17 work too) |
+| `?mission=5&go=1` | straight into flight, no briefing |
+| `?basics=1..4` | Gravity Basics lessons (1-based here; the levels are `n:-4..-1`) |
+| `?school` | Flight School (`n:0`) |
+| `?lab=well&lesson=3` | Energy Well Lab, lesson 3 — **1-based in the URL, 0-based inside**; out-of-range clamps |
+| `?lab=horizon&lesson=2` · `?lab=wanderer` | the other two lab modes |
+| `?journey` · `?journey=3` | the Journey (optionally scrolled to Act III) |
+| `?levels` · `?journal` · `?epilogue` | the grid, the Journal, the Epilogue |
+| `&chrome=min` | embed mode |
+
+Anything unrecognized — `?mission=99`, `?lab=nope`, a stray param — routes nowhere and the
+title screen appears as normal. `ROUTE.deep` records whether a URL named a destination.
+
+**Two contracts that are load-bearing — don't "fix" either:**
+
+1. **A deep link authorizes the thing it names, and nothing else.** `?mission=12` opens Mission
+   12 for a brand-new player (a teacher must not have to talk thirty students through eleven
+   prerequisites) but never raises `SAVE.data.unlocked` and never invents stars, so the grid and
+   the Journey still tell the truth about progress.
+2. **`?epilogue` shows the ending without closing the campaign.** `JOURNEY.openEpilogue(peek)`
+   gained that flag for exactly this: play still sets `epilogueSeen` and celebrates; a link does
+   not. Showing a class the Epilogue must not complete thirty campaigns.
+
+**Embed mode** (`chrome=min`) adds `.chromeMin` to `documentElement`, which hides the doors that
+lead *out* of the routed target (`#backTitleBtn`, the title credit line) and suppresses the
+returning-player Journey nudge. **Saving is untouched** — a student who does the lesson in an
+`<iframe>` keeps the star (pinned by test).
+
+**The cold open.** A visitor with no progress is one click from flying: the title screen reads
+**▶ START FLYING** (launching *The Fall*) with **📖 THE JOURNEY · SIX ACTS** as its own door,
+and the 🍎 basics button hides because START FLYING already is that door. Any prior progress —
+`unlocked>1`, any star, or any key in `done{}` (`ROUTE.isNewPlayer()`) — restores today's exact
+title screen and START TRAINING → the Journey. On the Journey screen, act prose now clamps
+behind a `MORE ▾` disclosure **except for the act holding your next stop**, so the timeline is
+above the fold. Every word of the campaign is still in the DOM; nothing was cut.
+
+`ROUTE.params()` returns an inert stub when `location`/`URLSearchParams` are absent, so the
+headless harnesses boot unchanged. `dev/test-routing.js` boots the whole page once per URL and
+re-derives its expectations from `LEVELS`/`WELL.LESSONS`/`HOLE.LESSONS` rather than hard-coding
+them.
 
 ## Explain Mode & the Field Guide
 

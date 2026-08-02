@@ -32,6 +32,7 @@ function elStub(id) {
     removeChild(k) { const i = this.children.indexOf(k); if (i >= 0) this.children.splice(i, 1); },
     remove() {}, addEventListener() {}, removeEventListener() {},
     setAttribute() {}, getContext: () => ctxStub(), getBoundingClientRect: () => ({ left: 0, top: 0, width: 1440, height: 900 }),
+    querySelectorAll: () => [], querySelector: () => null,
     focus() {}, blur() {} };
 }
 
@@ -231,7 +232,11 @@ chk('old save: next up is the first thing they never finished (The Wanderer)',
 const toasts = Q.els.toasts.children.map(c => c.textContent).join(' | ');
 chk('returning player gets the one-time Journey hint at load', toasts.includes('THE JOURNEY'), toasts);
 chk('…persisted so it never repeats', JSON.parse(Q.store['orbit-academy-v1']).hints.journey === true);
-Q.JOURNEY.open();
+chk('a returning player’s title screen is unchanged — START TRAINING, 🍎 basics, no extra door',
+  Q.els.startBtn.textContent === 'START TRAINING' &&
+  Q.els.journeyBtn.style.display === 'none' && Q.els.basicsBtn.style.display === '');
+Q.els.startBtn.onclick();
+chk('START TRAINING still opens the Journey for a returning player', Q.G.mode === 'journey');
 chk('old save renders the journey with earned stars shown', Q.els.jnyTimeline._html.includes('★★★') &&
   /^5 \/ \d+ stops/.test(Q.els.jnyNote.textContent), Q.els.jnyNote.textContent);
 
@@ -239,8 +244,17 @@ chk('old save renders the journey with earned stars shown', Q.els.jnyTimeline._h
 const R = boot();
 // (the toasts stub is created lazily — untouched means no toast ever fired)
 chk('brand-new player gets no journey hint', !R.els.toasts || !R.els.toasts.children.length);
+/* The cold open (slice "Front Door"): a player with no progress is flying on the first click —
+   START FLYING launches The Fall — and the Journey keeps its own door on the title screen.
+   A returning player's START TRAINING still opens the Journey (asserted below). */
+chk('a brand-new title screen says START FLYING and shows the Journey door',
+  R.els.startBtn.textContent === '▶ START FLYING' &&
+  R.els.journeyBtn.style.display === '' && R.els.basicsBtn.style.display === 'none');
 R.els.startBtn.onclick();
-chk('START TRAINING opens the Journey', R.G.mode === 'journey');
+chk('START FLYING drops a brand-new player straight into The Fall',
+  R.G.mode === 'brief' && R.G.pendingLevel && R.G.pendingLevel.n === -4);
+R.els.journeyBtn.onclick();
+chk('the Journey door on the title screen opens the Journey', R.G.mode === 'journey');
 R.els.basicsBtn.onclick();
 chk('the 🍎 basics button starts Act I — The Wanderer — for a brand-new player',
   R.G.mode === 'wander');

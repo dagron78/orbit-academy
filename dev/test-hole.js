@@ -36,6 +36,7 @@ function elStub(id) {
     removeChild(k) { const i = this.children.indexOf(k); if (i >= 0) this.children.splice(i, 1); },
     remove() {}, addEventListener() {}, removeEventListener() {},
     getContext: () => ctxStub(), getBoundingClientRect: () => ({ left: 0, top: 0, width: 1440, height: 900 }),
+    querySelectorAll: () => [], querySelector: () => null,
     focus() {}, blur() {} };
 }
 const els = {};
