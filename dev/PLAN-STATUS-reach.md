@@ -10,7 +10,7 @@ test that pins each), and the open debts.
 
 | Slice | State |
 |---|---|
-| 1 · The Front Door | **DELIVERED** 1 Aug 2026, branch `front-door` — not merged (Charlie reviews first) |
+| 1 · The Front Door | **DELIVERED & MERGED** — branch `front-door`, fast-forwarded to `main` @ `31afba3` on Charlie's instruction (2 Aug 2026). 14 suites green on merged `main`, tree clean. Artifacts **not** republished — hosted game + Field Guide are one slice behind `main`. |
 | 2 · Hands | not started |
 | 3 · The Flight Recorder | not started |
 | 4 · Show In The Well | not started |
@@ -18,8 +18,12 @@ test that pins each), and the open debts.
 | 6 · The Workshop | not started |
 | 7 · New Physics | not started |
 
-**Baseline:** `main` @ `45b1408`, tree clean, 13 suites green (verified 1 Aug 2026 before slice 1
-began). `ls dev/test-*.js` = 13.
+**Current head:** `main` @ `31afba3`, tree clean, **14 suites green** (`ls dev/test-*.js` = 14,
+verified on merged `main`, 2 Aug 2026). The programme's starting baseline was `45b1408` with 13.
+
+**Hosted artifacts trail `main` by one slice** — the deep links and the cold open are local-only
+until someone republishes. That is Charlie's call; the procedure (and the two cross-links to
+swap) is in `README.md`.
 
 ---
 
