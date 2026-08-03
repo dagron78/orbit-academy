@@ -2,19 +2,41 @@
 <title>Orbit Academy</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
+  /* The default palette, stated twice on purpose: these literals are what the page looks
+     like before a line of script runs, and PAL.apply() re-states them (identically, for
+     `std`) on the root element at boot. The --xRGB triples are what the ~34 tinted rules
+     below interpolate, so a palette swap carries every tint with it instead of leaving
+     half the game on the old hues. Keep the two in step — test-access.js checks they agree. */
   :root{
     --bg:#04070e; --panel:rgba(10,16,28,.82); --panel2:rgba(13,20,34,.94);
     --line:#20304a; --ink:#d9e4f5; --dim:#8095b3; --faint:#4a5b78;
     --amber:#ffb457; --cyan:#5fd0ff; --good:#57e08d; --bad:#ff6f61; --gold:#ffd76a;
+    --bgRGB:4,7,14;
+    --amberRGB:255,180,87; --cyanRGB:95,208,255; --goodRGB:87,224,141;
+    --badRGB:255,111,97; --goldRGB:255,215,106;
+    --lineRGB:32,48,74; --inkRGB:217,228,245; --dimRGB:128,149,179; --faintRGB:74,91,120;
     --mono:"SF Mono","Cascadia Code","JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
     --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   }
   *{box-sizing:border-box}
+  /* Visible to a screen reader, absent to everyone else. The clip-rect form rather than
+     display:none or visibility:hidden, both of which take the text out of the a11y tree too. */
+  .srOnly{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;
+    clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
   html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg)}
   body{font-family:var(--mono);color:var(--ink);-webkit-user-select:none;user-select:none}
   #space{position:fixed;inset:0;display:block;touch-action:none}
   button{font-family:var(--mono);cursor:pointer}
-  button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+  /* The focus ring. It existed for `button` only, which missed the two links, the strip's
+     ▾ chip and the canvas — and on a dark panel a 2px cyan line is easy to lose, so it gets
+     a dark outer halo that reads against both the panels and the starfield. Cyan is a token,
+     so this follows the palette; under `hc` it is the brightest thing on the screen. */
+  button:focus-visible,a:focus-visible,[tabindex]:focus-visible,summary:focus-visible{
+    outline:2px solid var(--cyan);outline-offset:2px;
+    box-shadow:0 0 0 5px rgba(var(--bgRGB,4,7,14),.85),0 0 12px rgba(var(--cyanRGB),.55)}
+  /* The canvas takes focus when a level starts so the flight keys have an owner, but it is
+     not tab-reachable and a ring around the whole viewport would be nonsense. */
+  #space:focus,#space:focus-visible{outline:none;box-shadow:none}
 
   /* ---------- HUD ---------- */
   .hud{position:fixed;pointer-events:none;z-index:5}
@@ -51,34 +73,55 @@
     backdrop-filter:blur(6px)}
   #telStrip .tk{font-size:8.5px;letter-spacing:.1em;color:var(--dim);white-space:nowrap}
   #telStrip .tv{font-size:12.5px;line-height:1.3;color:var(--ink);font-variant-numeric:tabular-nums}
+  /* a real <button> since slice 5 — border:0 so it still reads as a cell of the strip */
   #telStrip .tmore{flex:0 0 auto;min-width:44px;display:flex;align-items:center;justify-content:center;
-    color:var(--cyan);font-size:13px;letter-spacing:.1em}
+    color:var(--cyan);font-size:13px;letter-spacing:.1em;border:0;font-family:var(--mono)}
 
   #toasts{top:12px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;z-index:8}
   .toast{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:7px 14px;font-size:11.5px;
     letter-spacing:.04em;max-width:520px;text-align:center;animation:toastIn .25s ease}
-  .toast.good{border-color:rgba(87,224,141,.5);color:var(--good)}
-  .toast.warn{border-color:rgba(255,180,87,.5);color:var(--amber)}
-  .toast.bad{border-color:rgba(255,111,97,.5);color:var(--bad)}
+  .toast.good{border-color:rgba(var(--goodRGB),.5);color:var(--good)}
+  .toast.warn{border-color:rgba(var(--amberRGB),.5);color:var(--amber)}
+  .toast.bad{border-color:rgba(var(--badRGB),.5);color:var(--bad)}
+  /* Never colour alone (SIGNALS). Three toasts that differed ONLY by hue now differ by a
+     glyph as well. It is a ::before rather than text prepended in UI.toast() for one
+     specific reason: the copy fallback puts a bare URL in a .toast.pick you are meant to
+     select, and a prefix inside the text node would ride along into the clipboard. */
+  .toast.good::before{content:"✓ "}
+  .toast.warn::before{content:"⚠ "}
+  .toast.bad::before{content:"✕ "}
   /* the copy-failed fallback shows the URL itself, so this one toast has to be selectable —
      the body sets user-select:none everywhere else */
   .toast.pick{-webkit-user-select:text;user-select:text;word-break:break-all;max-width:560px;
     font-size:10.5px;line-height:1.5;text-align:left}
   @keyframes toastIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1}}
-  @media (prefers-reduced-motion: reduce){.toast{animation:none}}
+  /* Reduced motion, stated in one place. This used to be a single rule reaching a single
+     keyframe (`.toast`) while the survey pod pulsed, the standpoint button breathed, the
+     starfield parallaxed and the result screen animated a replay. `body.reduceMotion` is set
+     by MOTION.apply() — from the OS by default, overridable in the pause screen for the many
+     players whose OS never asked them. The media query stays beside it so the preference
+     works even if script never runs. */
+  @media (prefers-reduced-motion: reduce){
+    .toast,#surveyPod.abeam #exposeBtn,#nFlip.live{animation:none}
+    *{transition-duration:0.01ms !important}
+  }
+  body.reduceMotion .toast,
+  body.reduceMotion #surveyPod.abeam #exposeBtn,
+  body.reduceMotion #nFlip.live{animation:none}
+  body.reduceMotion *{transition-duration:0.01ms !important}
 
   #tutPrompt{bottom:96px;left:50%;transform:translateX(-50%);max-width:540px;width:calc(100% - 40px);
-    background:var(--panel2);border:1px solid rgba(255,180,87,.55);border-radius:8px;padding:10px 16px;
+    background:var(--panel2);border:1px solid rgba(var(--amberRGB),.55);border-radius:8px;padding:10px 16px;
     font-size:12.5px;color:var(--amber);letter-spacing:.04em;text-align:center;line-height:1.5;display:none;z-index:6}
   #tutPrompt b{color:var(--ink);display:block;font-size:10px;letter-spacing:.16em;margin-bottom:3px}
   #surveyPod{bottom:96px;left:50%;transform:translateX(-50%);max-width:560px;width:calc(100% - 40px);
-    background:var(--panel2);border:1px solid rgba(95,208,255,.5);border-radius:8px;padding:11px 16px;
+    background:var(--panel2);border:1px solid rgba(var(--cyanRGB),.5);border-radius:8px;padding:11px 16px;
     text-align:center;z-index:6}
   #survObs{font-size:12.5px;color:var(--cyan);letter-spacing:.03em;line-height:1.5;margin-bottom:9px}
   #survObs b{color:var(--ink)}
   #exposeBtn{pointer-events:auto;background:#101a2c;border:1px solid var(--cyan);color:var(--cyan);
     border-radius:6px;padding:9px 18px;font-size:13px;letter-spacing:.08em}
-  #surveyPod.abeam{border-color:var(--good);box-shadow:0 0 0 1px var(--good),0 0 24px rgba(87,224,141,.32)}
+  #surveyPod.abeam{border-color:var(--good);box-shadow:0 0 0 1px var(--good),0 0 24px rgba(var(--goodRGB),.32)}
   #surveyPod.abeam #survObs{color:var(--good)}
   #surveyPod.abeam #exposeBtn{border-color:var(--good);color:var(--good);animation:survpulse 1s infinite}
   @keyframes survpulse{0%,100%{opacity:1}50%{opacity:.5}}
@@ -97,6 +140,13 @@
   #dvBar{height:7px;border-radius:4px;background:#141d2e;overflow:hidden}
   #dvFill{height:100%;width:100%;background:linear-gradient(90deg,#c96f2e,var(--amber));border-radius:4px}
   #dvNum{font-size:13px;color:var(--amber);font-variant-numeric:tabular-nums}
+  /* Running out of fuel used to be announced by the gauge turning red and nothing else —
+     and a bar that is nearly empty is already hard to read at a glance. The class is set in
+     UI.updateHud() so a stub DOM can see the state; the colour hangs off it rather than
+     off an inline style, so there is one writer. */
+  #dvPod.low #dvFill{background:var(--bad)}
+  #dvPod.low #dvNum{color:var(--bad)}
+  #dvPod.low .lab::after{content:" · ⚠ LOW";color:var(--bad)}
   .kbtn{background:#101a2c;border:1px solid var(--line);color:var(--ink);border-radius:6px;
     padding:8px 11px;font-size:12px;letter-spacing:.04em;min-width:40px}
   .kbtn:active,.kbtn.on{background:#22314e;border-color:var(--cyan);color:var(--cyan)}
@@ -108,9 +158,9 @@
 
   /* ---------- explain mode (affordance + tooltip; only live under body.explain) ---------- */
   body.explain [data-explain]{pointer-events:auto;cursor:help;
-    text-decoration:underline dotted rgba(95,208,255,.6);text-underline-offset:3px}
+    text-decoration:underline dotted rgba(var(--cyanRGB),.6);text-underline-offset:3px}
   body.explain .kbtn[data-explain],body.explain #dvPod[data-explain],
-  body.explain [data-explain].warpx{text-decoration:none;box-shadow:0 0 0 1px rgba(95,208,255,.32) inset}
+  body.explain [data-explain].warpx{text-decoration:none;box-shadow:0 0 0 1px rgba(var(--cyanRGB),.32) inset}
   #explainBtn[aria-pressed="true"],#explainBtn.on{background:#22314e;border-color:var(--cyan);color:var(--cyan)}
   #explainTip{position:fixed;left:0;top:0;z-index:30;max-width:264px;pointer-events:none;opacity:0;
     background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:9px 11px;
@@ -120,7 +170,7 @@
   #explainTip .etTerm{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;
     color:var(--cyan);margin-bottom:4px}
   #explainTip a{display:inline-block;margin-top:7px;font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;
-    color:var(--amber);text-decoration:none;border-bottom:1px solid rgba(255,180,87,.42)}
+    color:var(--amber);text-decoration:none;border-bottom:1px solid rgba(var(--amberRGB),.42)}
   #explainTip a:hover{color:var(--gold);border-bottom-color:var(--gold)}
 
   /* ---------- modals & screens ---------- */
@@ -146,11 +196,30 @@
   .ghostbtn:hover{color:var(--ink);border-color:var(--dim)}
   .simnote{margin-top:14px;font-size:10px;color:var(--faint);letter-spacing:.05em}
 
+  /* ---------- display & access options ---------- */
+  .optcol{display:flex;flex-direction:column;gap:7px;margin-bottom:4px}
+  /* wrap rather than squeeze: at a phone width the note drops under the label instead of
+     breaking two words onto four lines */
+  .optbtn{display:flex;align-items:center;gap:12px;flex-wrap:wrap;text-align:left;width:100%;
+    background:#0d1626;border:1px solid var(--line);border-radius:9px;padding:10px 13px;color:var(--ink)}
+  .optbtn:hover{border-color:var(--dim)}
+  /* The chosen option is marked ◉ against ◯ and carries aria-checked, so which one is live
+     survives both a palette that removes the colour cue and a screen reader that never saw it. */
+  .optbtn .om{flex:none;font-size:13px;color:var(--dim)}
+  .optbtn .on{flex:none;font-size:12px;letter-spacing:.1em;white-space:nowrap}
+  .optbtn .od{font-family:var(--sans);font-size:11.5px;color:var(--dim);flex:1 1 160px;text-align:right}
+  .optbtn[aria-checked="true"]{border-color:var(--cyan);background:#12243c}
+  .optbtn[aria-checked="true"] .om{color:var(--cyan)}
+  .optbtn[aria-checked="true"] .on{color:var(--cyan)}
+  /* the swatch strip: what the five meaning-bearing tokens look like in that palette */
+  .optbtn .osw{display:flex;gap:3px;flex:none}
+  .optbtn .osw i{width:13px;height:13px;border-radius:3px;display:block}
+
   /* title */
   #titleScreen{background:none;backdrop-filter:none;flex-direction:column;gap:8px}
   #titleScreen .sup{font-size:11px;letter-spacing:.5em;color:var(--cyan)}
   #titleScreen h1{font-size:clamp(34px,7vw,64px);margin:6px 0;letter-spacing:.18em;text-transform:uppercase;
-    text-shadow:0 0 34px rgba(95,208,255,.35)}
+    text-shadow:0 0 34px rgba(var(--cyanRGB),.35)}
   #titleScreen .sub{font-size:12px;letter-spacing:.22em;color:var(--dim);margin-bottom:26px;text-align:center;line-height:2}
   #titleScreen .cred{position:fixed;bottom:14px;font-size:10px;color:var(--faint);letter-spacing:.08em;text-align:center;width:100%}
 
@@ -171,14 +240,14 @@
   .jnyTheme{color:var(--dim);font-size:12.5px;font-style:italic;margin-bottom:4px}
   .jnyAct{position:relative;margin-top:20px;padding-left:18px;border-left:1px solid var(--line)}
   .jnyAct:before{content:'';position:absolute;left:-4px;top:5px;width:7px;height:7px;border-radius:50%;
-    background:var(--amber);box-shadow:0 0 8px rgba(255,180,87,.6)}
+    background:var(--amber);box-shadow:0 0 8px rgba(var(--amberRGB),.6)}
   .jnyHead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
   .jnyHead .roman{font-size:10px;letter-spacing:.2em;color:var(--amber)}
   .jnyHead .jt{font-size:14px;letter-spacing:.14em;color:var(--ink)}
   .jnyHead .era{font-size:9.5px;letter-spacing:.12em;color:var(--faint);margin-left:auto}
   .jnyHead .actdone{font-size:9px;letter-spacing:.16em;color:var(--good);
-    border:1px solid rgba(87,224,141,.35);border-radius:99px;padding:2px 8px;flex:none}
-  .jnyAct.done:before{background:var(--good);box-shadow:0 0 8px rgba(87,224,141,.6)}
+    border:1px solid rgba(var(--goodRGB),.35);border-radius:99px;padding:2px 8px;flex:none}
+  .jnyAct.done:before{background:var(--good);box-shadow:0 0 8px rgba(var(--goodRGB),.6)}
   .jnyChap{font-family:var(--sans);font-size:12.5px;line-height:1.62;color:var(--dim);margin:7px 0 0}
   /* Collapsed by default so the timeline — the interactive part — is above the fold. Every
      word is still in the DOM; the act you are actually in renders open (see JOURNEY.build). */
@@ -195,9 +264,9 @@
   .jnyBeat .bname{font-size:12px;letter-spacing:.03em;line-height:1.3;min-width:0}
   .jnyBeat .bname small{display:block;font-size:9px;color:var(--dim);letter-spacing:.09em;margin-top:2px}
   .jnyBeat .bst{margin-left:auto;font-size:10.5px;color:var(--gold);letter-spacing:.18em;flex:none}
-  .jnyBeat.done{border-color:rgba(87,224,141,.35)} .jnyBeat.done .mark{color:var(--good)}
+  .jnyBeat.done{border-color:rgba(var(--goodRGB),.35)} .jnyBeat.done .mark{color:var(--good)}
   .jnyBeat.done:hover{border-color:var(--good)}
-  .jnyBeat.next{border-color:var(--amber);background:rgba(255,180,87,.07)}
+  .jnyBeat.next{border-color:var(--amber);background:rgba(var(--amberRGB),.07)}
   .jnyBeat.next .mark{color:var(--amber)} .jnyBeat.next:hover{border-color:var(--gold)}
   .jnyBeat.lockd,.jnyBeat.coming{opacity:.45;cursor:default}
   .jnyBeat.coming .bname small{color:var(--faint)}
@@ -218,6 +287,10 @@
     font-size:9.5px;letter-spacing:.11em;color:var(--dim)}
   #rpLegend span{display:flex;align-items:center;gap:6px}
   #rpLegend i{width:15px;height:2px;border-radius:2px;display:block}
+  /* solid for your run, dashed for the ghost — matching the strokes RPL.draw actually lays
+     down, and the ● / ○ in the label matching the two markers that crawl along them */
+  #rpLegend i.sl{background:var(--cyan)}
+  #rpLegend i.gh{background:repeating-linear-gradient(90deg,var(--dim) 0 4px,transparent 4px 8px)}
   #rpDebrief{width:100%;border-collapse:collapse;margin-top:11px;font-size:11px}
   #rpDebrief td{padding:3px 0;font-variant-numeric:tabular-nums;color:var(--ink)}
   #rpDebrief td:first-child{color:var(--dim);font-size:9.5px;letter-spacing:.11em;width:64px}
@@ -246,7 +319,7 @@
   #wLesson .weyebrow .wof,#hLesson .weyebrow .wof,#nLesson .weyebrow .wof{color:var(--faint);letter-spacing:.1em}
   #wActBar,#hActBar,#nActBar{display:flex;gap:3px;margin:7px 0 2px}
   #wActBar i,#hActBar i,#nActBar i{flex:1;height:3px;border-radius:2px;background:#1a2740}
-  #wActBar i.on,#hActBar i.on,#nActBar i.on{background:var(--amber)} #wActBar i.done,#hActBar i.done,#nActBar i.done{background:rgba(255,180,87,.4)}
+  #wActBar i.on,#hActBar i.on,#nActBar i.on{background:var(--amber)} #wActBar i.done,#hActBar i.done,#nActBar i.done{background:rgba(var(--amberRGB),.4)}
   #wLesson h4,#hLesson h4,#nLesson h4{font-size:15px;margin:6px 0 8px;letter-spacing:.02em;color:var(--ink);
     font-family:var(--sans);font-weight:650;text-transform:none;line-height:1.25}
   #wLesson p,#hLesson p,#nLesson p{font-family:var(--sans);font-size:12.5px;line-height:1.62;color:var(--ink);margin:0}
@@ -255,8 +328,8 @@
   #wLesson b,#hLesson b,#nLesson b{color:var(--cyan);font-weight:600}
   #wLesson b.hot,#hLesson b.hot,#nLesson b.hot{color:var(--amber)}
   /* prediction card — shared by both labs, The Wanderer, and (in the mission panel) story levels */
-  #wPredict,#hPredict,#nPredict,#cPredict{margin-top:11px;padding:10px 11px;border:1px solid rgba(255,180,87,.4);border-radius:8px;
-    background:rgba(255,180,87,.06);display:none}
+  #wPredict,#hPredict,#nPredict,#cPredict{margin-top:11px;padding:10px 11px;border:1px solid rgba(var(--amberRGB),.4);border-radius:8px;
+    background:rgba(var(--amberRGB),.06);display:none}
   #wPredict.on,#hPredict.on,#nPredict.on,#cPredict.on{display:block}
   #wPredict .pq,#hPredict .pq,#nPredict .pq,#cPredict .pq{font-family:var(--sans);font-size:12px;line-height:1.5;color:var(--ink);margin:0 0 9px}
   #wPredict .pq b,#hPredict .pq b,#nPredict .pq b,#cPredict .pq b{color:var(--amber)}
@@ -266,8 +339,12 @@
     border-radius:6px;padding:8px 11px;font-family:var(--sans);font-size:12px;line-height:1.35;transition:.12s}
   #wChoices button:hover:not(:disabled),#hChoices button:hover:not(:disabled),#nChoices button:hover:not(:disabled),#cChoices button:hover:not(:disabled){border-color:var(--amber)}
   #wChoices button:disabled,#hChoices button:disabled,#nChoices button:disabled,#cChoices button:disabled{cursor:default}
-  #wChoices button.right,#hChoices button.right,#nChoices button.right,#cChoices button.right{border-color:var(--good);background:rgba(87,224,141,.13);color:var(--good)}
-  #wChoices button.wrong,#hChoices button.wrong,#nChoices button.wrong,#cChoices button.wrong{border-color:var(--bad);background:rgba(255,111,97,.12);color:var(--bad);opacity:.75}
+  #wChoices button.right,#hChoices button.right,#nChoices button.right,#cChoices button.right{border-color:var(--good);background:rgba(var(--goodRGB),.13);color:var(--good)}
+  #wChoices button.wrong,#hChoices button.wrong,#nChoices button.wrong,#cChoices button.wrong{border-color:var(--bad);background:rgba(var(--badRGB),.12);color:var(--bad);opacity:.75}
+  /* the graded answer was green-vs-red and nothing else — the one place in the game where a
+     learner is told they were wrong, which is the worst place to say it in hue alone */
+  #wChoices button.right::before,#hChoices button.right::before,#nChoices button.right::before,#cChoices button.right::before{content:"✓ ";font-weight:700}
+  #wChoices button.wrong::before,#hChoices button.wrong::before,#nChoices button.wrong::before,#cChoices button.wrong::before{content:"✗ ";font-weight:700}
   #wReveal,#hReveal,#nReveal,#cReveal{display:none;margin-top:9px;font-family:var(--sans);font-size:11.5px;line-height:1.5;color:var(--ink)}
   #wReveal.on,#hReveal.on,#nReveal.on,#cReveal.on{display:block}
   #wReveal .verdict,#hReveal .verdict,#nReveal .verdict,#cReveal .verdict{font-weight:700;letter-spacing:.02em}
@@ -299,11 +376,11 @@
   /* the big energy meter */
   #wMeter{display:flex;gap:11px;margin:4px 0 10px}
   #wTube{position:relative;width:52px;height:236px;border:1px solid var(--line);border-radius:6px;flex:none;
-    background:linear-gradient(180deg,rgba(95,208,255,.06),rgba(4,7,14,.55));overflow:hidden}
+    background:linear-gradient(180deg,rgba(var(--cyanRGB),.06),rgba(4,7,14,.55));overflow:hidden}
   #wHeight{position:absolute;left:0;right:0;bottom:0;
     background:linear-gradient(180deg,rgba(126,162,216,.62),rgba(126,162,216,.30));transition:height .05s linear}
   #wMoving{position:absolute;left:0;right:0;
-    background:linear-gradient(180deg,rgba(255,180,87,.78),rgba(255,180,87,.34))}
+    background:linear-gradient(180deg,rgba(var(--amberRGB),.78),rgba(var(--amberRGB),.34))}
   #wTotal{position:absolute;left:-3px;right:-3px;height:2px;background:var(--cyan);box-shadow:0 0 8px var(--cyan);z-index:3}
   #wEscLine{position:absolute;left:0;right:0;top:0;height:0;border-top:1px dashed rgba(150,172,205,.7)}
   #wEarth{position:absolute;left:0;right:0;bottom:0;height:9px;
@@ -313,7 +390,7 @@
   #wTubeKeys .kk{position:relative;padding-left:14px}
   #wTubeKeys .kk::before{content:"";position:absolute;left:0;top:3px;width:9px;height:9px;border-radius:2px}
   #wTubeKeys .kFree{color:rgba(150,172,205,.85)} #wTubeKeys .kFree::before{background:none;border-top:1px dashed rgba(150,172,205,.7);border-radius:0;top:7px}
-  #wTubeKeys .kMove{color:var(--amber)} #wTubeKeys .kMove::before{background:rgba(255,180,87,.7)}
+  #wTubeKeys .kMove{color:var(--amber)} #wTubeKeys .kMove::before{background:rgba(var(--amberRGB),.7)}
   #wTubeKeys .kHt{color:#8fb0e0} #wTubeKeys .kHt::before{background:rgba(126,162,216,.6)}
   #wTubeKeys .kTot{color:var(--cyan)} #wTubeKeys .kTot::before{height:2px;top:7px;background:var(--cyan)}
   #wTubeKeys b{display:block;font-size:12.5px;font-family:var(--mono);font-variant-numeric:tabular-nums;font-weight:600}
@@ -339,7 +416,7 @@
   #xtraRow .xbtn{padding:8px 12px;font-size:10.5px;letter-spacing:.06em}
   #kepBtn.on{background:#14283a;border-color:var(--cyan);color:var(--cyan)}
   /* maneuver node pod */
-  #nodePod{left:14px;bottom:148px;width:196px;background:var(--panel);border:1px solid rgba(255,215,106,.5);
+  #nodePod{left:14px;bottom:148px;width:196px;background:var(--panel);border:1px solid rgba(var(--goldRGB),.5);
     border-radius:9px;padding:9px 11px;pointer-events:auto;backdrop-filter:blur(6px)}
   #nodePod .ntitle{font-size:9.5px;letter-spacing:.14em;color:var(--gold);margin-bottom:5px}
   #nodePod table{width:100%;border-collapse:collapse;font-size:10.5px}
@@ -383,11 +460,11 @@
   #hClocks .you{color:#c9b8ff} #hClocks .far{color:var(--dim)}
   #hClocks .rate{color:#a88fff;font-weight:600}
   #hMsg{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);max-width:460px;width:calc(100% - 40px);
-    background:rgba(8,4,14,.92);border:1px solid rgba(255,111,97,.55);border-radius:10px;padding:15px 18px;
+    background:rgba(8,4,14,.92);border:1px solid rgba(var(--badRGB),.55);border-radius:10px;padding:15px 18px;
     font-family:var(--sans);font-size:13px;line-height:1.6;color:var(--ink);text-align:center;z-index:4;display:none}
   #hMsg.on{display:block}
   #hMsg b{color:var(--bad)}
-  #hMsg.esc{border-color:rgba(87,224,141,.55)} #hMsg.esc b{color:var(--good)}
+  #hMsg.esc{border-color:rgba(var(--goodRGB),.55)} #hMsg.esc b{color:var(--good)}
 
   /* ---------- the wanderer (retrograde Mars) ---------- */
   #wandScreen{display:block;background:#03050c;backdrop-filter:none}
@@ -403,11 +480,11 @@
   #nSide td:last-child{text-align:right}
   #nSide tr.rule td{border-top:1px solid var(--line);padding-top:5px}
   /* the headline readout: which way Mars is moving against the stars */
-  #nDir{margin:2px 0 9px;padding:8px 10px;border-radius:7px;border:1px solid rgba(95,208,255,.4);
-    background:rgba(95,208,255,.07);font-size:14px;letter-spacing:.06em;color:var(--cyan);text-align:center}
+  #nDir{margin:2px 0 9px;padding:8px 10px;border-radius:7px;border:1px solid rgba(var(--cyanRGB),.4);
+    background:rgba(var(--cyanRGB),.07);font-size:14px;letter-spacing:.06em;color:var(--cyan);text-align:center}
   #nDir small{display:block;font-size:9px;letter-spacing:.14em;color:var(--dim);margin-top:3px}
-  #nDir.retro{border-color:rgba(255,111,97,.65);background:rgba(255,111,97,.10);color:var(--bad)}
-  #nDir.retro small{color:rgba(255,111,97,.75)}
+  #nDir.retro{border-color:rgba(var(--badRGB),.65);background:rgba(var(--badRGB),.10);color:var(--bad)}
+  #nDir.retro small{color:rgba(var(--badRGB),.75)}
   #nGoal{margin-top:9px;font-size:10.5px;letter-spacing:.07em;color:var(--dim);min-height:14px;transition:.15s}
   #nGoal.done{color:var(--good)}
   #nDocs{display:block;margin-top:10px;font-family:var(--sans);font-size:10.5px;color:var(--cyan);
@@ -418,7 +495,7 @@
     color:var(--amber);font-weight:700;min-width:236px}
   #nFlip:disabled{background:#101a2c;border-color:var(--line);color:var(--faint);font-weight:400;cursor:not-allowed}
   #nFlip.live{animation:flipPulse 1.5s ease-in-out infinite}
-  @keyframes flipPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,180,87,0)}50%{box-shadow:0 0 0 6px rgba(255,180,87,.22)}}
+  @keyframes flipPulse{0%,100%{box-shadow:0 0 0 0 rgba(var(--amberRGB),0)}50%{box-shadow:0 0 0 6px rgba(var(--amberRGB),.22)}}
   #nFrameVal{min-width:112px;text-align:center;font-size:12.5px;color:var(--amber);letter-spacing:.04em}
   #nSpeedVal{min-width:74px;text-align:center;font-size:12.5px;color:var(--cyan);font-variant-numeric:tabular-nums}
 
@@ -488,10 +565,26 @@
     #exposeBtn{min-height:44px}
     .ghostbtn{min-height:44px}
     #nFlip{min-height:44px}
+    /* Slice 5 measured these at 390px and found them short: .bigbtn is 39px, and it is the
+       PRIMARY action on nearly every screen — LAUNCH, NEXT MISSION, RESUME, NEXT STOP, DONE.
+       It was missed in slice 2 because that slice measured the bottom bar, which has no
+       .bigbtn on it. .optbtn is new here and its shortest row measured 37px. */
+    .bigbtn{min-height:44px}
+    .optbtn{min-height:44px}
+    .jnyMore{min-height:44px}
   }
 </style>
 
-<canvas id="space"></canvas>
+<!-- tabindex so the flight keys have somewhere to live. Tabbing to a bar control moves focus
+     off the canvas and Space/Enter then work that control, which is what a keyboard user
+     expects; starting a level puts focus back here so W/A/D/SPACE fly the ship again. -->
+<canvas id="space" tabindex="-1" aria-label="Flight view"></canvas>
+
+<!-- Telemetry for a screen reader. UI.updateHud() runs at 8 Hz and a polite region wired
+     straight to it would announce ~500 numbers a minute and be worse than silence, so
+     UI.announce() throttles hard and speaks only what CHANGED enough to be worth saying.
+     See the note on UI.announce. -->
+<div id="telLive" class="srOnly" role="status" aria-live="polite" aria-atomic="true"></div>
 
 <div class="hud" id="missionPanel" style="display:none">
   <div class="eyebrow" id="mpTag"></div>
@@ -525,8 +618,8 @@
   <div class="ntitle">⦿ MANEUVER NODE</div>
   <table id="nodeTable"></table>
   <div class="nrow">
-    <button class="kbtn" id="nodeAlignBtn">ALIGN<small>J</small></button>
-    <button class="kbtn" id="nodeClearBtn">✕<small>CLEAR</small></button>
+    <button class="kbtn" id="nodeAlignBtn" aria-pressed="false" aria-label="Align nose to maneuver node">ALIGN<small>J</small></button>
+    <button class="kbtn" id="nodeClearBtn" aria-label="Clear maneuver node">✕<small>CLEAR</small></button>
   </div>
 </div>
 
@@ -537,25 +630,25 @@
     <div id="dvNum">0 m/s</div>
   </div>
   <div class="pod">
-    <button class="kbtn" id="rotL">⟲<small>A / ←</small></button>
-    <button class="kbtn" id="proBtn" data-explain="prograde">PRO<small>Q</small></button>
-    <button class="kbtn hold" id="thrustBtn" data-explain="thrust">THRUST<small>W / SPACE</small></button>
-    <button class="kbtn" id="retBtn" data-explain="retrograde">RET<small>E</small></button>
-    <button class="kbtn" id="rotR">⟳<small>D / →</small></button>
-    <button class="kbtn" id="fineBtn" data-explain="fine">FINE<small>SHIFT</small></button>
+    <button class="kbtn" id="rotL" aria-label="Rotate left">⟲<small>A / ←</small></button>
+    <button class="kbtn" id="proBtn" aria-pressed="false" data-explain="prograde">PRO<small>Q</small></button>
+    <button class="kbtn hold" id="thrustBtn" data-explain="thrust" aria-pressed="false">THRUST<small>W / SPACE</small></button>
+    <button class="kbtn" id="retBtn" aria-pressed="false" data-explain="retrograde">RET<small>E</small></button>
+    <button class="kbtn" id="rotR" aria-label="Rotate right">⟳<small>D / →</small></button>
+    <button class="kbtn" id="fineBtn" aria-pressed="false" data-explain="fine">FINE<small>SHIFT</small></button>
   </div>
   <div class="pod">
-    <button class="kbtn" id="warpDn">−<small>,</small></button>
+    <button class="kbtn" id="warpDn" aria-label="Slow time warp">−<small>,</small></button>
     <div class="warpx" data-explain="warp"><div class="lab" style="text-align:center">WARP</div><div id="warpVal">1×</div></div>
-    <button class="kbtn" id="warpUp">+<small>.</small></button>
+    <button class="kbtn" id="warpUp" aria-label="Speed up time warp">+<small>.</small></button>
     <div id="met">T+ 00:00:00</div>
-    <button class="kbtn" id="focusBtn" data-explain="focus">⌖<small>F</small></button>
-    <button class="kbtn" id="kepBtn" data-explain="kepler" title="Kepler sketch (K)">◔<small>K</small></button>
-    <button class="kbtn" id="pauseBtn">⏸<small>ESC</small></button>
-    <button class="kbtn" id="muteBtn">🔊</button>
-    <button class="kbtn" id="explainBtn" aria-pressed="false" title="Explain mode (?)">?</button>
-    <button class="kbtn" id="restartBtn">↺<small>R</small></button>
-    <button class="kbtn" id="menuBtn">☰</button>
+    <button class="kbtn" id="focusBtn" aria-label="Cycle camera focus" data-explain="focus">⌖<small>F</small></button>
+    <button class="kbtn" id="kepBtn" aria-pressed="false" aria-label="Kepler equal-areas sketch" data-explain="kepler" title="Kepler sketch (K)">◔<small>K</small></button>
+    <button class="kbtn" id="pauseBtn" aria-label="Pause">⏸<small>ESC</small></button>
+    <button class="kbtn" id="muteBtn" aria-pressed="false" aria-label="Mute sound">🔊</button>
+    <button class="kbtn" id="explainBtn" aria-label="Explain mode" aria-pressed="false" title="Explain mode (?)">?</button>
+    <button class="kbtn" id="restartBtn" aria-label="Restart mission">↺<small>R</small></button>
+    <button class="kbtn" id="menuBtn" aria-label="All missions">☰</button>
   </div>
 </div>
 
@@ -572,6 +665,7 @@
     <button class="ghostbtn xbtn" id="wellBtn">◍ ENERGY WELL</button>
     <button class="ghostbtn xbtn" id="holeBtn">● EVENT HORIZON</button>
     <button class="ghostbtn xbtn" id="journalBtn">📖 JOURNAL</button>
+    <button class="ghostbtn xbtn" id="accessBtn">◐ DISPLAY</button>
   </div>
   <div class="cred">every trajectory integrates real gravity · RK4 · μ⊕ = 398,600 km³/s²</div>
 </div>
@@ -585,7 +679,7 @@
       <span style="display:flex;gap:10px">
         <button class="ghostbtn" id="wellBtn2">◍ ENERGY WELL LAB</button>
         <button class="ghostbtn" id="holeBtn2">● EVENT HORIZON LAB</button>
-        <button class="ghostbtn" id="journalBtn2">📖</button>
+        <button class="ghostbtn" id="journalBtn2" aria-label="Academy Journal">📖</button>
         <button class="ghostbtn" id="backTitleBtn">TITLE</button></span></div>
   </div>
 </div>
@@ -684,12 +778,36 @@
       Q prograde lock · E retrograde lock · ,/. time warp · X warp 1×<br>
       F cycle camera focus · scroll = zoom · drag = pan · R restart<br>
       K Kepler equal-areas sketch · ? explain mode<br>
-      click the cyan path = plan a burn (drag to size it) · J align to node
+      N plan a burn at the next apsis (again = next, again = clear)<br>
+      [ ] node prograde Δv · ; ' node radial Δv · SHIFT = 1 m/s · J align to node<br>
+      or click the cyan path and drag to size it · TAB reaches every control
     </p>
     <div class="foot" style="justify-content:center">
+      <button class="ghostbtn" id="psAccessBtn">◐ DISPLAY</button>
       <button class="ghostbtn" id="psLevelsBtn">MISSIONS</button>
       <button class="ghostbtn" id="psRestartBtn">RESTART</button>
       <button class="bigbtn" id="psResumeBtn">RESUME</button>
+    </div>
+  </div>
+</div>
+
+<!-- Display & access (slice 5, "Open Doors"). Discoverability ships WITH the feature: a
+     colour-blind-safe palette nobody can find is a palette nobody has. Reachable from the
+     title screen (before you fly) and from the pause screen (once you are flying and can
+     see what it changes). Deliberately NOT a bottom-bar control — that bar is already
+     ~190px of a 730px phone viewport (debt R5). -->
+<div class="screen hidden" id="accessScreen">
+  <div class="card" style="max-width:560px">
+    <div class="eyebrow">DISPLAY &amp; ACCESS</div>
+    <h2>How this should look</h2>
+    <h3>COLOUR</h3>
+    <p class="meta" style="margin-bottom:8px">Nothing in this game is told by colour alone — every
+      state carries a mark or a word as well. These change the hues anyway.</p>
+    <div class="optcol" id="palOpts" role="group" aria-label="Colour palette"></div>
+    <h3>MOTION</h3>
+    <div class="optcol" id="motOpts" role="group" aria-label="Motion"></div>
+    <div class="foot" style="justify-content:flex-end">
+      <button class="bigbtn" id="accBackBtn">DONE</button>
     </div>
   </div>
 </div>
@@ -740,19 +858,19 @@
 
   <div id="wBar">
     <div class="pod">
-      <button class="kbtn" id="wRetro">RETRO<small>S</small></button>
-      <button class="kbtn hold" id="wPro">PROGRADE<small>W / SPACE</small></button>
+      <button class="kbtn" id="wRetro" aria-pressed="false">RETRO<small>S</small></button>
+      <button class="kbtn hold" id="wPro" aria-pressed="false">PROGRADE<small>W / SPACE</small></button>
       <div><div class="lab" style="text-align:center">Δv SPENT</div><div id="wDv">0 m/s</div></div>
     </div>
     <div class="pod">
-      <button class="kbtn" id="wSlow">−<small>,</small></button>
+      <button class="kbtn" id="wSlow" aria-label="Slow down">−<small>,</small></button>
       <div><div class="lab" style="text-align:center">SPEED</div><div id="wSpeedVal">50×</div></div>
-      <button class="kbtn" id="wFast">+<small>.</small></button>
+      <button class="kbtn" id="wFast" aria-label="Speed up">+<small>.</small></button>
     </div>
     <div class="pod">
-      <button class="kbtn" id="wGraph">V<small>G · EFF. POTENTIAL</small></button>
-      <button class="kbtn" id="wSpin">SPIN<small>DRAG = LOOK</small></button>
-      <button class="kbtn" id="wReset">↺<small>R</small></button>
+      <button class="kbtn" id="wGraph" aria-pressed="false" aria-label="Show the effective-potential graph">V<small>G · EFF. POTENTIAL</small></button>
+      <button class="kbtn" id="wSpin" aria-pressed="false" aria-label="Spin the view">SPIN<small>DRAG = LOOK</small></button>
+      <button class="kbtn" id="wReset" aria-label="Reset the lab">↺<small>R</small></button>
       <button class="kbtn" id="wExit">EXIT<small>ESC</small></button>
     </div>
   </div>
@@ -796,17 +914,17 @@
 
   <div id="hBar">
     <div class="pod">
-      <button class="kbtn" id="hRetro">RETRO<small>S</small></button>
-      <button class="kbtn hold" id="hPro">PROGRADE<small>W / SPACE</small></button>
+      <button class="kbtn" id="hRetro" aria-pressed="false">RETRO<small>S</small></button>
+      <button class="kbtn hold" id="hPro" aria-pressed="false">PROGRADE<small>W / SPACE</small></button>
       <div><div class="lab" style="text-align:center">Δv SPENT</div><div id="hDv">0 km/s</div></div>
     </div>
     <div class="pod">
-      <button class="kbtn" id="hSlow">−<small>,</small></button>
+      <button class="kbtn" id="hSlow" aria-label="Slow down">−<small>,</small></button>
       <div><div class="lab" style="text-align:center">SPEED</div><div id="hSpeedVal">60×</div></div>
-      <button class="kbtn" id="hFast">+<small>.</small></button>
+      <button class="kbtn" id="hFast" aria-label="Speed up">+<small>.</small></button>
     </div>
     <div class="pod">
-      <button class="kbtn" id="hReset">↺<small>R</small></button>
+      <button class="kbtn" id="hReset" aria-label="Reset the lab">↺<small>R</small></button>
       <button class="kbtn" id="hExit">EXIT<small>ESC</small></button>
     </div>
   </div>
@@ -849,12 +967,12 @@
       <div><div class="lab" style="text-align:center">STANDPOINT</div><div id="nFrameVal">EARTH</div></div>
     </div>
     <div class="pod">
-      <button class="kbtn" id="nSlow">−<small>,</small></button>
+      <button class="kbtn" id="nSlow" aria-label="Slow the sky clock">−<small>,</small></button>
       <div><div class="lab" style="text-align:center">SKY CLOCK</div><div id="nSpeedVal">3 d/s</div></div>
-      <button class="kbtn" id="nFast">+<small>.</small></button>
+      <button class="kbtn" id="nFast" aria-label="Speed the sky clock">+<small>.</small></button>
     </div>
     <div class="pod">
-      <button class="kbtn" id="nReset">↺<small>R</small></button>
+      <button class="kbtn" id="nReset" aria-label="Reset the lab">↺<small>R</small></button>
       <button class="kbtn" id="nExit">EXIT<small>ESC</small></button>
     </div>
   </div>
@@ -920,12 +1038,280 @@ const AUD={ctx:null,thr:null,thrGain:null,muted:false,
    written only alongside a new best in endLevel, and an old save simply has none. */
 const SAVE={data:{unlocked:1,stars:{},best:{},runs:{},muted:false,explain:false,kepler:false,journal:{},hints:{},
     done:{},wellDone:false,holeDone:false,wanderDone:false,ehtSeen:false,epilogueSeen:false,
-    holeMax:-1,acts:{}},
+    holeMax:-1,acts:{},palette:'std',motion:'auto'},
   load(){ try{ const s=localStorage.getItem('orbit-academy-v1'); if(s){ const d=JSON.parse(s); Object.assign(this.data,d);
     // pre-ehtSeen saves: the EHT reprise used to share holeDone, so a finished campaign stays finished
     if(d.epilogueSeen&&d.ehtSeen===undefined) this.data.ehtSeen=true; } }catch(e){} },
   store(){ try{ localStorage.setItem('orbit-academy-v1',JSON.stringify(this.data)); }catch(e){} }};
 SAVE.load();
+
+/* ============================== PALETTE ==============================
+   Slice 5, "Open Doors". Meaning in this game used to ride on amber-vs-cyan and
+   green-vs-red: objective ticks green, failures red, Δv amber, trajectories cyan. A pilot
+   with deuteranopia was reading a different game. Two things fix that, and they are
+   deliberately independent:
+
+     1. NEVER COLOUR ALONE (see SIGNALS below). Every colour-coded state also carries a
+        glyph or a word. This is what makes the palette a PREFERENCE rather than a crutch.
+     2. This module — alternative palettes for anyone who wants the hues separated too.
+
+   The dark theme is a committed design (README §Design system), so `std` is byte-for-byte
+   what shipped and is still the default. `cb` moves good/bad off the green-red axis
+   entirely — violet and magenta, which survive every common form of colour blindness where
+   green-vs-red survives none. `hc` keeps those hues and raises the surfaces: pure black,
+   white ink, and a `faint` that clears 4.5:1 (the shipped `--faint` is 2.94:1, which is the
+   one WCAG failure in the default theme — see PLAN-STATUS-reach.md).
+
+   The colours were CHOSEN BY MEASUREMENT, not by eye: `test-access.js` simulates
+   deuteranopia, protanopia and tritanopia and requires every pair of meaning-bearing tokens
+   to stay apart in CIE Lab. It also asserts that `std` FAILS that check — a palette variant
+   nobody can measure a difference in is decoration.
+
+   THE TRAP THIS MODULE EXISTS FOR: the tokens are used by the canvas as well as the CSS, and
+   a variant that only swapped the stylesheet would leave every trajectory, marker and label
+   on the old colours. So `PC` is the one source both read — CSS through `--cyan` /
+   `--cyanRGB`, canvas through `PC.cyan` / `PC.a('cyan',.6)`. Grep the file for a raw
+   `#5fd0ff` and you should find only the spacecraft sprite table, whose hull highlights are
+   decoration and not a state. */
+const PAL={
+  /* The five that carry meaning. Surfaces (bg/ink/line…) are legibility, not signal. */
+  MEAN:['amber','cyan','good','bad','gold'],
+  HEX:['bg','line','ink','dim','faint','amber','cyan','good','bad','gold'],
+  SETS:{
+    std:{label:'STANDARD', note:'the console this game was designed in',
+      bg:'#04070e', panel:'rgba(10,16,28,.82)', panel2:'rgba(13,20,34,.94)',
+      line:'#20304a', ink:'#d9e4f5', dim:'#8095b3', faint:'#4a5b78',
+      amber:'#ffb457', cyan:'#5fd0ff', good:'#57e08d', bad:'#ff6f61', gold:'#ffd76a'},
+    cb:{label:'COLOUR-BLIND SAFE', note:'good and bad leave the green–red axis',
+      bg:'#04070e', panel:'rgba(10,16,28,.82)', panel2:'rgba(13,20,34,.94)',
+      line:'#20304a', ink:'#d9e4f5', dim:'#8095b3', faint:'#4a5b78',
+      amber:'#ffb000', cyan:'#63d3ff', good:'#9d7bff', bad:'#f857a6', gold:'#f5f5c0'},
+    hc:{label:'HIGH CONTRAST', note:'the same hues on black, brighter labels',
+      bg:'#000000', panel:'rgba(0,0,0,.92)', panel2:'#05070c',
+      line:'#5a6b86', ink:'#ffffff', dim:'#cfdcef', faint:'#9fb0c9',
+      amber:'#ffc14d', cyan:'#8ee0ff', good:'#b9a0ff', bad:'#ff7ab8', gold:'#fff3a0'},
+  },
+  name:'std',
+  cur(){ return this.SETS[this.name]||this.SETS.std; },
+  /* "95,208,255" from "#5fd0ff" — what `rgba(var(--cyanRGB),.32)` needs. The stylesheet
+     carries 34 such tints at 20 different alphas; emitting the triple keeps every one of
+     them exactly as designed instead of rounding them into three or four buckets. */
+  rgb(v){ const m=/^#([0-9a-f]{6})$/i.exec(String(v)); if(!m) return null;
+    const n=parseInt(m[1],16); return (n>>16&255)+','+(n>>8&255)+','+(n&255); },
+  apply(){
+    const s=this.cur(), de=(typeof document!=='undefined')&&document.documentElement;
+    if(!de||!de.style||!de.style.setProperty) return;
+    for(const k in s){ if(k==='label'||k==='note') continue;
+      de.style.setProperty('--'+k,s[k]);
+      const t=this.rgb(s[k]); if(t) de.style.setProperty('--'+k+'RGB',t); }
+    if(de.setAttribute) de.setAttribute('data-palette',this.name);
+  },
+  set(n){ if(!this.SETS[n]) n='std'; this.name=n; SAVE.data.palette=n; SAVE.store(); this.apply(); },
+  /* Cycles in the order a player meets them: the design, then the fix, then the loud fix. */
+  next(){ const k=Object.keys(this.SETS); this.set(k[(k.indexOf(this.name)+1)%k.length]); return this.cur(); },
+};
+/* What the canvas reads. Getters rather than a snapshot, so a palette change is visible on
+   the very next frame without a single redraw call anywhere. */
+const PC={ a(k,al){ const t=PAL.rgb(PAL.cur()[k]); return t?'rgba('+t+','+al+')':(PAL.cur()[k]||'#fff'); } };
+for(const k of PAL.HEX) Object.defineProperty(PC,k,{get(){ return PAL.cur()[k]; }, enumerable:true});
+PAL.name=PAL.SETS[SAVE.data.palette]?SAVE.data.palette:'std';
+PAL.apply();
+
+/* Motion. `prefers-reduced-motion` used to reach exactly one thing — the toast keyframe —
+   while the starfield drifted, the particles flew, the survey pod pulsed and the result
+   screen animated a replay. MOTION.on() is the single question all of them now ask, and it
+   answers from the OS by default with an explicit override for people whose OS does not say.
+   Read once per frame, never per particle. */
+const MOTION={
+  sys:false,
+  init(){ try{ if(typeof window!=='undefined'&&window.matchMedia)
+      this.sys=!!window.matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){} },
+  reduced(){ const m=SAVE.data.motion; return m==='reduce'?true:m==='full'?false:this.sys; },
+  on(){ return !this.reduced(); },
+  set(m){ SAVE.data.motion=m; SAVE.store(); this.apply(); },
+  next(){ const k=['auto','reduce','full']; this.set(k[(k.indexOf(SAVE.data.motion)+1)%k.length]); return SAVE.data.motion; },
+  apply(){ const b=(typeof document!=='undefined')&&document.body;
+    if(b&&b.classList) b.classList.toggle('reduceMotion',this.reduced()); },
+};
+MOTION.init(); MOTION.apply();
+
+/* `lang`, which a screen reader needs to pick a voice and a pronunciation. It has to be set
+   from script rather than written as an attribute, because THIS FILE HAS NO <html> ELEMENT —
+   the Artifact pipeline wraps it at publish time (README §Gotchas), so there is no tag here
+   to put it on. Setting it on documentElement works in both forms: the bare local file, where
+   the browser synthesises <html>, and the wrapped artifact, where this simply overwrites it. */
+try{ if(typeof document!=='undefined'&&document.documentElement) document.documentElement.lang='en'; }catch(e){}
+
+/* ============================== SIGNALS ==============================
+   The register of every state this game signals with colour, and the glyph or word that
+   carries the same meaning without it. This is the load-bearing half of the accessibility
+   slice: the palette is a preference, but this is what lets someone read the game at all.
+
+   It is a registry rather than a comment because `test-access.js` uses it from both ends.
+   It parses the stylesheet, finds every rule whose selector names a state class and whose
+   declarations are PURELY colour, and requires each one to be claimed by an entry here —
+   so adding a new colour-only state fails the suite until its cue exists. Then it drives
+   the game and checks the cue is really in the DOM, so an entry cannot be a promise the
+   code does not keep.
+
+   `sels` are the stylesheet selectors this entry claims — matched as substrings, so
+   `.toast.good` also claims `.toast.good::before`. `cue` is the non-colour signal, and it
+   must be a glyph or a word that really reaches the screen.
+
+   Two cues are not text, and are named rather than pretended otherwise:
+     `SHAPE`  — the distinction is a shape or a dash pattern (the replay's two swatches).
+     `PRESS`  — a two-state control. Its non-colour cues are a lightness step in the
+                background and an `aria-pressed` a screen reader can read; `press()` is the
+                one writer of both, and §3 checks it actually maintains them. Calling this a
+                glyph would be a lie, so it is not called one. */
+const SIGNALS=[
+  {key:'toast.good',   sels:['.toast.good'],     cue:'✓',  what:'a good-news toast'},
+  {key:'toast.warn',   sels:['.toast.warn'],     cue:'⚠',  what:'a warning toast'},
+  {key:'toast.bad',    sels:['.toast.bad'],      cue:'✕',  what:'a failure toast'},
+  {key:'obj.done',     sels:['#objectives li.done'],cue:'◼',what:'an objective met'},
+  {key:'choice.right', sels:['button.right'],    cue:'✓',  what:'the right answer to a prediction'},
+  {key:'choice.wrong', sels:['button.wrong'],    cue:'✗',  what:'a wrong answer to a prediction'},
+  {key:'reveal.good',  sels:['#wReveal.good','#hReveal.good','#nReveal.good','#cReveal.good'],
+                                                 cue:'CALLED IT.', what:'the verdict on a correct prediction'},
+  {key:'reveal.bad',   sels:['#wReveal.bad','#hReveal.bad','#nReveal.bad','#cReveal.bad'],
+                                                 cue:'BETTER:',    what:'the verdict on a wrong prediction'},
+  {key:'dv.low',       sels:['#dvPod.low'],      cue:'⚠',  what:'the Δv budget nearly spent'},
+  {key:'beat.done',    sels:['.jnyBeat.done'],   cue:'✓',  what:'a Journey stop already flown'},
+  {key:'beat.next',    sels:['.jnyBeat.next'],   cue:'▶',  what:'the Journey stop you are up to'},
+  {key:'beat.coming',  sels:['.jnyBeat.coming'], cue:'⋯',  what:'a Journey stop not yet written'},
+  {key:'act.done',     sels:['.jnyAct.done'],    cue:'✓',  what:'a finished act'},
+  {key:'survey.abeam', sels:['#surveyPod.abeam'],cue:'◉ ABEAM', what:'the survey aligned with the hidden mass'},
+  {key:'dir.retro',    sels:['#nDir.retro'],     cue:'◀ WESTWARD', what:'Mars running backwards'},
+  {key:'well.rising',  sels:['#wLockNote.rising'],cue:'▲', what:'total energy climbing'},
+  {key:'well.falling', sels:['#wLockNote.falling'],cue:'▼',what:'total energy falling'},
+  {key:'hole.esc',     sels:['#hMsg.esc'],       cue:'broke free', what:'the probe got away'},
+  {key:'goal.done',    sels:['#nGoal.done'],     cue:'☑',  what:'a Wanderer goal met'},
+  {key:'link.done',    sels:['.lnkbtn.done'],    cue:'✓ LINK COPIED', what:'a link on the clipboard'},
+  {key:'run.link',     sels:['#rpLinkBtn.done'], cue:'✓ LINK COPIED', what:'a run link on the clipboard'},
+  {key:'node.hot',     sels:['#nodePod tr.hot'], cue:'NOW — BURN',    what:'the planned burn starting now'},
+  {key:'well.hi',      sels:['#wEnergy tr.hi'],  cue:'▼',  what:'slower than you started'},
+  {key:'journal.locked',sels:['.jcard.locked'],  cue:'— — —', what:'a scientist card not yet earned'},
+  {key:'lesson.hot',   sels:['#wLesson b.hot','#hLesson b.hot','#nLesson b.hot'],
+                                                 cue:'BOLD', what:'the term a lesson is turning on'},
+  /* Shapes, not glyphs. */
+  {key:'rpl.mine',     sels:['#rpLegend i.sl'],  cue:'SHAPE', what:'your own track — solid, filled marker'},
+  {key:'rpl.ghost',    sels:['#rpLegend i.gh'],  cue:'SHAPE', what:'the ghost track — dashed, hollow marker'},
+  {key:'lab.step',     sels:['#wActBar i.on','#hActBar i.on','#nActBar i.on',
+                             '#wActBar i.done','#hActBar i.done','#nActBar i.done'],
+                                                 cue:'SHAPE', what:'how far through a lab you are (also read out as "n OF m")'},
+  /* Two-state controls. */
+  {key:'toggle.kbtn',  sels:['.kbtn.on','#thrustBtn.on','#kepBtn.on','#nodeAlignBtn.on',
+                             '#wPro.on','#hPro.on','#wRetro.on','#hRetro.on'],
+                                                 cue:'PRESS', what:'a latched flight control'},
+  {key:'toggle.explain',sels:['#explainBtn[aria-pressed="true"]','#explainBtn.on'],
+                                                 cue:'PRESS', what:'Explain Mode on'},
+  {key:'toggle.option',sels:['.optbtn[aria-checked="true"]'], cue:'◉', what:'the display option in force'},
+];
+const SIGNAL=k=>SIGNALS.find(s=>s.key===k);
+
+/* Every two-state control in this game said so with a background colour and nothing else.
+   `press()` is the one writer of both halves — the .on class the design uses, and the
+   aria-pressed a screen reader reads — so a toggle cannot go dark to one and lit to the
+   other. Declared as a function so the sites that run before this line still see it. */
+function press(el,on){ if(!el) return;
+  el.classList.toggle('on',!!on);
+  if(el.setAttribute) el.setAttribute('aria-pressed',on?'true':'false'); }
+
+/* ============================== STRINGS ==============================
+   Slice 5's second half. This is NOT a translation project and does not pretend to be one —
+   there is no locale switch, no plural machinery and no second language. What it is: the
+   point at which translating this game stops being impossible.
+
+   The thing worth knowing about this codebase is that most of its prose was ALREADY
+   extracted, because most of its prose is data. Level briefings live in `LEVELS`, act prose
+   in `JOURNEY.ACTS`, tooltips in `EXPLAIN`, scientist cards in `JRNL.DATA`, and the three
+   labs' lessons in their own `LESSONS` arrays. What was NOT anywhere findable was the
+   chrome — the ~50 strings the interface itself speaks, written inline at the point of use
+   and reachable only by grep. `STR` is those.
+
+   `STR.f()` is the part that matters more than the table. A translator cannot do anything
+   with `'Time warp limited to '+warp+'×'` — the word order is welded into the source. With
+   `{n}` in the string, they can move it. Every interpolated string here is a template for
+   that reason, not for tidiness.
+
+   `STRINGS` below names all seven sources in one place, so "where does the text live" has a
+   single answer. test-access.js walks it and requires that no user-facing string in the
+   script escapes it. */
+const STR={
+  // --- mission chrome ---
+  freeFlight:'Free flight — no objectives',
+  freeFlightObj:'Free flight — explore the Earth–Moon system',
+  orbitOf:'ORBIT · {body}',
+  flightTip:'FLIGHT TIP — {tip}',
+  missionComplete:'Mission Complete',
+  missionFailed:'Mission Failed',
+  dvUsed:'Δv USED', dvRemaining:'Δv REMAINING', starTarget:'★★★ TARGET', missionTime:'MISSION TIME',
+  noEngine:'NO ENGINE — GRAVITY DOES THE FLYING',
+  dvBudget:'Δv BUDGET {dv} m/s',
+  starsUnder:' · ★★★ under {dv} m/s',
+  progress:'{earned} / {possible} stars · lessons open to all · missions unlock in order',
+  // --- flight events ---
+  warpLimited:'Time warp limited to {warp}× while burning',
+  warpEasing:'Warp easing for the maneuver node',
+  propellantOut:'Propellant depleted — coasting on physics alone',
+  camera:'Camera: {name}',
+  tip:'✦ TIP — {msg}',
+  // --- maneuver node ---
+  nodeNoPath:'No trajectory to plan against yet.',
+  nodeCleared:'Node cleared',
+  nodePlaced:'⦿ Node at {type} {alt} — [ ] prograde · ; \' radial · J align · N next',
+  nodeDone:'✓ Maneuver executed — node complete',
+  // --- the replay panel ---
+  thisRun:'THIS RUN', ghostRun:'GHOST',
+  linkToRun:'🔗 LINK TO THIS RUN', linkCopied:'✓ LINK COPIED',
+  linkCopiedToast:'Link copied — {what}',
+  linkBriefing:'it opens this briefing', linkLesson:'it opens this lesson',
+  linkRace:'whoever opens it races this flight',
+  nothingToShare:'Nothing to share — this run had no burns.',
+  // --- the energy well's state line ---
+  energyRising:'▲ engine adding energy — TOTAL rising',
+  energyFalling:'▼ engine removing energy — TOTAL falling',
+  energyLocked:'🔒 engine off — TOTAL locked, buckets just trade',
+  // --- journal & journey ---
+  journalAdded:'📖 Journal — {name} added',
+  actComplete:'★ ACT {roman} — {title} · COMPLETE',
+  campaignComplete:'✦ A Brief History of Falling — complete.',
+  wandFlipLive:'◐ CHANGE YOUR STANDPOINT is live — bottom left',
+  // --- the survey (L17) ---
+  surveyFound:'◎ NEPTUNE — found within {miss}° of your sight line.',
+  surveyNoise:'No firm anomaly yet — let the RESIDUAL climb clear of the noise before you call a discovery.',
+  surveyMiss:'Empty sky — your sight was {miss}° off. Take the plate when the TUG reads ◉ ABEAM: the mass is straight out from the Sun as it draws level with you.',
+  // --- display & access ---
+  paletteSet:'Palette: {label}',
+  motAuto:'FOLLOW MY SYSTEM', motAutoNote:'whatever this device already asks for',
+  motReduce:'REDUCED', motReduceNote:'no drifting starfield, no pulsing, no animated replay',
+  motFull:'FULL', motFullNote:'everything moves',
+  // --- spoken only: these reach the live region and nothing else ---
+  sayMission:'{tag} — {name}. {first}',
+  sayObjective:'Objective met — {label}',
+  sayDvLow:'Delta-v low — {dv} metres per second remaining',
+  sayNodePlaced:'Maneuver node placed at {where}, {alt}',
+  sayNodeCleared:'Maneuver node cleared',
+  sayNodeDv:'Node delta-v {total} metres per second, {pro} prograde, {rad} radial',
+  sayPalette:'Palette {label}', sayMotion:'Motion {label}',
+  sayApoapsis:'apoapsis', sayPeriapsis:'periapsis',
+  // --- first-use hints ---
+  hintExplain:'press ? and every control and readout will explain itself',
+  hintKepler:'press K to shade the equal areas your orbit sweeps — Kepler’s second law, live',
+  hintNode:'click your cyan path to place a maneuver node — plan the burn, then fly it',
+  hintTwist:'on touch: drag to pan, pinch to zoom, and twist two fingers to turn the ship',
+  hintJourney:'your training is now a story — START TRAINING opens THE JOURNEY, six acts from a falling apple to a black hole',
+  hintComet:'this level alone reaches 25,000,000× — hold . until the warp readout stops climbing, and scroll to zoom out',
+  hintInvisible:'warp forward (.) and watch the TUG row: it flips from ▲ AHEAD to ▼ BEHIND as you pass the unseen mass. At the ◉ ABEAM reversal, aim straight out from the Sun (A / D) and press ⏎ to take a plate.',
+  /* `{name}` substitution. Unknown keys are left in place rather than blanked, so a mistyped
+     placeholder shows up on screen as `{tpo}` instead of vanishing silently. */
+  f(k,v){ const s=this[k]; if(typeof s!=='string') return String(k);
+    return s.replace(/\{(\w+)\}/g,(m,n)=>(v&&v[n]!==undefined)?String(v[n]):m); },
+};
+/* Every home of user-facing text, named once. A translator starts here; so does the suite. */
+const STRINGS={ chrome:()=>STR, missions:()=>LEVELS, journey:()=>JOURNEY.ACTS, explain:()=>EXPLAIN,
+  journal:()=>JRNL.DATA, well:()=>WELL.LESSONS, horizon:()=>HOLE.LESSONS, wanderer:()=>WAND.LESSONS,
+  signals:()=>SIGNALS };
 
 /* ============================== EXPLAIN ============================== */
 /* Single source of truth for hover tooltips AND the Field Guide (field-guide.html).
@@ -1744,7 +2130,7 @@ function warpLadderMax(L){ let i=WARP_LADDER.length-1; while(WARP_LADDER[i]>L.wa
    then never mention it again (persisted in SAVE.data.hints). */
 const HINTS={
   show(key,msg){ const h=SAVE.data.hints=SAVE.data.hints||{};
-    if(h[key]) return false; h[key]=true; SAVE.store(); UI.toast('✦ TIP — '+msg,'warn'); return true; },
+    if(h[key]) return false; h[key]=true; SAVE.store(); UI.toast(STR.f('tip',{msg:msg}),'warn'); return true; },
 };
 function startLevel(L){
   G.L=L;
@@ -1770,27 +2156,34 @@ function startLevel(L){
      Nothing here touches SAVE; only KEP.toggle() (the player's own hand) ever writes it. */
   if(L.kepler){ if(G.kepPrev===undefined) G.kepPrev=KEP.on; KEP.on=true; JRNL.unlock('kepler'); }
   else KEP.restorePref();
-  $('kepBtn').classList.toggle('on',KEP.on);
+  press($('kepBtn'),KEP.on);
   UI.buildMission(); UI.showHud(true);
   G.mode='run';
+  /* The flight keys need an owner. Without this, focus is still on LAUNCH — a button that is
+     now display:none — so Chrome drops it to <body>, the first Tab restarts from the top of
+     the document, and Space (which a browser turns into a click on a focused button) does
+     nothing at all instead of firing the engine. */
+  UI.focusFlight();
+  UI.announce(STR.f('sayMission',{tag:missionTag(L),name:L.name,
+    first:L.objectives[0]?L.objectives[0].label:STR.freeFlight}));
   /* On glass there are no A/D keys and the ⟲/⟳ buttons are the least obvious thing on the
      bar, so the gesture that replaces them is named on arrival rather than discovered by
      accident — the same rule every other tool in the game is held to. */
   if(coarsePointer())
-    HINTS.show('twist','on touch: drag to pan, pinch to zoom, and twist two fingers to turn the ship');
+    HINTS.show('twist',STR.hintTwist);
   // first-use nudges, one each, at the mission where the tool starts paying off
   if(!L.tut&&!L.free){
-    if(L.n===1) HINTS.show('explain','press ? and every control and readout will explain itself');
-    if(L.n===3) HINTS.show('kepler','press K to shade the equal areas your orbit sweeps — Kepler’s second law, live');
-    if(L.n>=4&&!L.noPred&&HINTS.show('node','click your cyan path to place a maneuver node — plan the burn, then fly it'))
+    if(L.n===1) HINTS.show('explain',STR.hintExplain);
+    if(L.n===3) HINTS.show('kepler',STR.hintKepler);
+    if(L.n>=4&&!L.noPred&&HINTS.show('node',STR.hintNode))
       G.predPulse=performance.now()+7000;
   }
   // The Comet's whole experience is waiting, so the two things that make the wait
   // bearable get named on arrival rather than discovered by accident.
   if(L.kepler&&L.warpMax>=25000000)
-    HINTS.show('comet','this level alone reaches 25,000,000× — hold . until the warp readout stops climbing, and scroll to zoom out');
+    HINTS.show('comet',STR.hintComet);
   if(L.survey)
-    HINTS.show('invisible','warp forward (.) and watch the TUG row: it flips from ▲ AHEAD to ▼ BEHIND as you pass the unseen mass. At the ◉ ABEAM reversal, aim straight out from the Sun (A / D) and press ⏎ to take a plate.');
+    HINTS.show('invisible',STR.hintInvisible);
 }
 
 /* demo sim for title screen */
@@ -1816,13 +2209,13 @@ function step(realDt){
   const thr=INPUT.thrust&&!G.demo&&S.dvLeft>0;
   if(thr&&warp>THRUST_WARP_MAX){
     while(warpVal()>THRUST_WARP_MAX&&G.warpIdx>0)G.warpIdx--;
-    warp=warpVal(); UI.toast('Time warp limited to '+warp+'× while burning','warn'); UI.syncWarp();
+    warp=warpVal(); UI.toast(STR.f('warpLimited',{warp:warp}),'warn'); UI.syncWarp();
   }
   // ease warp down on approach to a maneuver node so it can't be overshot
   if(G.node&&!G.demo&&S.t<G.node.t){
     const cap=Math.max(2,(G.node.t-S.t)/6);
     if(warp>cap){ while(warpVal()>cap&&G.warpIdx>0)G.warpIdx--;
-      warp=warpVal(); UI.toast('Warp easing for the maneuver node','warn'); UI.syncWarp(); }
+      warp=warpVal(); UI.toast(STR.warpEasing,'warn'); UI.syncWarp(); }
   }
   let remain=warp*Math.min(realDt,0.06);
   let steps=0;
@@ -1846,7 +2239,7 @@ function step(realDt){
       const used=Math.min(eff*dt,S.dvLeft);
       S.dvLeft-=used; S.dvUsed+=used;
       if(G.node){ G.node.burned[0]+=tv[0]*dt; G.node.burned[1]+=tv[1]*dt; NODE.checkDone(); }
-      if(S.dvLeft<=0&&!S.dvWarned){ S.dvWarned=true; UI.toast('Propellant depleted — coasting on physics alone','warn'); }
+      if(S.dvLeft<=0&&!S.dvWarned){ S.dvWarned=true; UI.toast(STR.propellantOut,'warn'); }
     }
     const tPre=S.t;
     const ns=rk4(L,[S.x,S.y,S.vx,S.vy],S.t,dt,tv);
@@ -1935,11 +2328,12 @@ function endLevel(win,msg,boom){
   if(win&&L.free){ (SAVE.data.done=SAVE.data.done||{})['l'+L.n]=true; SAVE.store(); }
   if(win) JOURNEY.celebrate();              // an act whose last beat this was gets its moment
   KEP.restorePref();                        // give a forced-on sketch back to the player's setting
-  $('kepBtn').classList.toggle('on',KEP.on);
+  press($('kepBtn'),KEP.on);
   setTimeout(()=>UI.showResult(),boom?1300:700);
   G.mode='over';
 }
 function spawnBoom(){
+  if(MOTION.reduced()) return;      // the result card still says what happened; 30 flying sparks need not
   for(let i=0;i<30;i++){ const a=Math.random()*Math.PI*2, sp=20+Math.random()*90;
     G.particles.push({x:G.S.x,y:G.S.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:1}); }
 }
@@ -2015,6 +2409,27 @@ const NODE={
   },
   clear(){ G.node=null; G.nodePred=null;
     if(G.S&&G.S.lock==='node') setLock(null); },
+  /* The keyboard's way in (N). Steps through the apsides `predict()` already located, then
+     off the end to clear — so the same key both makes a node and eventually unmakes one, and
+     a player who has not read anything can find the whole feature by pressing it repeatedly.
+     Apsides are used rather than an arbitrary point on the line because they are where a
+     transfer burn belongs, and because they are already labelled on screen. */
+  cycle(){
+    const P=G.pred; if(!P||!P.ts||!P.ts.length||!P.aps||!P.aps.length){
+      UI.toast(STR.nodeNoPath,'warn'); return; }
+    // prediction index nearest each apsis, in time order
+    const cand=P.aps.map(a=>{ let bi=0,bd=1e30;
+      for(let i=1;i<P.ts.length;i++){ const d=hyp(P.pts[i*2]-a.x,P.pts[i*2+1]-a.y);
+        if(d<bd){ bd=d; bi=i; } }
+      return {i:bi,type:a.type,alt:a.alt}; }).sort((a,b)=>a.i-b.i);
+    const at=G.node?cand.findIndex(c=>Math.abs(P.ts[c.i]-G.node.t)<1e-6):-1;
+    if(G.node&&at>=cand.length-1){ this.clear(); UI.toast(STR.nodeCleared,'warn');
+      UI.announce(STR.sayNodeCleared); return; }
+    const pick=cand[at+1]||cand[0];
+    this.place(pick.i);
+    UI.toast(STR.f('nodePlaced',{type:pick.type,alt:fmtKm(pick.alt)}),'good');
+    UI.announce(STR.f('sayNodePlaced',{where:pick.type==='Ap'?STR.sayApoapsis:STR.sayPeriapsis,alt:fmtKm(pick.alt)}));
+  },
   refresh(){ G.predAt=-1e9; },
   frame(){ // orthonormal local frame at the node: prograde, radial-out
     const n=G.node, v=hyp(n.vx,n.vy)||1e-9;
@@ -2040,7 +2455,7 @@ const NODE={
     const v=this.vec(); if(hyp(v[0],v[1])<0.002) return;   // nothing meaningful planned
     const r=this.rem();
     if(hyp(r[0],r[1])<0.0005){
-      UI.toast('✓ Maneuver executed — node complete','good');
+      UI.toast(STR.nodeDone,'good');
       AUD.blip(1040,0.18,'triangle',0.07);
       JRNL.unlock('kondratyuk');
       if(G.S) G.S.flags.nodeDone=true;
@@ -2608,12 +3023,15 @@ function w2s(x,y){ return [ (W/2+G.cam.panX+(x-G.cam.cx)*G.cam.zoom)*1, (H/2+G.c
 function render(now){
   const L=G.L,S=G.S;
   ctx.setTransform(DPR,0,0,DPR,0,0);
-  ctx.fillStyle='#04070e'; ctx.fillRect(0,0,W,H);
-  // stars
+  ctx.fillStyle=PC.bg; ctx.fillRect(0,0,W,H);
+  /* Stars. The field parallaxes against the camera, which is a real drift across the whole
+     viewport whenever you pan or zoom — so under reduced motion it is pinned rather than
+     removed. Nothing is lost: the field is texture, not information. */
   ctx.save();
+  const par=MOTION.on()?0.00002:0;
   for(const st of STARS){ ctx.globalAlpha=st.a;
     ctx.fillStyle='#cfe0f5';
-    ctx.fillRect((st.x*W*1.4-(G.cam.cx*G.cam.zoom*0.00002)%W+W)%W, (st.y*H*1.4+(G.cam.cy*G.cam.zoom*0.00002)%H+H)%H, st.s, st.s);
+    ctx.fillRect((st.x*W*1.4-(G.cam.cx*G.cam.zoom*par)%W+W)%W, (st.y*H*1.4+(G.cam.cy*G.cam.zoom*par)%H+H)%H, st.s, st.s);
   }
   ctx.restore();
   if(!L||!S) return;
@@ -2631,13 +3049,13 @@ function render(now){
   // target rings
   if(L.rings) for(const rg of L.rings){
     const [ox,oy]=w2s(0,0);
-    ctx.strokeStyle='rgba(87,224,141,0.4)';
+    ctx.strokeStyle=PC.a('good',0.4);
     ctx.setLineDash([6,6]);
     ctx.lineWidth=Math.max(rg.w*z,1.5);
     ctx.globalAlpha=0.35;
     ctx.beginPath(); ctx.arc(ox,oy,rg.r*z,0,Math.PI*2); ctx.stroke();
     ctx.globalAlpha=1; ctx.setLineDash([]); ctx.lineWidth=1;
-    if(rg.label){ ctx.fillStyle='rgba(87,224,141,0.75)'; ctx.font='10px monospace';
+    if(rg.label){ ctx.fillStyle=PC.a('good',0.75); ctx.font='10px monospace';
       ctx.fillText(rg.label, ox+rg.r*z*0.71+8, oy-rg.r*z*0.71-8); }
   }
   // kepler equal-area sweeps (under the planet: a fan behind the world)
@@ -2647,7 +3065,7 @@ function render(now){
   // landing zone
   if(L.zone){
     const [ox,oy]=w2s(0,0);
-    ctx.strokeStyle='rgba(87,224,141,0.8)';
+    ctx.strokeStyle=PC.a('good',0.8);
     ctx.lineWidth=Math.max(50*z,5);
     ctx.beginPath();
     ctx.arc(ox,oy,(R_E+10)*z, -(L.zone.center+L.zone.half), -(L.zone.center-L.zone.half));
@@ -2655,9 +3073,9 @@ function render(now){
     const bx=Math.cos(L.zone.center)*(R_E+320), by=Math.sin(L.zone.center)*(R_E+320);
     const [sx,sy]=w2s(bx,by);
     const pulse=0.5+0.5*Math.sin(now/400);
-    ctx.fillStyle='rgba(87,224,141,'+(0.5+0.4*pulse)+')';
+    ctx.fillStyle=PC.a('good',0.5+0.4*pulse);
     ctx.beginPath(); ctx.moveTo(sx,sy); ctx.lineTo(sx-5,sy-12); ctx.lineTo(sx+5,sy-12); ctx.closePath(); ctx.fill();
-    ctx.fillStyle='rgba(87,224,141,0.9)'; ctx.font='10px monospace'; ctx.fillText('RECOVERY ZONE',sx+9,sy-6);
+    ctx.fillStyle=PC.a('good',0.9); ctx.font='10px monospace'; ctx.fillText('RECOVERY ZONE',sx+9,sy-6);
   }
   // rails bodies
   for(const b of L.rails){
@@ -2665,7 +3083,7 @@ function render(now){
     const [bx,by]=railPos(b,S.t);
     if(b.soi&&L.soiShow&&L.soiShow.includes(b.key)){
       const [sx,sy]=w2s(bx,by);
-      ctx.strokeStyle='rgba(95,208,255,0.18)'; ctx.setLineDash([4,8]);
+      ctx.strokeStyle=PC.a('cyan',0.18); ctx.setLineDash([4,8]);
       ctx.beginPath(); ctx.arc(sx,sy,b.soi*z,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
     }
     drawBody(b,bx,by,b.R,now);
@@ -2688,16 +3106,16 @@ function render(now){
   if(L.survey){
     const [sx,sy]=w2s(S.x,S.y), a=-S.att, len=Math.max(W,H)*1.4;
     const found=S.flags.found;
-    ctx.strokeStyle=found?'rgba(87,224,141,0.55)':'rgba(95,208,255,0.5)';
+    ctx.strokeStyle=found?PC.a('good',0.55):PC.a('cyan',0.5);
     ctx.setLineDash([2,7]); ctx.lineWidth=1.2;
     ctx.beginPath(); ctx.moveTo(sx,sy); ctx.lineTo(sx+Math.cos(a)*len,sy+Math.sin(a)*len); ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle=found?'rgba(87,224,141,0.9)':'rgba(95,208,255,0.85)'; ctx.font='10px monospace';
+    ctx.fillStyle=found?PC.a('good',0.9):PC.a('cyan',0.85); ctx.font='10px monospace';
     ctx.fillText('TELESCOPE', sx+Math.cos(a)*74+5, sy+Math.sin(a)*74);
     if(found){                                // a green ring around the newly-found world
       const nep=L.rails[0], [nx,ny]=railPos(nep,S.t), [px,py]=w2s(nx,ny);
       const pr=8+2*Math.sin(now/220);
-      ctx.strokeStyle='rgba(87,224,141,0.95)'; ctx.lineWidth=1.6;
+      ctx.strokeStyle=PC.a('good',0.95); ctx.lineWidth=1.6;
       ctx.beginPath(); ctx.arc(px,py,Math.max(nep.R*z,12)+pr,0,Math.PI*2); ctx.stroke();
     }
   }
@@ -2708,14 +3126,14 @@ function render(now){
     for(const [r,a,nm] of [[LAG_L1,th,'L1'],[LAG_L2,th,'L2'],[LAG_L3,th+Math.PI,'L3'],
                            [R_MOON_ORB,th+Math.PI/3,'L4'],[R_MOON_ORB,th-Math.PI/3,'L5']]){
       const [sx,sy]=w2s(Math.cos(a)*r,Math.sin(a)*r);
-      ctx.strokeStyle=nm==='L1'?'rgba(95,208,255,0.95)':'rgba(95,208,255,0.45)';
+      ctx.strokeStyle=nm==='L1'?PC.a('cyan',0.95):PC.a('cyan',0.45);
       ctx.beginPath(); ctx.moveTo(sx,sy-5); ctx.lineTo(sx+5,sy); ctx.lineTo(sx,sy+5); ctx.lineTo(sx-5,sy); ctx.closePath(); ctx.stroke();
       ctx.fillStyle=ctx.strokeStyle; ctx.fillText(nm,sx+8,sy-6);
     }
   }
   // trail
   if(S.trail.length>3){
-    ctx.strokeStyle='rgba(255,180,87,0.3)'; ctx.lineWidth=1;
+    ctx.strokeStyle=PC.a('amber',0.3); ctx.lineWidth=1;
     ctx.beginPath();
     for(let i=0;i<S.trail.length;i+=2){ const [sx,sy]=w2s(S.trail[i],S.trail[i+1]);
       i===0?ctx.moveTo(sx,sy):ctx.lineTo(sx,sy); }
@@ -2726,7 +3144,7 @@ function render(now){
     const P=G.pred;
     // discoverability pulse: the line breathes for a few seconds after the node hint
     const pul=G.predPulse&&now<G.predPulse?0.5+0.5*Math.sin(now/170):0;
-    ctx.strokeStyle='rgba(95,208,255,'+(0.55+0.35*pul)+')'; ctx.lineWidth=1.4+pul;
+    ctx.strokeStyle=PC.a('cyan',0.55+0.35*pul); ctx.lineWidth=1.4+pul;
     ctx.beginPath();
     let started=false;
     for(let i=0;i<P.pts.length;i+=2){ const [sx,sy]=w2s(P.pts[i],P.pts[i+1]);
@@ -2735,18 +3153,18 @@ function render(now){
     ctx.font='10px monospace';
     for(const ap of P.aps){
       const [sx,sy]=w2s(ap.x,ap.y);
-      ctx.fillStyle=ap.type==='Ap'?'rgba(87,224,141,0.95)':'rgba(255,180,87,0.95)';
+      ctx.fillStyle=ap.type==='Ap'?PC.a('good',0.95):PC.a('amber',0.95);
       ctx.beginPath(); ctx.arc(sx,sy,3,0,Math.PI*2); ctx.fill();
       ctx.fillText(ap.type+' '+fmtKm(ap.alt),sx+6,sy-4);
     }
     for(const key in P.ca){ const c=P.ca[key];
       if(c.min>(L.caShow||1e5)) continue;
       const [s1x,s1y]=w2s(c.sx,c.sy), [b1x,b1y]=w2s(c.bx,c.by);
-      ctx.strokeStyle='rgba(255,215,106,0.7)'; ctx.setLineDash([3,4]);
+      ctx.strokeStyle=PC.a('gold',0.7); ctx.setLineDash([3,4]);
       ctx.beginPath(); ctx.moveTo(s1x,s1y); ctx.lineTo(b1x,b1y); ctx.stroke(); ctx.setLineDash([]);
-      ctx.fillStyle='#ffd76a';
+      ctx.fillStyle=PC.gold;
       ctx.beginPath(); ctx.arc(s1x,s1y,2.5,0,Math.PI*2); ctx.fill();
-      ctx.strokeStyle='rgba(255,215,106,0.8)';
+      ctx.strokeStyle=PC.a('gold',0.8);
       ctx.beginPath(); ctx.arc(b1x,b1y,4,0,Math.PI*2); ctx.stroke();
       ctx.fillText('CA '+fmtKm(c.min),(s1x+b1x)/2+6,(s1y+b1y)/2);
     }
@@ -2761,7 +3179,7 @@ function render(now){
     const n=G.node;
     if(G.nodePred&&G.nodePred.pts.length>3){
       const NP=G.nodePred;
-      ctx.strokeStyle='rgba(255,215,106,0.6)'; ctx.lineWidth=1.4; ctx.setLineDash([6,5]);
+      ctx.strokeStyle=PC.a('gold',0.6); ctx.lineWidth=1.4; ctx.setLineDash([6,5]);
       ctx.beginPath();
       for(let i=0;i<NP.pts.length;i+=2){ const [sx,sy]=w2s(NP.pts[i],NP.pts[i+1]);
         i===0?ctx.moveTo(sx,sy):ctx.lineTo(sx,sy); }
@@ -2769,25 +3187,25 @@ function render(now){
       ctx.font='10px monospace';
       for(const ap of NP.aps){
         const [sx,sy]=w2s(ap.x,ap.y);
-        ctx.fillStyle='rgba(255,215,106,0.95)';
+        ctx.fillStyle=PC.a('gold',0.95);
         ctx.beginPath(); ctx.arc(sx,sy,3,0,Math.PI*2); ctx.fill();
         ctx.fillText('PLAN '+ap.type+' '+fmtKm(ap.alt),sx+6,sy-4);
       }
     }
     const [sx,sy]=w2s(n.x,n.y);
-    ctx.strokeStyle='#ffd76a'; ctx.lineWidth=1.6;
+    ctx.strokeStyle=PC.gold; ctx.lineWidth=1.6;
     ctx.beginPath(); ctx.arc(sx,sy,7,0,Math.PI*2); ctx.stroke();
-    ctx.fillStyle='#ffd76a'; ctx.beginPath(); ctx.arc(sx,sy,2.2,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle=PC.gold; ctx.beginPath(); ctx.arc(sx,sy,2.2,0,Math.PI*2); ctx.fill();
     // drag-axis hints: prograde chevron (cyan) and radial-out tick (amber)
     const f=NODE.frame(), pv=[f[0],-f[1]], rv=[f[2],-f[3]];
-    ctx.strokeStyle='rgba(95,208,255,0.9)';
+    ctx.strokeStyle=PC.a('cyan',0.9);
     ctx.beginPath(); ctx.moveTo(sx+pv[0]*13-pv[1]*4,sy+pv[1]*13+pv[0]*4);
     ctx.lineTo(sx+pv[0]*19,sy+pv[1]*19);
     ctx.lineTo(sx+pv[0]*13+pv[1]*4,sy+pv[1]*13-pv[0]*4); ctx.stroke();
-    ctx.strokeStyle='rgba(255,180,87,0.9)';
+    ctx.strokeStyle=PC.a('amber',0.9);
     ctx.beginPath(); ctx.moveTo(sx+rv[0]*12,sy+rv[1]*12); ctx.lineTo(sx+rv[0]*19,sy+rv[1]*19); ctx.stroke();
     const dvm=hyp(...NODE.vec())*1000;
-    ctx.fillStyle='rgba(255,215,106,0.95)'; ctx.font='10px monospace';
+    ctx.fillStyle=PC.a('gold',0.95); ctx.font='10px monospace';
     ctx.fillText('NODE Δv '+Math.round(dvm).toLocaleString('en-US')+' m/s',sx+10,sy+16);
   }
   // ship (hidden once destroyed)
@@ -2832,7 +3250,7 @@ function drawShip(now){
     const pv=-va;
     ctx.save(); ctx.translate(sx,sy);
     ctx.rotate(pv);
-    ctx.strokeStyle='rgba(95,208,255,0.9)'; ctx.lineWidth=1.5;
+    ctx.strokeStyle=PC.a('cyan',0.9); ctx.lineWidth=1.5;
     ctx.beginPath(); ctx.moveTo(20,-4); ctx.lineTo(26,0); ctx.lineTo(20,4); ctx.stroke();
     ctx.rotate(Math.PI);
     ctx.strokeStyle='rgba(255,150,90,0.75)';
@@ -2928,7 +3346,7 @@ function drawBody(b,x,y,R,now){
     ctx.fillStyle=g; ctx.beginPath(); ctx.arc(sx,sy,pr,0,Math.PI*2); ctx.fill();
   } else if(b.draw==='sun'){
     const gr=ctx.createRadialGradient(sx,sy,pr*0.4,sx,sy,pr*5);
-    gr.addColorStop(0,'rgba(255,205,120,0.9)'); gr.addColorStop(0.3,'rgba(255,180,87,0.25)'); gr.addColorStop(1,'rgba(255,180,87,0)');
+    gr.addColorStop(0,'rgba(255,205,120,0.9)'); gr.addColorStop(0.3,PC.a('amber',0.25)); gr.addColorStop(1,PC.a('amber',0));
     ctx.fillStyle=gr; ctx.beginPath(); ctx.arc(sx,sy,pr*5,0,Math.PI*2); ctx.fill();
     ctx.fillStyle='#ffcf7d'; ctx.beginPath(); ctx.arc(sx,sy,Math.max(pr,4),0,Math.PI*2); ctx.fill();
   } else if(b.draw==='iss'){
@@ -2968,7 +3386,7 @@ const KEP={
   restorePref(){ if(G.kepPrev===undefined) return; this.on=G.kepPrev; G.kepPrev=undefined; this.reset(); },
   toggle(){ this.on=!this.on; SAVE.data.kepler=this.on; SAVE.store(); this.reset();
     G.kepPrev=undefined;                    // the player just took ownership; nothing to restore
-    $('kepBtn').classList.toggle('on',this.on);
+    press($('kepBtn'),this.on);
     if(this.on) JRNL.unlock('kepler');
     UI.toast(this.on?'Kepler sketch on — coast and watch the slices stay equal':'Kepler sketch off'); },
   tick(S,L,dt){                             // called per physics substep — keep cheap
@@ -3001,7 +3419,7 @@ const KEP={
     if(!this.on||G.demo||!G.S) return;
     const [ox,oy]=w2s(0,0);
     this.segs.forEach((sg,i)=>{
-      ctx.fillStyle=i%2?'rgba(95,208,255,0.10)':'rgba(255,180,87,0.12)';
+      ctx.fillStyle=i%2?PC.a('cyan',0.10):PC.a('amber',0.12);
       ctx.beginPath(); ctx.moveTo(ox,oy);
       for(let j=0;j<sg.pts.length;j+=2){ const [sx,sy]=w2s(sg.pts[j],sg.pts[j+1]); ctx.lineTo(sx,sy); }
       ctx.closePath(); ctx.fill();
@@ -3018,7 +3436,7 @@ const KEP={
       ctx.font='10px monospace'; ctx.textAlign='center';
       ctx.fillStyle='rgba(217,228,245,0.85)';
       ctx.fillText('KEPLER II — EQUAL AREAS IN EQUAL TIMES · EACH SLICE 1/'+this.N+' OF A LAP',W/2,H-136);
-      ctx.fillStyle=eq?'rgba(87,224,141,0.9)':'rgba(255,180,87,0.9)';
+      ctx.fillStyle=eq?PC.a('good',0.9):PC.a('amber',0.9);
       ctx.fillText('THIS SLICE '+this.fmtA(a)+' · PREVIOUS '+this.fmtA(b)+(eq?' — EQUAL ✓':''),W/2,H-122);
       ctx.textAlign='left';
     }
@@ -3093,7 +3511,7 @@ const JRNL={
     if(j[k]||!this.DATA.some(d=>d.k===k)) return;
     j[k]=true; SAVE.store();
     const d=this.DATA.find(x=>x.k===k);
-    UI.toast('📖 Journal — '+d.n+' added','good'); },
+    UI.toast(STR.f('journalAdded',{name:d.n}),'good'); },
   open(from){ this.from=from||'title'; this.build();
     G.mode='journal'; UI.showHud(false); UI.showScreen('journalScreen'); },
   close(){ if(this.from==='levels'){ goLevels(); }
@@ -3211,7 +3629,7 @@ const JOURNEY={
     if(!fresh.length) return;
     fresh.forEach(x=>a[x.key]=true); SAVE.store();
     if(fresh.length===1&&!SAVE.data.epilogueSeen){
-      AUD.win(); UI.toast('★ ACT '+fresh[0].roman+' — '+fresh[0].title+' · COMPLETE','good'); } },
+      AUD.win(); UI.toast(STR.f('actComplete',{roman:fresh[0].roman,title:fresh[0].title}),'good'); } },
   /* The Epilogue — the campaign's ending. Opening it closes the story (epilogueSeen),
      so it doubles as the completion marker: once seen, nextUp() is null and the Journey
      reads complete. Pure presentation — the open questions, and the Journal as reading list. */
@@ -3224,7 +3642,7 @@ const JOURNEY={
     if(!peek){ SAVE.data.epilogueSeen=true; SAVE.store(); this.celebrate(); }
     G.mode='epilogue'; INPUT.thrust=false; AUD.thrust(false);
     UI.showHud(false); this.buildEpilogue(); UI.showScreen('epilogueScreen');
-    if(first&&!peek){ AUD.win(); UI.toast('✦ A Brief History of Falling — complete.','good'); }
+    if(first&&!peek){ AUD.win(); UI.toast(STR.campaignComplete,'good'); }
     if(!G.demo) startDemo();
   },
   EPILOGUE_HTML:
@@ -3323,7 +3741,8 @@ const UI={
     this.fitHud();
   },
   toggleTel(){ this.telOpen=!this.telOpen;
-    if(this.stripMore) this.stripMore.textContent=this.telOpen?'▴ LESS':'▾ ALL';
+    if(this.stripMore){ this.stripMore.textContent=this.telOpen?'▴ LESS':'▾ ALL';
+      if(this.stripMore.setAttribute) this.stripMore.setAttribute('aria-expanded',this.telOpen?'true':'false'); }
     this.layoutHud(); },
   /* The strip and the bottom bar both wrap at phone widths, so anything that has to sit
      clear of them reads a measured height rather than a guessed constant (the old
@@ -3347,6 +3766,8 @@ const UI={
     const L=G.L;
     // every level opens compact — the expanded sheet covers the mission panel while it is up
     this.telOpen=false; this.stripKey=''; this.stripVals=[];
+    // a fresh mission starts the spoken HUD from silence rather than replaying the last one
+    this.objSaid=[]; this.liveRef=null; this.liveSaid=''; this._lowSaid=false;
     // engine-less lessons (dv:0): a dead THRUST button and empty Δv gauge would only confuse
     $('thrustBtn').style.display=L.dv?'':'none';
     $('dvPod').style.display=L.dv?'':'none';
@@ -3354,7 +3775,7 @@ const UI={
     $('mpTag').textContent=missionTag(L);
     $('mpName').textContent=L.name;
     const ul=$('objectives'); ul.innerHTML='';
-    if(L.objectives.length===0){ const li=document.createElement('li'); li.textContent='Free flight — no objectives'; ul.appendChild(li); }
+    if(L.objectives.length===0){ const li=document.createElement('li'); li.textContent=STR.freeFlight; ul.appendChild(li); }
     L.objectives.forEach(o=>{ const li=document.createElement('li'); li.textContent=o.label; ul.appendChild(li); });
     this.buildPredict(L);
     this.syncWarp(); this.refreshObjectives();
@@ -3400,14 +3821,66 @@ const UI={
       cell.appendChild(lab); cell.appendChild(val); strip.appendChild(cell);
       this.stripVals.push(val);
     });
-    const more=document.createElement('div'); more.className='tcell tmore';
+    /* A <button>, not a <div>. It was the one control in the game a keyboard could not
+       reach, and on a phone it is the door to two-thirds of the telemetry. */
+    const more=document.createElement('button'); more.className='tcell tmore';
     more.textContent=this.telOpen?'▴ LESS':'▾ ALL';
+    if(more.setAttribute){ more.setAttribute('aria-expanded',this.telOpen?'true':'false');
+      more.setAttribute('aria-controls','telemetry');
+      more.setAttribute('aria-label','Show every telemetry row'); }
     strip.appendChild(more); this.stripMore=more;   // held, not re-found by id, so it cannot go stale
     this.fitHud();
   },
+  objSaid:[],
   refreshObjectives(){
     const lis=$('objectives').children;
     G.objDone.forEach((d,i)=>{ if(lis[i]) lis[i].classList.toggle('done',d); });
+    /* An objective going green is the single most important thing that happens in a mission
+       and it happened silently. Announced on the EDGE only — this runs every substep. */
+    G.objDone.forEach((d,i)=>{
+      if(d&&!this.objSaid[i]){ this.objSaid[i]=true;
+        const o=G.L&&G.L.objectives&&G.L.objectives[i];
+        if(o) this.announce(STR.f('sayObjective',{label:o.label})); }
+      if(!d) this.objSaid[i]=false; });
+  },
+  /* ---------------- the spoken HUD ----------------
+     updateHud() runs at 8 Hz and feeds two consumers already. Wiring aria-live to it
+     directly would push roughly 500 utterances a minute into a screen reader, which does not
+     read faster — it queues, falls minutes behind the ship, and is strictly worse than
+     silence. So this is throttled twice over, and the second throttle is the one that
+     matters:
+
+       1. TIME. At most one utterance every ANNOUNCE_MS.
+       2. MEANING. Only if a value moved enough to be worth a sentence — altitude by 5%,
+          apoapsis or periapsis by 5%. A craft coasting in a circular orbit is doing nothing
+          a listener needs told, and says nothing.
+
+     Events (an objective met, a lock engaged, low fuel) are announced immediately and out of
+     band, because those are the things you cannot infer from silence. Toasts already speak
+     for themselves — they are inserted into a live region as ordinary DOM. */
+  ANNOUNCE_MS:4000, liveAt:0, liveSaid:'', liveRef:null,
+  announce(msg,now){                       // events: immediate, deduped against the last line
+    if(!msg||msg===this.liveSaid) return false;
+    this.liveSaid=msg; this.liveAt=(now===undefined?performance.now():now);
+    const e=$('telLive'); if(e) e.textContent=msg;
+    return true;
+  },
+  /* Called from updateHud with the same `rows` the table and the strip are built from —
+     one writer, so the spoken HUD cannot drift from the seen one. */
+  announceHud(rows,now){
+    if(now-this.liveAt<this.ANNOUNCE_MS) return false;
+    const num=k=>{ const r=rows.find(x=>x[0]===k); if(!r) return null;
+      const m=/-?[\d,]+(\.\d+)?/.exec(String(r[1])); return m?parseFloat(m[0].replace(/,/g,'')):null; };
+    const cur={ALT:num('ALT'),AP:num('AP'),PE:num('PE')};
+    const ref=this.liveRef;
+    const moved=!ref||['ALT','AP','PE'].some(k=>{
+      if(cur[k]===null||ref[k]===null||ref[k]===undefined) return cur[k]!==ref[k];
+      return Math.abs(cur[k]-ref[k])>Math.max(Math.abs(ref[k])*0.05,1); });
+    if(!moved) return false;
+    this.liveRef=cur;
+    const say=['ALT','AP','PE'].map(k=>{ const r=rows.find(x=>x[0]===k); return r?k+' '+r[1]:null; })
+      .filter(Boolean).join(', ');
+    return this.announce(say,now);
   },
   syncWarp(){ $('warpVal').textContent=warpVal().toLocaleString('en-US')+'×'; },
   hudTimer:0,
@@ -3418,7 +3891,7 @@ const UI={
     const rel=relTo(L,S,dom);
     const o=elements(rel.mu,rel.rx,rel.ry,rel.vx,rel.vy);
     const bodyName=dom?dom.name:L.central.name;
-    $('telTitle').textContent='ORBIT · '+bodyName;
+    $('telTitle').textContent=STR.f('orbitOf',{body:bodyName});
     const R=dom?dom.R:L.central.R;
     const rows=[
       ['ALT',fmtKm(o.r-R)],['VEL',fmtV(o.v)],
@@ -3436,7 +3909,15 @@ const UI={
       this.buildStrip(STRIP_CORE.map(k=>rows.find(r=>r[0]===k)).filter(Boolean).concat(extra));
     const frac=S.dvLeft/(L.dv/1000);
     $('dvFill').style.width=Math.max(frac*100,0)+'%';
-    $('dvFill').style.background=frac<0.15?'var(--bad)':'';
+    // the ⚠ LOW chip and the red fill both hang off this one class (SIGNALS dv.low)
+    const low=frac<0.15;
+    $('dvPod').classList.toggle('low',low);
+    /* Low fuel is announced once, on the crossing — not every time the HUD ticks while it
+       stays low, which is how a live region turns into a stuck alarm. */
+    if(L.dv&&low&&!this._lowSaid){ this._lowSaid=true;
+      this.announce(STR.f('sayDvLow',{dv:Math.round(S.dvLeft*1000).toLocaleString('en-US')})); }
+    if(!low) this._lowSaid=false;
+    this.announceHud(rows,performance.now());
     $('dvNum').textContent=Math.round(S.dvLeft*1000).toLocaleString('en-US')+' m/s';
     $('met').textContent=fmtMET(S.t);
     const np=$('nodePod');
@@ -3453,7 +3934,7 @@ const UI={
         ['START BURN',startIn>0?'T− '+fmtDur(startIn):'NOW — BURN',startIn>0?'':'hot'],
       ];
       $('nodeTable').innerHTML=rows.map(r=>'<tr class="'+r[2]+'"><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('');
-      $('nodeAlignBtn').classList.toggle('on',S.lock==='node');
+      press($('nodeAlignBtn'),S.lock==='node');
     } else np.style.display='none';
     const tp=$('tutPrompt');
     if(L.tut&&!G.over){
@@ -3475,9 +3956,55 @@ const UI={
       sp.classList.toggle('abeam',abeam&&!found);
     }
   },
-  showScreen(id){ ['titleScreen','journeyScreen','epilogueScreen','levelScreen','briefScreen','resultScreen','pauseScreen','wellScreen','holeScreen','wandScreen','journalScreen'].forEach(s=>
-    $(s).classList.toggle('hidden',s!==id)); if(!id) return; },
-  hideScreens(){ this.showScreen('___'); },
+  SCREENS:['titleScreen','journeyScreen','epilogueScreen','levelScreen','briefScreen','resultScreen',
+    'pauseScreen','wellScreen','holeScreen','wandScreen','journalScreen','accessScreen'],
+  showScreen(id){ this.SCREENS.forEach(s=>$(s).classList.toggle('hidden',s!==id));
+    this.setInert(this.SCREENS.indexOf(id)>=0);
+    if(!id) return;
+    this.focusScreen(id); },
+  hideScreens(){ this.showScreen('___'); this.focusFlight(); },
+  /* A modal has to make what is behind it UNREACHABLE, not merely invisible. Every screen in
+     this game is drawn over a HUD that stays in the DOM, so tabbing off the end of the result
+     card walked straight into ⟲ / PRO / THRUST / RET — controls the player cannot see, sitting
+     under a translucent overlay, doing nothing. Found by pressing Tab six times in a real
+     browser; no headless assertion about focus order would have noticed, because the stub has
+     no notion of what is on top of what.
+
+     `inert` rather than a hand-rolled focus trap: it removes the subtree from the tab order
+     AND from the accessibility tree AND from hit-testing, which is all three of the things
+     that were wrong. Only the HUD layers are listed — the screens themselves must stay live,
+     and #toasts is deliberately absent because the copy fallback puts a URL in one and you
+     have to be able to select it. */
+  INERT:['space','missionPanel','telemetry','telStrip','bottomBar','nodePod','surveyPod','tutPrompt'],
+  setInert(on){ for(const id of this.INERT){ const e=$(id); if(!e) continue;
+    if(on){ if(e.setAttribute) e.setAttribute('inert',''); }
+    else if(e.removeAttribute) e.removeAttribute('inert'); } },
+  /* Where the keyboard lands when a screen opens. Without this, opening a modal leaves focus
+     wherever it was — on a button that is now display:none, which in Chrome drops focus to
+     <body> and the next Tab starts again from the top of the document. Named candidates
+     rather than a querySelector for the first button, because the FIRST button is rarely the
+     one you want (a result card would open on MISSIONS) and because the result screen hides
+     its primary action on a failed run — so this walks to the first candidate on screen. */
+  FOCUS:{titleScreen:['startBtn'], journeyScreen:['jnyNextBtn','jnyGridBtn'],
+    epilogueScreen:['epiBackBtn'], levelScreen:['backTitleBtn'], briefScreen:['launchBtn'],
+    resultScreen:['rsNextBtn','rsRetryBtn','rsLevelsBtn'], pauseScreen:['psResumeBtn'],
+    journalScreen:['jBackBtn'], accessScreen:['accBackBtn'],
+    wellScreen:['wNext'], holeScreen:['hNext'], wandScreen:['nNext']},
+  focusScreen(id){
+    /* The mission grid is a list, not a form, and the list IS the screen — so focus goes to
+       the first mission you are allowed to fly. Found by flying the game with the keyboard:
+       landing on TITLE meant shift-tabbing backwards past three lab doors to reach mission 1.
+       The Journey is deliberately NOT treated this way — it has a primary action (NEXT STOP)
+       and its first timeline button is a stop you already flew. */
+    if(id==='levelScreen'){ const g=$('levelGrid');
+      const kids=(g&&g.querySelectorAll)?g.querySelectorAll('button'):[];
+      for(const b of kids){ if(!b.disabled&&b.focus){ try{ b.focus(); return; }catch(err){} } } }
+    const c=this.FOCUS[id]; if(!c) return;
+    for(const k of c){ const e=$(k);
+      if(e&&e.focus&&e.style.display!=='none'&&!e.disabled){ try{ e.focus(); }catch(err){} return; } }
+  },
+  /* Back to the flight view, so W / A / D / SPACE have an owner again. */
+  focusFlight(){ const c=$('space'); if(c&&c.focus) try{ c.focus(); }catch(e){} },
   buildLevels(){
     const grid=$('levelGrid'); grid.innerHTML='';
     let earned=0,possible=0;
@@ -3496,7 +4023,7 @@ const UI={
       b.onclick=()=>{ AUD.click(); UI.openBriefing(L); };
       grid.appendChild(b);
     });
-    $('progressNote').textContent=earned+' / '+possible+' stars · lessons open to all · missions unlock in order';
+    $('progressNote').textContent=STR.f('progress',{earned:earned,possible:possible});
   },
   openBriefing(L){
     G.pendingLevel=L;
@@ -3505,10 +4032,10 @@ const UI={
     $('bfPhys').textContent=L.brief.phys;
     $('bfHist').textContent=L.brief.hist;
     const ul=$('bfObjs'); ul.innerHTML='';
-    (L.objectives.length?L.objectives:[{label:'Free flight — explore the Earth–Moon system'}]).forEach(o=>{
+    (L.objectives.length?L.objectives:[{label:STR.freeFlightObj}]).forEach(o=>{
       const li=document.createElement('li'); li.textContent=o.label; ul.appendChild(li); });
-    $('bfTip').textContent='FLIGHT TIP — '+L.brief.tip;
-    $('bfMeta').innerHTML=(L.dv?'Δv BUDGET '+L.dv.toLocaleString('en-US')+' m/s':'NO ENGINE — GRAVITY DOES THE FLYING')+(L.free?'':' · ★★★ under '+L.stars[0].toLocaleString('en-US')+' m/s');
+    $('bfTip').textContent=STR.f('flightTip',{tip:L.brief.tip});
+    $('bfMeta').innerHTML=(L.dv?STR.f('dvBudget',{dv:L.dv.toLocaleString('en-US')}):STR.noEngine)+(L.free?'':STR.f('starsUnder',{dv:L.stars[0].toLocaleString('en-US')}));
     this.showScreen('briefScreen');
     G.mode='brief';
   },
@@ -3516,7 +4043,7 @@ const UI={
     const L=G.L,S=G.S,ov=G.over;
     $('rsTag').textContent=missionTag(L);
     if(ov.win){
-      $('rsTitle').textContent='Mission Complete';
+      $('rsTitle').textContent=STR.missionComplete;
       $('rsTitle').style.color='var(--good)';
       $('resultStars').textContent='★'.repeat(ov.stars||0)+'☆'.repeat(3-(ov.stars||0));
       $('resultStars').style.display=L.free?'none':'block';
@@ -3524,9 +4051,9 @@ const UI={
       // needs its own row rather than an edit to a formatter every readout shares
       const extra=L.resultStat?L.resultStat(S,L):null;
       $('resultStats').innerHTML=
-        '<div>Δv USED<b>'+Math.round(S.dvUsed*1000).toLocaleString('en-US')+' m/s</b></div>'+
-        '<div>★★★ TARGET<b>'+(L.free?'—':L.stars[0].toLocaleString('en-US')+' m/s')+'</b></div>'+
-        '<div>MISSION TIME<b>'+fmtDur(S.t)+'</b></div>'+
+        '<div>'+STR.dvUsed+'<b>'+Math.round(S.dvUsed*1000).toLocaleString('en-US')+' m/s</b></div>'+
+        '<div>'+STR.starTarget+'<b>'+(L.free?'—':L.stars[0].toLocaleString('en-US')+' m/s')+'</b></div>'+
+        '<div>'+STR.missionTime+'<b>'+fmtDur(S.t)+'</b></div>'+
         (extra?'<div>'+extra[0]+'<b>'+extra[1]+'</b></div>':'');
       $('resultFact').textContent=L.fact||'';
       /* D2: the Journey sequences the campaign. A run launched from the Journey advances
@@ -3544,10 +4071,10 @@ const UI={
         $('rsNextBtn').dataset.journey='';
       }
     }else{
-      $('rsTitle').textContent='Mission Failed';
+      $('rsTitle').textContent=STR.missionFailed;
       $('rsTitle').style.color='var(--bad)';
       $('resultStars').style.display='none';
-      $('resultStats').innerHTML='<div>Δv REMAINING<b>'+Math.round(S.dvLeft*1000).toLocaleString('en-US')+' m/s</b></div>'+
+      $('resultStats').innerHTML='<div>'+STR.dvRemaining+'<b>'+Math.round(S.dvLeft*1000).toLocaleString('en-US')+' m/s</b></div>'+
         '<div>MISSION TIME<b>'+fmtDur(S.t)+'</b></div>';
       $('resultFact').textContent=ov.msg||'';
       $('rsNextBtn').style.display='none';
@@ -3566,13 +4093,16 @@ const UI={
     const ghost=G.ghost&&G.ghost.n===L.n?G.ghost:null;
     const built=RPL.build(L,rec,ghost,G.ghostLabel);
     if(!built){ wrap.style.display='none'; return; }
-    $('rpLegend').innerHTML='<span><i style="background:#5fd0ff"></i>THIS RUN</span>'+
-      (ghost?'<span><i style="background:#8095b3"></i>'+escHtml(G.ghostLabel||'GHOST')+'</span>':'');
+    /* The two tracks are already told apart on the canvas by dash as well as hue (RPL.draw),
+       so the legend has to say so too — a solid swatch beside a solid swatch would be the
+       one place in this panel where the distinction was colour alone. */
+    $('rpLegend').innerHTML='<span><i class="sl"></i>● '+escHtml(STR.thisRun)+'</span>'+
+      (ghost?'<span><i class="gh"></i>○ '+escHtml(G.ghostLabel||STR.ghostRun)+'</span>':'');
     const db=DEBRIEF.build(L,rec,RPL.mine,ghost,RPL.ghost);
     $('rpDebrief').innerHTML=db.rows.map(r=>'<tr><td>'+escHtml(r[0])+'</td><td>'+escHtml(r[1])+
       '</td><td>'+escHtml(r[2])+'</td><td>'+escHtml(r[3])+'</td></tr>').join('');
     $('rpVerdict').innerHTML=db.verdict;
-    const b=$('rpLinkBtn'); b.classList.remove('done'); b.textContent='🔗 LINK TO THIS RUN';
+    const b=$('rpLinkBtn'); b.classList.remove('done'); b.textContent=STR.linkToRun;
     RPL.draw(0); RPL.play();
   },
 };
@@ -3656,7 +4186,7 @@ const RPL={
     c.save(); c.beginPath(); c.rect(0,0,w,h); c.clip();
     c.beginPath(); c.arc(X(0),Y(0),Math.max(R,2.5),0,7);
     c.fillStyle='#12243c'; c.fill();
-    c.strokeStyle='rgba(95,208,255,.32)'; c.lineWidth=1; c.stroke();
+    c.strokeStyle=PC.a('cyan',.32); c.lineWidth=1; c.stroke();
     c.restore();
     const path=(tr,col,wid,dash)=>{
       c.beginPath();
@@ -3665,18 +4195,29 @@ const RPL={
       c.setLineDash(dash||[]); c.strokeStyle=col; c.lineWidth=wid; c.stroke(); c.setLineDash([]);
     };
     if(this.ghost) path(this.ghost,'rgba(128,149,179,.55)',1.2,[4,4]);
-    path(this.mine,'#5fd0ff',1.6);
-    const mark=(tr,col,t)=>{ if(t>tr.tEnd) t=tr.tEnd;
+    path(this.mine,PC.cyan,1.6);
+    /* Filled ● for you, hollow ○ for the ghost. The tracks were already solid-vs-dashed, but
+       the two markers were 3.2px discs differing only in hue — and the markers are the pair
+       the eye actually follows while the replay runs. */
+    const mark=(tr,col,t,hollow)=>{ if(t>tr.tEnd) t=tr.tEnd;
       const [x,y]=this.at(tr,t);
-      c.beginPath(); c.arc(X(x),Y(y),3.2,0,7); c.fillStyle=col; c.fill(); };
-    if(this.ghost) mark(this.ghost,'#8095b3',tNow);
-    mark(this.mine,'#ffb457',tNow);
+      c.beginPath(); c.arc(X(x),Y(y),hollow?3.6:3.2,0,7);
+      if(hollow){ c.strokeStyle=col; c.lineWidth=1.6; c.stroke(); }
+      else { c.fillStyle=col; c.fill(); } };
+    if(this.ghost) mark(this.ghost,PC.dim,tNow,true);
+    mark(this.mine,PC.amber,tNow,false);
   },
   /* Driven from the main loop rather than an rAF of its own. The game already has exactly
      one frame loop and everything periodic hangs off it (render, the 8 Hz HUD, fitHud); a
      second one would be a second thing that can be running when you think it isn't. */
   SECS:6000,                // every run replays in six seconds, however long it really took
-  play(){ if(!this.box) return; this.playing=true; this.t0=0; },
+  /* Under reduced motion the replay is drawn complete instead of animated. Both tracks, both
+     markers and the whole debrief are still there — you just get the finished picture rather
+     than six seconds of it crawling. ▶ REPLAY stays: pressing it is a request, not a surprise,
+     so it redraws the end state and the button keeps meaning something. */
+  play(){ if(!this.box) return;
+    if(MOTION.reduced()){ this.playing=false; this.draw(this.dur()); return; }
+    this.playing=true; this.t0=0; },
   stop(){ this.playing=false; this.t0=0; },
   tick(now){
     if(!this.playing) return;
@@ -3772,9 +4313,9 @@ const SHARE={
     const done=won=>{
       if(settled) return; settled=true;
       if(won&&btn){ btn.classList.add('done');
-        const was=btn.textContent; btn.textContent='✓ LINK COPIED';
+        const was=btn.textContent; btn.textContent=STR.linkCopied;
         setTimeout(()=>{ btn.textContent=was; btn.classList.remove('done'); },2400); }
-      if(won) UI.toast('Link copied — '+label,'good');
+      if(won) UI.toast(STR.f('linkCopiedToast',{what:label}),'good');
       else UI.toast(text,'warn pick');
     };
     const fallback=()=>done(this.legacy(text));
@@ -3797,42 +4338,103 @@ const SHARE={
       return !!ok;
     }catch(e){ return false; }
   },
-  mission(L){ this.copy(this.url('mission='+L.n),$('bfLinkBtn'),'it opens this briefing'); },
+  mission(L){ this.copy(this.url('mission='+L.n),$('bfLinkBtn'),STR.linkBriefing); },
   lab(kind,lesson,btn){
     const q=kind==='wanderer'?'lab=wanderer':('lab='+kind+'&lesson='+(lesson+1));   // 1-based in the URL
-    this.copy(this.url(q),btn,'it opens this lesson');
+    this.copy(this.url(q),btn,STR.linkLesson);
   },
   /* A run link opens the mission with the run loaded as the ghost to race. It carries a
      performance, not a permission: ROUTE gives it exactly what ?mission= already gives, and
      the run itself writes nothing at all. */
   run(L,rec){
     const enc=RUNC.encode(rec);
-    if(!enc){ UI.toast('Nothing to share — this run had no burns.','warn'); return; }
-    this.copy(this.url('mission='+L.n+'&run='+enc),$('rpLinkBtn'),'whoever opens it races this flight');
+    if(!enc){ UI.toast(STR.nothingToShare,'warn'); return; }
+    this.copy(this.url('mission='+L.n+'&run='+enc),$('rpLinkBtn'),STR.linkRace);
   },
 };
 
+/* ============================== DISPLAY & ACCESS ==============================
+   The screen behind ◐ DISPLAY. Two choices, both persisted in SAVE beside `muted` and
+   `explain`: which palette, and whether things move.
+
+   Built as radio-ish buttons rather than a select, because a <select>'s options cannot carry
+   the swatch strip — and the swatches are the point: you should be able to SEE what a
+   palette does to the five colours that mean something before you commit to it. Each option
+   carries aria-checked, so which one is live is legible to a screen reader that will never
+   see a swatch at all. */
+const ACCESS={
+  open(from){ this.back=from||G.mode; this.build(); UI.showScreen('accessScreen'); G.mode='access'; },
+  close(){ const b=this.back;
+    if(b==='paused'){ G.mode='paused'; UI.showScreen('pauseScreen'); }
+    else { G.mode='title'; UI.showScreen('titleScreen'); } },
+  build(){
+    const pal=$('palOpts'); pal.innerHTML='';
+    for(const key of Object.keys(PAL.SETS)){
+      const s=PAL.SETS[key], b=document.createElement('button');
+      b.className='optbtn';
+      b.innerHTML='<span class="om">'+(PAL.name===key?'◉':'◯')+'</span>'+
+        '<span class="on">'+escHtml(s.label)+'</span>'+
+        '<span class="osw">'+PAL.MEAN.map(t=>'<i style="background:'+s[t]+'"></i>').join('')+'</span>'+
+        '<span class="od">'+escHtml(s.note)+'</span>';
+      if(b.setAttribute){ b.setAttribute('role','radio');
+        b.setAttribute('aria-checked',PAL.name===key?'true':'false'); }
+      b.onclick=()=>{ AUD.click(); PAL.set(key); this.build();
+        UI.toast(STR.f('paletteSet',{label:s.label}),'good'); UI.announce(STR.f('sayPalette',{label:s.label}));
+        UI.focusScreen('accessScreen'); };
+      pal.appendChild(b);
+    }
+    const mot=$('motOpts'); mot.innerHTML='';
+    const MOT=[['auto',STR.motAuto,STR.motAutoNote],['reduce',STR.motReduce,STR.motReduceNote],
+               ['full',STR.motFull,STR.motFullNote]];
+    for(const [key,label,note] of MOT){
+      const b=document.createElement('button'); b.className='optbtn';
+      const on=(SAVE.data.motion||'auto')===key;
+      b.innerHTML='<span class="om">'+(on?'◉':'◯')+'</span><span class="on">'+label+'</span>'+
+        '<span class="od">'+escHtml(note)+'</span>';
+      if(b.setAttribute){ b.setAttribute('role','radio'); b.setAttribute('aria-checked',on?'true':'false'); }
+      b.onclick=()=>{ AUD.click(); MOTION.set(key); this.build();
+        UI.announce(STR.f('sayMotion',{label:label})); UI.focusScreen('accessScreen'); };
+      mot.appendChild(b);
+    }
+  },
+};
+$('accessBtn').onclick=()=>{ AUD.click(); ACCESS.open('title'); };
+$('psAccessBtn').onclick=()=>{ AUD.click(); ACCESS.open('paused'); };
+$('accBackBtn').onclick=()=>{ AUD.click(); ACCESS.close(); };
+
 /* ============================== INPUT ============================== */
+/* Hold-to-act controls. THRUST and the two rotate buttons are pointer-held, which meant that
+   tabbing to one and pressing Space did nothing at all — a browser synthesises a `click` for
+   Space on a button, and there is no click handler here to catch. So they take a key hold
+   too: Space or Enter down = held, up = released, and blur releases in case focus moves
+   mid-hold (otherwise the engine stays lit forever, which is a physics bug caused by a
+   keyboard bug). */
 function bindHold(el,down,up){
   el.addEventListener('pointerdown',e=>{e.preventDefault();AUD.init();down();});
   el.addEventListener('pointerup',()=>up&&up());
   el.addEventListener('pointerleave',()=>up&&up());
   el.addEventListener('pointercancel',()=>up&&up());
+  el.addEventListener('keydown',e=>{ if(e.key!==' '&&e.key!=='Enter') return;
+    e.preventDefault(); if(e.repeat) return; AUD.init(); down(); });
+  el.addEventListener('keyup',e=>{ if(e.key!==' '&&e.key!=='Enter') return;
+    e.preventDefault(); up&&up(); });
+  el.addEventListener('blur',()=>up&&up());
 }
-bindHold($('thrustBtn'),()=>{INPUT.thrust=true;$('thrustBtn').classList.add('on');},
-  ()=>{INPUT.thrust=false;$('thrustBtn').classList.remove('on');});
+bindHold($('thrustBtn'),()=>{INPUT.thrust=true;press($('thrustBtn'),true);},
+  ()=>{INPUT.thrust=false;press($('thrustBtn'),false);});
 bindHold($('rotL'),()=>INPUT.rotL=true,()=>INPUT.rotL=false);
 bindHold($('rotR'),()=>INPUT.rotR=true,()=>INPUT.rotR=false);
 $('proBtn').onclick=()=>{ AUD.click(); setLock(G.S.lock==='pro'?null:'pro'); };
 $('retBtn').onclick=()=>{ AUD.click(); setLock(G.S.lock==='retro'?null:'retro'); };
-$('fineBtn').onclick=()=>{ AUD.click(); INPUT.fineLatch=!INPUT.fineLatch; $('fineBtn').classList.toggle('on',INPUT.fineLatch); };
+$('fineBtn').onclick=()=>{ AUD.click(); INPUT.fineLatch=!INPUT.fineLatch; press($('fineBtn'),INPUT.fineLatch); };
 $('warpUp').onclick=()=>{ AUD.click(); if(G.warpIdx<warpLadderMax(G.L)) G.warpIdx++; UI.syncWarp(); };
 $('warpDn').onclick=()=>{ AUD.click(); if(G.warpIdx>0) G.warpIdx--; UI.syncWarp(); };
 $('focusBtn').onclick=()=>{ AUD.click(); const l=focusList(); G.cam.focus=l[(l.indexOf(G.cam.focus)+1)%l.length];
-  G.cam.panX=0;G.cam.panY=0; UI.toast('Camera: '+(G.cam.focus==='ship'?'SHIP':G.cam.focus==='earthc'?G.L.central.name:G.cam.focus.toUpperCase())); };
+  G.cam.panX=0;G.cam.panY=0; UI.toast(STR.f('camera',{name:G.cam.focus==='ship'?'SHIP':G.cam.focus==='earthc'?G.L.central.name:G.cam.focus.toUpperCase()})); };
 $('pauseBtn').onclick=()=>togglePause();
 $('muteBtn').onclick=()=>{ AUD.init(); AUD.muted=!AUD.muted; SAVE.data.muted=AUD.muted; SAVE.store();
-  $('muteBtn').textContent=AUD.muted?'🔇':'🔊'; if(AUD.muted)AUD.thrust(false); };
+  $('muteBtn').textContent=AUD.muted?'🔇':'🔊';
+  if($('muteBtn').setAttribute) $('muteBtn').setAttribute('aria-pressed',AUD.muted?'true':'false'); if(AUD.muted)AUD.thrust(false); };
 $('explainBtn').onclick=()=>{ AUD.click(); EXP.toggle(); };
 $('exposeBtn').onclick=()=>{ AUD.init(); doExpose(); };
 $('rpPlayBtn').onclick=()=>{ AUD.click(); RPL.play(); };
@@ -3901,7 +4503,7 @@ $('menuBtn').onclick=()=>{ AUD.click(); goLevels(); };
 $('briefBtn').onclick=()=>{ AUD.click(); if(G.mode==='run'){ G.mode='paused'; } UI.openBriefing(G.L); G.resumeAfterBrief=true; };
 
 function setLock(m){ if(!G.S)return; G.S.lock=m;
-  $('proBtn').classList.toggle('on',m==='pro'); $('retBtn').classList.toggle('on',m==='retro'); }
+  press($('proBtn'),m==='pro'); press($('retBtn'),m==='retro'); }
 function togglePause(){
   if(G.mode==='run'){ G.mode='paused'; UI.showScreen('pauseScreen'); AUD.thrust(false); }
   else if(G.mode==='paused'){ G.mode='run'; UI.hideScreens(); }
@@ -3917,10 +4519,10 @@ function doExpose(){ if(!G.L||!G.L.expose||G.mode!=='run'||G.demo) return;
   AUD.click();
   const r=G.L.expose(G.S,G.L);
   if(r.hit){ AUD.win(); G.cam.zoom=zoomLo();
-    UI.toast('◎ NEPTUNE — found within '+Math.round(r.missDeg)+'° of your sight line.','good'); }
-  else if(r.reason==='noise') UI.toast('No firm anomaly yet — let the RESIDUAL climb clear of the noise before you call a discovery.','warn');
+    UI.toast(STR.f('surveyFound',{miss:Math.round(r.missDeg)}),'good'); }
+  else if(r.reason==='noise') UI.toast(STR.surveyNoise,'warn');
   else { AUD.fail();
-    UI.toast('Empty sky — your sight was '+Math.round(r.missDeg)+'° off. Take the plate when the TUG reads ◉ ABEAM: the mass is straight out from the Sun as it draws level with you.','warn'); } }
+    UI.toast(STR.f('surveyMiss',{miss:Math.round(r.missDeg)}),'warn'); } }
 
 $('startBtn').onclick=()=>{ AUD.init(); AUD.click(); ROUTE.start(); };
 // the beginner on-ramp IS Act I of the Journey — start (or resume) it rather than routing
@@ -3955,15 +4557,30 @@ $('psResumeBtn').onclick=()=>{ AUD.click(); togglePause(); };
 $('psRestartBtn').onclick=()=>{ AUD.click(); UI.hideScreens(); startLevel(G.L); };
 $('psLevelsBtn').onclick=()=>{ AUD.click(); goLevels(); };
 
+/* Is the keyboard currently talking to a control rather than to the ship? If it is, the
+   flight keys must keep their hands off — this is the bug that made the game unusable by
+   keyboard alone. The old rule swallowed Space and the arrows unconditionally, ON EVERY
+   SCREEN, so the focused START TRAINING button never fired and a card could not be scrolled.
+   A preventDefault that runs before you know whether you want the key is a preventDefault
+   that breaks somebody else's. */
+function inControl(){
+  try{ const a=document.activeElement;
+    if(!a||!a.tagName) return false;
+    const t=String(a.tagName).toUpperCase();
+    return t==='BUTTON'||t==='A'||t==='INPUT'||t==='TEXTAREA'||t==='SELECT'||!!a.isContentEditable;
+  }catch(e){ return false; }
+}
 window.addEventListener('keydown',e=>{
   if(e.repeat) return;
   const k=e.key.toLowerCase();
-  if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase())||k===' ') e.preventDefault();
+  const flying=(G.mode==='run'&&!inControl());
+  // only claim the key if the ship is actually going to use it
+  if(flying&&['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)) e.preventDefault();
   if(k==='escape'){ if(G.mode==='run'||G.mode==='paused') togglePause(); return; }
   if(k==='?'){ AUD.init(); EXP.toggle(); return; }
-  if(G.mode!=='run') return;
+  if(!flying) return;
   AUD.init();
-  if(k==='w'||k==='arrowup'||k===' '){ INPUT.thrust=true; $('thrustBtn').classList.add('on'); }
+  if(k==='w'||k==='arrowup'||k===' '){ INPUT.thrust=true; press($('thrustBtn'),true); }
   if(k==='a'||k==='arrowleft') INPUT.rotL=true;
   if(k==='d'||k==='arrowright') INPUT.rotR=true;
   if(k==='shift') INPUT.fine=true;
@@ -3977,10 +4594,26 @@ window.addEventListener('keydown',e=>{
   if(k==='j'&&G.node) setLock(G.S.lock==='node'?null:'node');
   if(k==='enter') doExpose();          // survey levels: take a telescope plate
   if(k==='r') startLevel(G.L);
+  /* The maneuver node was the last thing in the game reachable only by mouse: you placed it
+     by clicking the prediction line and sized it by dragging. N walks the apsides the
+     prediction already found — which are the points you actually want to burn at, and the
+     same list the Ap/Pe markers are drawn from — and the four bracket keys size it on both
+     axes, SHIFT for a 1 m/s trim exactly as it does the throttle. */
+  if(k==='n') NODE.cycle();
+  if(k==='backspace'||k==='delete'){ if(G.node){ NODE.clear(); UI.announce(STR.sayNodeCleared); } }
+  const step=INPUT.fine?0.001:0.010;   // km/s — 1 m/s trimmed, 10 m/s coarse
+  if(G.node){
+    if(k===']') NODE.adjust(step,0);
+    if(k==='[') NODE.adjust(-step,0);
+    if(k==="'") NODE.adjust(0,step);
+    if(k===';') NODE.adjust(0,-step);
+    if('[];\''.includes(k)) UI.announce(STR.f('sayNodeDv',{total:Math.round(hyp(...NODE.vec())*1000),
+      pro:Math.round(G.node.dvP*1000),rad:Math.round(G.node.dvR*1000)}));
+  }
 });
 window.addEventListener('keyup',e=>{
   const k=e.key.toLowerCase();
-  if(k==='w'||k==='arrowup'||k===' '){ INPUT.thrust=false; $('thrustBtn').classList.remove('on'); }
+  if(k==='w'||k==='arrowup'||k===' '){ INPUT.thrust=false; press($('thrustBtn'),false); }
   if(k==='a'||k==='arrowleft') INPUT.rotL=false;
   if(k==='d'||k==='arrowright') INPUT.rotR=false;
   if(k==='shift') INPUT.fine=false;
@@ -4257,7 +4890,7 @@ const WELL={
     $('wPrev').disabled=this.lesson===0;
     $('wNext').textContent=this.lesson===N-1?'FINISH ✓':'NEXT ▶';
     this.showGraph=!!L.graph;
-    $('wGraph').classList.toggle('on',this.showGraph);
+    press($('wGraph'),this.showGraph);
     this.buildPredict(L);
     this.reset();
   },
@@ -4460,12 +5093,12 @@ const WELL={
     g.lineWidth=1;
     for(let i=0;i<=NR;i++){
       const major=(i%4===0);
-      g.strokeStyle=major?'rgba(95,208,255,.20)':'rgba(95,208,255,.085)';
+      g.strokeStyle=major?PC.a('cyan',.20):PC.a('cyan',.085);
       g.beginPath();
       for(let j=0;j<=NT;j++){ const k=i*NT+(j%NT); j?g.lineTo(vx[k],vy[k]):g.moveTo(vx[k],vy[k]); }
       g.stroke();
     }
-    g.strokeStyle='rgba(95,208,255,.075)';
+    g.strokeStyle=PC.a('cyan',.075);
     for(let j=0;j<NT;j+=2){ g.beginPath();
       for(let i=0;i<=NR;i++){ const k=i*NT+j; i?g.lineTo(vx[k],vy[k]):g.moveTo(vx[k],vy[k]); }
       g.stroke(); }
@@ -4491,7 +5124,7 @@ const WELL={
         const b=Math.min(BK-1,Math.floor(i/n*BK));
         if(b!==bucket){
           if(bucket>=0) g.stroke();
-          bucket=b; g.strokeStyle='rgba(95,208,255,'+(0.10+0.55*(b+0.5)/BK).toFixed(3)+')';
+          bucket=b; g.strokeStyle=PC.a('cyan',(0.10+0.55*(b+0.5)/BK).toFixed(3));
           g.beginPath(); g.moveTo(q[0],q[1]);
         } else g.lineTo(q[0],q[1]);
       }
@@ -4501,13 +5134,13 @@ const WELL={
     /* --- reference ring: the orbit this lesson started from, for a visible comparison --- */
     if(this.ref&&this.ref.r0<rmax){
       const rr=this.ref.r0, zr=this.zSurf(rr);
-      g.setLineDash([5,5]); g.lineWidth=1.3; g.strokeStyle='rgba(255,215,106,.45)';
+      g.setLineDash([5,5]); g.lineWidth=1.3; g.strokeStyle=PC.a('gold',.45);
       g.beginPath();
       for(let j=0;j<=64;j++){ const th=j/64*Math.PI*2;
         const p=this.proj(rr*Math.cos(th),rr*Math.sin(th),zr); j?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]); }
       g.closePath(); g.stroke(); g.setLineDash([]);
       const back=Math.PI/2-this.cam.yaw, lp=this.proj(rr*Math.cos(back),rr*Math.sin(back),zr);
-      this.tag('start orbit',lp[0]+8,lp[1]-4,'rgba(255,215,106,.7)');
+      this.tag('start orbit',lp[0]+8,lp[1]-4,PC.a('gold',.7));
     }
 
     /* --- escape level: PE = 0, the plane you must reach to leave for good --- */
@@ -4526,33 +5159,33 @@ const WELL={
     for(let j=0;j<=90;j++){ const th=j/90*Math.PI*2;
       const p=this.proj(rCeil*Math.cos(th),rCeil*Math.sin(th),zE); j?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]); }
     g.closePath();
-    g.fillStyle=bound?'rgba(95,208,255,.11)':'rgba(87,224,141,.06)';
+    g.fillStyle=bound?PC.a('cyan',.11):PC.a('good',.06);
     g.fill();
-    g.strokeStyle=bound?'rgba(95,208,255,.8)':'rgba(87,224,141,.85)';
+    g.strokeStyle=bound?PC.a('cyan',.8):PC.a('good',.85);
     g.lineWidth=1.8; g.stroke();
 
     /* --- kinetic-energy column: surface up to the plane --- */
     const zS=this.zSurf(r);
     const pTop=this.proj(S.x,S.y,zE), pBot=this.proj(S.x,S.y,zS);
-    g.lineWidth=3.2; g.shadowColor='rgba(255,180,87,.65)'; g.shadowBlur=11;
+    g.lineWidth=3.2; g.shadowColor=PC.a('amber',.65); g.shadowBlur=11;
     if(!bound){
       // above the escape level the column is energy you keep at infinity: C3
       const pEsc=this.proj(S.x,S.y,0);
-      g.strokeStyle='rgba(255,180,87,.85)';
+      g.strokeStyle=PC.a('amber',.85);
       g.beginPath(); g.moveTo(pBot[0],pBot[1]); g.lineTo(pEsc[0],pEsc[1]); g.stroke();
-      g.strokeStyle='rgba(87,224,141,.9)'; g.shadowColor='rgba(87,224,141,.6)';
+      g.strokeStyle=PC.a('good',.9); g.shadowColor=PC.a('good',.6);
       g.beginPath(); g.moveTo(pEsc[0],pEsc[1]); g.lineTo(pTop[0],pTop[1]); g.stroke();
     }else{
-      g.strokeStyle='rgba(255,180,87,.85)';
+      g.strokeStyle=PC.a('amber',.85);
       g.beginPath(); g.moveTo(pBot[0],pBot[1]); g.lineTo(pTop[0],pTop[1]); g.stroke();
     }
     g.shadowBlur=0;
 
     /* --- the craft --- */
     g.beginPath(); g.arc(pBot[0],pBot[1],5,0,7); g.fillStyle='#ffd9a0'; g.fill();
-    g.strokeStyle='rgba(255,180,87,.9)'; g.lineWidth=1.4;
+    g.strokeStyle=PC.a('amber',.9); g.lineWidth=1.4;
     g.beginPath(); g.arc(pBot[0],pBot[1],9,0,7); g.stroke();
-    if(this.thrust){ g.fillStyle='rgba(255,180,87,.9)';
+    if(this.thrust){ g.fillStyle=PC.a('amber',.9);
       g.beginPath(); g.arc(pBot[0],pBot[1],13+Math.sin(performance.now()/60)*2,0,7); g.globalAlpha=.35; g.fill(); g.globalAlpha=1; }
 
     /* --- scene labels --- */
@@ -4561,14 +5194,14 @@ const WELL={
     const side=(a,rr,zz)=>this.proj(rr*Math.cos(a),rr*Math.sin(a),zz);
     const lp=side(back,rCeil,zE);
     this.tag((bound?'TOTAL ENERGY  ':'ESCAPE · TOTAL ENERGY  +')+E.toFixed(2)+' MJ/kg'+(this.zEclip?'  ▲ off scale':''),
-             lp[0]+9,lp[1]-5,bound?'#5fd0ff':'#57e08d');
-    if(bound) this.tag('ceiling r = −μ/E = '+fmtKm(rCeil),lp[0]+9,lp[1]+9,'rgba(95,208,255,.62)');
-    else this.tag('C3 = '+(2*E).toFixed(2)+' km²/s² kept at infinity',lp[0]+9,lp[1]+9,'rgba(87,224,141,.7)');
+             lp[0]+9,lp[1]-5,bound?PC.cyan:PC.good);
+    if(bound) this.tag('ceiling r = −μ/E = '+fmtKm(rCeil),lp[0]+9,lp[1]+9,PC.a('cyan',.62));
+    else this.tag('C3 = '+(2*E).toFixed(2)+' km²/s² kept at infinity',lp[0]+9,lp[1]+9,PC.a('good',.7));
     const ep=side(back,rEsc,0);
     this.tag('PE = 0 · escape level (r = ∞)',ep[0]+9,ep[1]-4,'rgba(150,172,205,.75)');
     // anchor KE at the top of the column and PE at its foot: near apoapsis the column
     // collapses to nothing and midpoint-anchored labels would sit on top of each other
-    this.tag('KINETIC  '+(o.v*o.v/2).toFixed(2)+' MJ/kg',pTop[0]+12,pTop[1]+3,'#ffb457');
+    this.tag('KINETIC  '+(o.v*o.v/2).toFixed(2)+' MJ/kg',pTop[0]+12,pTop[1]+3,PC.amber);
     this.tag('POTENTIAL  '+(-MU_E/r).toFixed(2)+' MJ/kg',pBot[0]+12,pBot[1]+20,'rgba(126,162,216,.95)');
 
     /* --- effective-potential cross-section --- */
@@ -4582,9 +5215,9 @@ const WELL={
         const tw=g.measureText(this.msg).width;
         g.fillStyle='rgba(13,20,34,.94)';
         g.fillRect(W/2-tw/2-14,H-150,tw+28,28);
-        g.strokeStyle='rgba(255,180,87,.5)'; g.lineWidth=1;
+        g.strokeStyle=PC.a('amber',.5); g.lineWidth=1;
         g.strokeRect(W/2-tw/2-14,H-150,tw+28,28);
-        g.fillStyle='#ffb457'; g.fillText(this.msg,W/2,H-131);
+        g.fillStyle=PC.amber; g.fillText(this.msg,W/2,H-131);
         g.globalAlpha=1; g.textAlign='left';
       } else this.msg='';
     }
@@ -4605,7 +5238,7 @@ const WELL={
     g.fillStyle='rgba(10,16,28,.86)'; g.strokeStyle='#20304a'; g.lineWidth=1;
     g.fillRect(x0-14,y0-26,gw+30,gh+44); g.strokeRect(x0-14,y0-26,gw+30,gh+44);
     g.font='9.5px '+MONOF; g.textAlign='left';
-    g.fillStyle='#5fd0ff'; g.fillText('EFFECTIVE POTENTIAL  V(r) = −μ/r + h²/2r²',x0-6,y0-13);
+    g.fillStyle=PC.cyan; g.fillText('EFFECTIVE POTENTIAL  V(r) = −μ/r + h²/2r²',x0-6,y0-13);
     // axes
     g.strokeStyle='rgba(74,91,120,.7)'; g.beginPath();
     g.moveTo(x0,y0); g.lineTo(x0,y1); g.lineTo(x0+gw,y1); g.stroke();
@@ -4616,23 +5249,23 @@ const WELL={
     g.strokeStyle='rgba(126,162,216,.45)'; g.setLineDash([4,3]); g.beginPath();
     for(let i=0;i<=140;i++){ const rr=rMin+(rMax-rMin)*i/140, yy=clamp(Y(-MU_E/rr),y0-40,y1);
       i?g.lineTo(X(rr),yy):g.moveTo(X(rr),yy); } g.stroke(); g.setLineDash([]);
-    g.strokeStyle='#5fd0ff'; g.lineWidth=1.7; g.beginPath();
+    g.strokeStyle=PC.cyan; g.lineWidth=1.7; g.beginPath();
     for(let i=0;i<=180;i++){ const rr=rMin+(rMax-rMin)*i/180, yy=clamp(Y(V(rr)),y0-40,y1);
       i?g.lineTo(X(rr),yy):g.moveTo(X(rr),yy); } g.stroke();
     // energy line + turning points
     const yE=Y(E);
-    g.strokeStyle='#ffb457'; g.lineWidth=1.3; g.beginPath();
+    g.strokeStyle=PC.amber; g.lineWidth=1.3; g.beginPath();
     g.moveTo(x0,yE); g.lineTo(x0+gw,yE); g.stroke();
-    g.fillStyle='#ffb457'; g.fillText('E',x0+gw+2,yE+3);
+    g.fillStyle=PC.amber; g.fillText('E',x0+gw+2,yE+3);
     [[o.rp,'Pe'],[o.ra,'Ap']].forEach(([rr,lab])=>{
       if(rr===null||!isFinite(rr)||rr>rMax||rr<rMin) return;
-      g.fillStyle='#ffd76a'; g.beginPath(); g.arc(X(rr),yE,3.2,0,7); g.fill();
+      g.fillStyle=PC.gold; g.beginPath(); g.arc(X(rr),yE,3.2,0,7); g.fill();
       g.fillText(lab,X(rr)-4,yE-7);
     });
     // current radius: the gap from V(r) up to E is radial kinetic energy
     const rr=o.r;
     if(rr<=rMax&&rr>=rMin){
-      g.strokeStyle='rgba(255,180,87,.75)'; g.setLineDash([2,2]); g.beginPath();
+      g.strokeStyle=PC.a('amber',.75); g.setLineDash([2,2]); g.beginPath();
       g.moveTo(X(rr),Y(V(rr))); g.lineTo(X(rr),yE); g.stroke(); g.setLineDash([]);
       g.fillStyle='#ffd9a0'; g.beginPath(); g.arc(X(rr),Y(V(rr)),3.6,0,7); g.fill();
     }
@@ -4653,7 +5286,7 @@ const WELL={
     $('wHeight').style.height=fP+'%';
     $('wMoving').style.bottom=fP+'%'; $('wMoving').style.height=Math.max(0,fE-fP)+'%';
     $('wTotal').style.bottom='calc('+clamp(fE,0,100)+'% - 1px)';
-    const tc=esc?'#57e08d':'#5fd0ff';
+    const tc=esc?PC.good:PC.cyan;
     $('wTotal').style.background=tc; $('wTotal').style.boxShadow='0 0 8px '+tc;
     $('wkTot').textContent=(esc?'+':'')+E.toFixed(1);  $('wkTot').style.color=tc;
     $('wkMove').textContent=KE.toFixed(1);
@@ -4661,9 +5294,9 @@ const WELL={
     // total-energy state line: locked while coasting, moving while the engine burns
     const dE=E-(this.ePrev||E); this.ePrev=E;
     const note=$('wLockNote');
-    if(this.thrust>0||dE>1e-4){ note.className='rising'; note.textContent='▲ engine adding energy — TOTAL rising'; }
-    else if(this.thrust<0||dE<-1e-4){ note.className='falling'; note.textContent='▼ engine removing energy — TOTAL falling'; }
-    else { note.className=''; note.textContent='🔒 engine off — TOTAL locked, buckets just trade'; }
+    if(this.thrust>0||dE>1e-4){ note.className='rising'; note.textContent=STR.energyRising; }
+    else if(this.thrust<0||dE<-1e-4){ note.className='falling'; note.textContent=STR.energyFalling; }
+    else { note.className=''; note.textContent=STR.energyLocked; }
 
     /* --- readout table: friendly first, physics units only once earned --- */
     let rows=[['ALTITUDE',fmtKm(o.r-R_E)],['SPEED',o.v.toFixed(2)+' km/s'],['',mph(o.v)]];
@@ -4690,7 +5323,7 @@ const WELL={
   },
 
   /* ---------- setup ---------- */
-  setThrustBtns(){ $('wPro').classList.toggle('on',this.thrust>0); $('wRetro').classList.toggle('on',this.thrust<0); },
+  setThrustBtns(){ press($('wPro'),this.thrust>0); press($('wRetro'),this.thrust<0); },
   syncSpeed(){ $('wSpeedVal').textContent=this.SPEEDS[this.speedIdx].toLocaleString('en-US')+'×'; },
   resize(){
     if(!this.cv) return;
@@ -4706,13 +5339,13 @@ const WELL={
     bindHold($('wRetro'),()=>setThr(-1),()=>setThr(0));
     $('wSlow').onclick=()=>{ AUD.click(); this.speedIdx=Math.max(0,this.speedIdx-1); this.syncSpeed(); };
     $('wFast').onclick=()=>{ AUD.click(); this.speedIdx=Math.min(this.SPEEDS.length-1,this.speedIdx+1); this.syncSpeed(); };
-    $('wGraph').onclick=()=>{ AUD.click(); this.showGraph=!this.showGraph; $('wGraph').classList.toggle('on',this.showGraph); };
-    $('wSpin').onclick=()=>{ AUD.click(); this.cam.spin=!this.cam.spin; $('wSpin').classList.toggle('on',this.cam.spin); };
+    $('wGraph').onclick=()=>{ AUD.click(); this.showGraph=!this.showGraph; press($('wGraph'),this.showGraph); };
+    $('wSpin').onclick=()=>{ AUD.click(); this.cam.spin=!this.cam.spin; press($('wSpin'),this.cam.spin); };
     $('wReset').onclick=()=>{ AUD.click(); this.reset(); };
     $('wExit').onclick=()=>{ AUD.click(); this.close(); };
     $('wPrev').onclick=()=>{ AUD.click(); this.setLesson(this.lesson-1); };
     $('wNext').onclick=()=>{ AUD.click(); this.setLesson(this.lesson+1); };
-    $('wSpin').classList.toggle('on',this.cam.spin);
+    press($('wSpin'),this.cam.spin);
     // look around
     let drag=null;
     this.cv.addEventListener('pointerdown',e=>{ drag={x:e.clientX,y:e.clientY}; this.cv.classList.add('drag'); });
@@ -5067,7 +5700,7 @@ const HOLE={
       if(label&&mult*RSp>34){ g.fillStyle=style; g.font='9px monospace';
         g.fillText(label,cx+4,cy-mult*RSp-5); } };
     ring(3,'rgba(235,245,255,0.5)',[5,5],'ISCO — LAST STABLE CIRCLE');
-    ring(1.5,'rgba(255,215,106,0.8)',[],'PHOTON SPHERE');
+    ring(1.5,PC.a('gold',0.8),[],'PHOTON SPHERE');
     // the hole: photon-ring glow, then true black, then the horizon line
     const hg=g.createRadialGradient(cx,cy,RSp*0.9,cx,cy,RSp*1.9);
     hg.addColorStop(0,'rgba(255,220,150,0.25)'); hg.addColorStop(0.4,'rgba(255,180,90,0.07)'); hg.addColorStop(1,'rgba(0,0,0,0)');
@@ -5076,7 +5709,7 @@ const HOLE={
     ring(1,'rgba(255,90,80,0.75)',[2,4],'EVENT HORIZON  r_s');
     // prediction
     if(this.pred&&this.pred.length>3){
-      g.strokeStyle='rgba(95,208,255,0.4)'; g.lineWidth=1;
+      g.strokeStyle=PC.a('cyan',0.4); g.lineWidth=1;
       g.beginPath(); g.moveTo(px(this.pred[0]),py(this.pred[1]));
       for(let i=2;i<this.pred.length;i+=2) g.lineTo(px(this.pred[i]),py(this.pred[i+1]));
       g.stroke(); }
@@ -5105,7 +5738,7 @@ const HOLE={
   },
 
   /* ---------- setup ---------- */
-  setThrustBtns(){ $('hPro').classList.toggle('on',this.thrust>0); $('hRetro').classList.toggle('on',this.thrust<0); },
+  setThrustBtns(){ press($('hPro'),this.thrust>0); press($('hRetro'),this.thrust<0); },
   syncSpeed(){ $('hSpeedVal').textContent=this.SPEEDS[this.speedIdx].toLocaleString('en-US')+'×'; },
   resize(){ if(!this.cv) return;
     this.DPR=Math.min(window.devicePixelRatio||1,2);
@@ -5303,7 +5936,7 @@ const WAND={
     this.predicted=!L.predict;
     this.buildPredict(L); this.reset();
     // the payoff control announces itself the moment it becomes the lesson
-    if(L.flip&&this.lesson===2) UI.toast('◐ CHANGE YOUR STANDPOINT is live — bottom left','warn'); },
+    if(L.flip&&this.lesson===2) UI.toast(STR.wandFlipLive,'warn'); },
   buildPredict(L){
     const box=$('nPredict');
     if(!L.predict){ box.classList.remove('on'); return; }
@@ -5416,25 +6049,25 @@ const WAND={
     for(let i=1;i<this.pts.length;i++){
       const a=this.pts[i-1], b=this.pts[i];
       if(b[0]<t0) continue;
-      g.strokeStyle=b[1]<a[1]?'rgba(255,111,97,0.95)':'rgba(120,190,255,0.7)';
+      g.strokeStyle=b[1]<a[1]?PC.a('bad',0.95):'rgba(120,190,255,0.7)';
       g.lineWidth=b[1]<a[1]?2.4:1.6;
       g.beginPath(); g.moveTo(px(a[1]),py(a[0])); g.lineTo(px(b[1]),py(b[0])); g.stroke(); }
     // live head of the track + the sky marker, on the same x
     const xn=px(this.lonNow), retro=this.rate<0;
     if(this.pts.length){ const last=this.pts[this.pts.length-1];
-      g.strokeStyle=retro?'rgba(255,111,97,0.95)':'rgba(120,190,255,0.7)'; g.lineWidth=retro?2.4:1.6;
+      g.strokeStyle=retro?PC.a('bad',0.95):'rgba(120,190,255,0.7)'; g.lineWidth=retro?2.4:1.6;
       g.beginPath(); g.moveTo(px(last[1]),py(last[0])); g.lineTo(xn,trT); g.stroke(); }
-    g.strokeStyle='rgba(255,180,87,0.35)'; g.setLineDash([2,4]); g.lineWidth=1;
+    g.strokeStyle=PC.a('amber',0.35); g.setLineDash([2,4]); g.lineWidth=1;
     g.beginPath(); g.moveTo(xn,bandT); g.lineTo(xn,trT+trH); g.stroke(); g.setLineDash([]);
-    g.fillStyle=retro?'#ff6f61':'#ff8a5c';
+    g.fillStyle=retro?PC.bad:'#ff8a5c';
     g.beginPath(); g.arc(xn,bandT+bandH/2,5.5,0,Math.PI*2); g.fill();
     g.strokeStyle='rgba(255,255,255,0.5)'; g.lineWidth=1; g.stroke();
     g.restore();
     // frame + labels
-    g.strokeStyle='rgba(95,208,255,0.16)'; g.lineWidth=1; g.strokeRect(ML,bandT,iw,bandH);
+    g.strokeStyle=PC.a('cyan',0.16); g.lineWidth=1; g.strokeRect(ML,bandT,iw,bandH);
     g.font='9px monospace'; g.fillStyle='rgba(128,149,179,0.85)';
     g.fillText('THE SKY — MARS AGAINST THE FIXED STARS',ML,bandT-7);
-    g.fillStyle=retro?'#ff6f61':'#ffb457';
+    g.fillStyle=retro?PC.bad:PC.amber;
     g.fillText('λ = '+(((this.lonNow/DEG)%360+360)%360).toFixed(1)+'°',Math.min(xn+9,W-MR-64),bandT+bandH/2-9);
     g.fillStyle='rgba(128,149,179,0.6)'; g.textAlign='right';
     g.fillText('NOW',ML-8,trT+4);
@@ -5446,7 +6079,7 @@ const WAND={
     g.textAlign='left';
     g.fillStyle='rgba(128,149,179,0.5)';
     g.fillText('TRACK · ECLIPTIC LONGITUDE (MODEL ZERO) EASTWARD →',ML,trT-6);
-    g.strokeStyle='rgba(95,208,255,0.12)'; g.beginPath();
+    g.strokeStyle=PC.a('cyan',0.12); g.beginPath();
     g.moveTo(0,skyH+0.5); g.lineTo(W,skyH+0.5); g.stroke(); },
 
   // the overhead map: origin lerps from Sun (blend 0) to Earth (blend 1)
@@ -5464,17 +6097,17 @@ const WAND={
         const sx=cx+(px0-b*tex)*sc, sy=cy-(py0-b*tey)*sc;
         i?g.lineTo(sx,sy):g.moveTo(sx,sy); }
       g.stroke(); };
-    trail(tt=>this.ePos(tt),'rgba(95,208,255,0.30)',1.2);          // Earth's path
-    if(b>0.02) trail(tt=>[0,0],'rgba(255,215,106,'+(0.30*b).toFixed(2)+')',1.1);  // the Sun circling Earth — the Ptolemaic picture
-    trail(tt=>this.mPos(tt),b>0.5?'rgba(255,111,97,0.62)':'rgba(255,111,97,0.42)',b>0.5?1.6:1.2);
+    trail(tt=>this.ePos(tt),PC.a('cyan',0.30),1.2);          // Earth's path
+    if(b>0.02) trail(tt=>[0,0],PC.a('gold',(0.30*b).toFixed(2)),1.1);  // the Sun circling Earth — the Ptolemaic picture
+    trail(tt=>this.mPos(tt),b>0.5?PC.a('bad',0.62):PC.a('bad',0.42),b>0.5?1.6:1.2);
     // line of sight Earth → Mars, extended: its direction IS the strip's longitude
     const a=Math.atan2(my-ey,mx-ex), far=3.4*AU;
-    g.strokeStyle=this.rate<0?'rgba(255,111,97,0.55)':'rgba(255,180,87,0.5)';
+    g.strokeStyle=this.rate<0?PC.a('bad',0.55):PC.a('amber',0.5);
     g.setLineDash([4,5]); g.lineWidth=1;
     g.beginPath(); g.moveTo(X(ex,ey),Y(ex,ey));
     g.lineTo(X(ex+far*Math.cos(a),ey+far*Math.sin(a)),Y(ex+far*Math.cos(a),ey+far*Math.sin(a)));
     g.stroke(); g.setLineDash([]);
-    g.font='9px monospace'; g.fillStyle=this.rate<0?'rgba(255,111,97,0.9)':'rgba(255,180,87,0.85)';
+    g.font='9px monospace'; g.fillStyle=this.rate<0?PC.a('bad',0.9):PC.a('amber',0.85);
     const lr=Math.min(far*0.62,viewR*0.78), lx=ex+lr*Math.cos(a), ly=ey+lr*Math.sin(a);
     g.fillText('LINE OF SIGHT  λ = '+(((this.lonNow/DEG)%360+360)%360).toFixed(1)+'°',
       clamp(X(lx,ly)+6,14,W-176), clamp(Y(lx,ly)-5,skyH+34,H-46));
@@ -5484,17 +6117,17 @@ const WAND={
     sg.addColorStop(0,'rgba(255,240,190,0.95)'); sg.addColorStop(0.35,'rgba(255,200,90,0.5)');
     sg.addColorStop(1,'rgba(255,170,60,0)');
     g.fillStyle=sg; g.beginPath(); g.arc(sun[0],sun[1],22,0,Math.PI*2); g.fill();
-    g.fillStyle='#ffd76a'; g.beginPath(); g.arc(sun[0],sun[1],5.5,0,Math.PI*2); g.fill();
+    g.fillStyle=PC.gold; g.beginPath(); g.arc(sun[0],sun[1],5.5,0,Math.PI*2); g.fill();
     const dot=(x,y,r,fill,label,lc)=>{ const sx=X(x,y), sy=Y(x,y);
       g.fillStyle=fill; g.beginPath(); g.arc(sx,sy,r,0,Math.PI*2); g.fill();
       g.strokeStyle='rgba(255,255,255,0.45)'; g.lineWidth=1; g.stroke();
       g.fillStyle=lc; g.font='9px monospace'; g.fillText(label,sx+r+4,sy-r-2); };
-    g.fillStyle='rgba(255,215,106,0.9)'; g.fillText('SUN',sun[0]+9,sun[1]-9);
-    dot(ex,ey,5,'#5fd0ff','EARTH  (YOU)','rgba(95,208,255,0.95)');
-    dot(mx,my,4.5,'#ff6f61','MARS','rgba(255,111,97,0.95)');
+    g.fillStyle=PC.a('gold',0.9); g.fillText('SUN',sun[0]+9,sun[1]-9);
+    dot(ex,ey,5,PC.cyan,'EARTH  (YOU)',PC.a('cyan',0.95));
+    dot(mx,my,4.5,PC.bad,'MARS',PC.a('bad',0.95));
     // captions
     g.font='10px monospace';
-    g.fillStyle=b>0.5?'rgba(255,180,87,0.95)':'rgba(255,215,106,0.95)';
+    g.fillStyle=b>0.5?PC.a('amber',0.95):PC.a('gold',0.95);
     g.fillText(b>0.5?'STANDPOINT: EARTH — every loop you see is your own motion'
                     :'STANDPOINT: THE SUN — two circles, different speeds, no loops at all',18,skyH+18);
     g.font='9px monospace'; g.fillStyle='rgba(128,149,179,0.62)';
@@ -5537,7 +6170,7 @@ const WAND={
   },
 };
 
-KEP.on=!!SAVE.data.kepler; $('kepBtn').classList.toggle('on',KEP.on);
+KEP.on=!!SAVE.data.kepler; press($('kepBtn'),KEP.on);
 $('kepBtn').onclick=()=>{ AUD.click(); KEP.toggle(); };
 $('nodeAlignBtn').onclick=()=>{ AUD.click(); if(G.node) setLock(G.S.lock==='node'?null:'node'); };
 $('nodeClearBtn').onclick=()=>{ AUD.click(); NODE.clear(); };
@@ -5665,7 +6298,7 @@ ROUTE.apply();
 // that visitor was sent to one specific thing and is not looking for a campaign — and not for
 // a brand-new player, whose title screen now says THE JOURNEY on it in plain sight.
 if(!ROUTE.deep&&!ROUTE.min&&!ROUTE.isNewPlayer())
-  HINTS.show('journey','your training is now a story — START TRAINING opens THE JOURNEY, six acts from a falling apple to a black hole');
+  HINTS.show('journey',STR.hintJourney);
 
 let lastHud=0, lastFit=0;
 function frame(now){

@@ -12,21 +12,23 @@ test that pins each), and the open debts.
 |---|---|
 | 1 · The Front Door | **DELIVERED & MERGED** — branch `front-door`, fast-forwarded to `main` @ `31afba3` on Charlie's instruction (2 Aug 2026). 14 suites green on merged `main`, tree clean. Artifacts **not** republished — hosted game + Field Guide are one slice behind `main`. |
 | 2 · Hands | **DELIVERED & MERGED** — branch `hands`, fast-forwarded to `main` @ `a2745c2` on Charlie's instruction (2 Aug 2026). 15 suites green on merged `main`, tree clean; verified in Chrome at 390/430 px and unchanged at 1500 px. Debts R2 and R3 cleared, R4–R6 opened. Artifacts **not** republished. |
-| 3 · The Flight Recorder | **DELIVERED, awaiting review** — branch `flight-recorder`, **not merged**, off `main` @ `2b21ba3` (2 Aug 2026). 16 suites green (`test-replay.js` is new), verified in Chrome at 1100 px and 390 px. Debt R1 cleared; R7 and R8 opened. Artifacts **not** republished. |
+| 3 · The Flight Recorder | **DELIVERED & MERGED** — branch `flight-recorder`, fast-forwarded to `main` @ `d47029a` on Charlie's instruction (2 Aug 2026). 16 suites green on merged `main`, tree clean. Artifacts **not** republished. |
 | 4 · Show In The Well | not started |
-| 5 · Open Doors | not started |
+| 5 · Open Doors | **DELIVERED, awaiting review** — branch `open-doors`, **not merged**, off `main` @ `d47029a` (2–3 Aug 2026). 17 suites green (`test-access.js` is new), verified in Chrome keyboard-only through a whole mission and at 390 px. Debts R9–R12 opened; the browser check cleared three defects no headless suite could see. Artifacts **not** republished. |
 | 6 · The Workshop | not started |
 | 7 · New Physics | not started |
 
-**Current head:** branch `flight-recorder`, off `main` @ `2b21ba3`, **16 suites green**
-(`ls dev/test-*.js` = 16, counted not quoted, 2 Aug 2026). `main` is `2b21ba3` with 15 and is
-pushed; `origin/main` matches it. The programme's starting baseline was `45b1408` with 13.
+**Current head:** branch `open-doors`, off `main` @ `d47029a`, **17 suites green**
+(`ls dev/test-*.js` = 17, counted not quoted, 3 Aug 2026). `main` is `d47029a` with 16 and is
+**not yet pushed** — the slice-3 merge was a local fast-forward on Charlie's instruction and
+`origin/main` still points at `2b21ba3`. The programme's starting baseline was `45b1408`
+with 13.
 
-**Hosted artifacts now trail `main` by two slices** — the deep links, the cold open and the
-whole phone layout are all local-only until someone republishes. That is Charlie's call; the
-procedure (and the two cross-links to swap) is in `README.md`. Worth noting for whoever does
-it: the mobile work is the part of this programme a hosted copy most needs, since an artifact
-URL is the form a phone actually receives the game in.
+**Hosted artifacts now trail `main` by three slices** — the deep links, the cold open, the
+whole phone layout and the flight recorder are all local-only until someone republishes. That
+is Charlie's call; the procedure (and the two cross-links to swap) is in `README.md`. Worth
+noting for whoever does it: slice 5 is the one that changes *who can play*, and a hosted URL
+is the form a school actually receives the game in.
 
 ---
 
@@ -249,6 +251,161 @@ Same iframe harness as §2.9 (Chrome is still stuck fullscreen), served on `:873
   lesson actually open (1-based), 44 px tall on the phone, and pinned to the card's bottom edge
   so they need no scrolling.
 
+### 2.17 (Slice 5) The kickoff was right, and its ordering advice was the important part
+
+Unlike slices 2 and 3, this kickoff's central claim held up: *meaning really did ride on
+amber-vs-cyan and green-vs-red.* Measured rather than asserted — simulating tritanopia puts
+`--cyan` and `--good` **ΔE 6.0** apart in CIE Lab, which is a collision, and deuteranopia
+puts `--amber` and `--gold` at 7.8. The kickoff's instruction to do "never colour alone"
+*before* any palette work was also right, and is the reason the palette is a preference: a
+player who never opens `◐ DISPLAY` still reads every state, because every state carries a
+glyph. Doing it the other way round would have produced a game that needs a setting.
+
+The one thing worth flagging: **the kickoff asked for a check it could not have known was
+impossible in this environment.** See §2.22.
+
+### 2.18 (Slice 5) The palette had to become a JS module, because the canvas is half the game
+
+The tokens live in `:root` and the drawing code held its own copies — 94 literal hexes and
+`rgba()`s across `render`, the three labs, the replay panel and The Wanderer. A variant that
+swapped only the stylesheet would have left every trajectory, marker, apsis label and body
+sprite on the old colours, which the kickoff warned about and which is exactly what a
+CSS-only implementation produces.
+
+Resolved with one source both sides read: `PAL.SETS` holds the palettes, `PAL.apply()` writes
+`--cyan` **and** `--cyanRGB` onto the root element, and `PC.cyan` / `PC.a('cyan',.32)` is what
+canvas code uses. The `--xRGB` triple is what made this cheap: the stylesheet carries 34
+tinted rules at **20 different alphas**, and emitting the triple keeps every one exactly as
+designed instead of rounding them into three or four buckets. The 126 call sites were
+converted by script, not by hand, and `test-access.js` §1b greps the shipped file in both
+directions — no stray token in the code, no stray `rgba(95,208,255` in the CSS.
+
+Two things fell out. The sprite table (`SH`) is the documented exception: a hull highlight is
+decoration, and it is a `const` object literal evaluated once, so a getter there would freeze
+at definition time anyway. And `PC` uses getters rather than a snapshot, which means a palette
+change is visible on the very next frame without a single redraw call anywhere.
+
+### 2.19 (Slice 5) The colours were chosen by running the test, not by eye
+
+The first hand-picked colour-blind palette was worse than it looked. Writing the CVD
+simulation (Viénot/Brettel/Mollon) and the CIE76 metric *first*, then searching a small
+candidate space against it, produced `good → violet #9d7bff` and `bad → magenta #f857a6` —
+which is not where intuition goes, because "good is green" is very hard to let go of. Moving
+both **off the green–red axis entirely** takes the worst critical pair from ΔE 6.0 to 14.3.
+
+The assertion that makes the rest mean something is `test-access.js` §1's requirement that
+**`std` FAILS** the separation check. Without it, a future slice could quietly make `cb` a
+rename of `std` and every other palette assertion would still pass. That mutation was run
+(M3) and produces three failures.
+
+**A WCAG failure recorded rather than fixed:** `std --faint` on `std --bg` is **2.94:1**,
+below the 4.5 floor, and it carries the keyboard hints, the title credit, unearned stars and
+every era label. The dark theme is a committed design and the kickoff was explicit that the
+default must not move, so this is stated as a fact in the suite (§1 asserts it *is* below the
+floor) and `hc` raises it to 9.5:1. If Charlie would rather the default moved, that is a
+one-token change and the suite will tell him what it costs.
+
+### 2.20 (Slice 5) `aria-live` had to be throttled twice, and the second throttle is the point
+
+The kickoff's warning was correct and understated: `updateHud` runs at 8 Hz and now feeds two
+consumers, so a region wired to it would push ~500 utterances a minute at a screen reader,
+which does not read faster — it queues, falls minutes behind the ship, and is strictly worse
+than silence.
+
+Time-throttling alone is not enough, though, and this is the part worth keeping: a craft
+coasting in a circular orbit has nothing to say, and a region that recites unchanged numbers
+every 4 s is an alarm rather than an instrument. So `announceHud` also requires ALT, AP or PE
+to have moved ≥5%. Events that *cannot* be inferred from silence — mission start, an
+objective met, Δv going low — jump the queue, are announced on the **edge**, and are deduped
+against the last line. `refreshObjectives` runs every physics substep, so the edge is the
+only safe place to hook it.
+
+The suite runs 200 HUD updates in one instant and requires ≤2 utterances, then opens the time
+gate and requires it to speak, then opens the gate again on an unmoved ship and requires
+silence. Mutating `ANNOUNCE_MS` to 0 fails it.
+
+### 2.21 (Slice 5) String extraction: most of this game's prose was already extracted
+
+The honest finding is that the campaign's own habits had done most of the work. Level
+briefings are in `LEVELS`, act prose in `JOURNEY.ACTS`, tooltips in `EXPLAIN`, scientist
+cards in `JRNL.DATA`, lab lessons in three `LESSONS` arrays — all data, all findable. What was
+*not* anywhere findable was the **chrome**: ~55 strings the interface speaks, written inline
+at the point of use and reachable only by grep. `STR` is those.
+
+`STR.f()` matters more than the table. `'Time warp limited to '+warp+'×'` welds the word order
+into the source; `'Time warp limited to {warp}× while burning'` does not. Every interpolated
+string is a template for that reason and not for tidiness.
+
+**The line drawn, deliberately:** a mission's own coaching ("Transfer window opening — Mars
+lead 44°") stays in that mission's config. Hoisting it into a shared table would scatter one
+level's voice across two files for no gain, since `STRINGS.missions` already leads a
+translator straight to it. §5 therefore scans the chrome — everything outside the `LEVELS`
+literal — and requires nothing user-facing to be left written at the point of use. It also
+requires no dead `STR` entry, since a dead entry is a string somebody translates for nothing.
+This is **not** a translation project and does not claim to be: there is no locale switch and
+no plural machinery. It is the point at which one becomes possible.
+
+### 2.22 (Slice 5) What a real browser found, and what it could not be asked to do
+
+The kickoff insisted the browser check be "genuinely a check" — keyboard-only, title screen
+to result card and out. **It earned its place: three defects that no headless suite could
+have caught.**
+
+- **Tabbing off a modal walked into the HUD behind it.** Six presses of `TAB` on the result
+  card reached `briefBtn`, `rotL`, `proBtn`, `thrustBtn`, `retBtn` — controls under a
+  translucent overlay, invisible and useless. Fixed with `inert` on the HUD layers, which
+  removes them from the tab order, the accessibility tree and hit-testing at once. A stub DOM
+  has no notion of what is drawn on top of what, so no focus-order assertion would have seen
+  it. Worth knowing: **`read_page`'s interactive filter does not honour `inert`** and still
+  lists them; the authoritative check is that `rotL.focus()` is *refused* by the browser,
+  which is what `TAB` does.
+- **The mission grid focused the way out.** `FOCUS.levelScreen` named `backTitleBtn`, so
+  reaching mission 1 meant shift-tabbing backwards past three lab doors. The grid is the
+  screen; focus now goes to the first mission you may fly. The Journey is deliberately *not*
+  treated this way — it has a primary action and its first timeline button is a stop you
+  already flew.
+- **`.bigbtn` was 39 px on a phone, and had been since slice 2.** It is the primary action on
+  nearly every screen — LAUNCH, NEXT MISSION, RESUME, NEXT STOP, DONE. Slice 2 measured the
+  bottom bar, and there is no `.bigbtn` on the bottom bar. `.optbtn`'s shortest row measured
+  37 px. Both now named in the coarse-pointer block; §3 asserts every class of primary
+  control is named there.
+
+**Confirmed working with real OS-level keys:** `TAB` and `SHIFT+TAB` move focus and the ring
+is plainly legible against both an amber button and the starfield; the briefing's order is
+🔗 LINK → MISSIONS → LAUNCH; `ENTER` on LAUNCH starts the mission and focus moves to the
+canvas; `k` and `f` and three presses of `.` reach the ship (Kepler on with
+`aria-pressed="true"`, camera cycled, warp 25×); the live region announced
+`MISSION 01 · FREEDOM 7 · NASA · 1961 — First Leap. Climb above 187 km…` and then
+`Objective met — Climb above 187 km — Freedom 7's apogee`; Mission 1 flown to **★★★ on
+851 m/s** against a 1,150 target; the result card focused NEXT MISSION. Every icon-only button
+carries a real name in the live accessibility tree ("Rotate left", "Cycle camera focus",
+"Kepler equal-areas sketch", "Mute sound", …). The `cb` palette reached the **canvas** — the
+replay track and legend swatch both moved to `#63d3ff` — which is the trap §2.18 exists for.
+Reduced motion: `body.reduceMotion` set, 0 particles against 30, the survey pulse computing to
+`animation:none`. Cue glyphs render for real: `✓ ⚠ ✕` on the three toasts, `◻`/`◼` on
+objectives, `· ⚠ LOW` on the Δv gauge. At **390×730** the display card is 628 px, fits without
+overflowing, and every control measures ≥44 px after the fix.
+
+**The harness limit, stated plainly, because it bounds the above.** This Chrome sits behind a
+fullscreen window, so the automated tab reports `document.hidden === true`. Two consequences,
+both new since §2.9 and worse than it:
+
+1. **rAF is frozen outright** — 0 frames in 2.2 s, so the sim does not advance at all. §2.9's
+   "the eval does not force a paint" is the mild version of this. The flight was driven by
+   calling `frame(t)` with a synthetic clock, which is the technique §2.9 already prescribes.
+2. **OS-level keys only land immediately after a click that raises the window**, and not
+   reliably even then. So the sustained THRUST hold was driven by dispatched
+   `keydown`/`keyup` — the automation sends press+release atomically, and a burn needs frames
+   in between. *The input path is still the real one* (the same window listener, the same
+   `inControl()` gate, the same `press()` write); only the clock and the hold duration were
+   supplied. Every discrete key in the run was a genuine OS keypress.
+
+Whoever does the next browser check should expect this and not spend an hour on it: **drive
+`frame(t)` by hand, click once to raise the window before any keyboard sequence, and put the
+click and the keys in one `browser_batch` so nothing intervenes.**
+
+---
+
 ## 3. Contracts now load-bearing — do not break these
 
 | Contract | Pinned by |
@@ -287,6 +444,31 @@ Same iframe harness as §2.9 (Chrome is still stuck fullscreen), served on `:873
 | Every 🔗 LINK hands out a URL `ROUTE` actually understands, with the lab lesson 1-based | `test-replay.js` §6 |
 | The lab nav stays reachable at phone width (`.wnav{position:sticky}`) | `test-mobile.js` §8 |
 | The stylesheet's comments are balanced and no prose escapes into the rules | `test-mobile.js` §8 |
+| **Every colour-only state rule in the stylesheet is claimed by a `SIGNALS` entry naming its non-colour cue** — 66 selectors today, and a new one fails the suite | `test-access.js` §2 |
+| No `SIGNALS` entry points at a selector the stylesheet no longer has, and every cue is really emitted | `test-access.js` §2 |
+| **`std` FAILS the CVD separation check; `cb` and `hc` pass it** — the assertion that stops a variant becoming a rename | `test-access.js` §1 |
+| Every meaning-bearing token clears 4.5:1 against its own background, in all three palettes | `test-access.js` §1 |
+| `std --faint` is *below* 4.5:1 — recorded deliberately, not fixed; `hc` is the remedy | `test-access.js` §1 |
+| The `:root` literals and `PAL.SETS.std` agree token for token, and each `--xRGB` is the triple of its own hex | `test-access.js` §1 |
+| **No drawing code and no CSS rule keeps its own copy of a meaning-bearing token** — the canvas follows a palette switch | `test-access.js` §1b |
+| An unknown saved palette falls back to `std` rather than breaking every colour | `test-access.js` §1b |
+| `press()` is the one writer of both the `.on` class and `aria-pressed` | `test-access.js` §2 |
+| Every button has an accessible name — text that survives having its glyphs stripped, or an `aria-label` | `test-access.js` §3 |
+| The strip's `▾ ALL` chip is a `<button>` carrying `aria-expanded`/`aria-controls` | `test-access.js` §3 |
+| **The flight keys claim `SPACE`/arrows only when `G.mode==='run'` and focus is not in a control** | `test-access.js` §3 |
+| A focused hold-button can be held with `SPACE`/`ENTER`, and `blur` releases it | `test-access.js` §3 |
+| Opening a screen moves focus into it, skipping hidden candidates; the grid focuses the first flyable mission; leaving hands focus back to the canvas | `test-access.js` §3 |
+| **A screen makes every HUD layer behind it `inert`** — and un-inerts *before* focusing the canvas | `test-access.js` §3 |
+| `N` walks the apsides and then clears; `[ ] ; '` move both Δv axes; `SHIFT` trims by 1 m/s | `test-access.js` §3 |
+| The 44 px floor names every class of primary control, `.bigbtn` included | `test-access.js` §3 |
+| **200 HUD updates in one instant produce ≤2 utterances**, and an unmoved ship stays silent with the gate open | `test-access.js` §4 |
+| Events (mission start, objective met, Δv low) are announced on the edge and deduped | `test-access.js` §4 |
+| `STR` has no dead entries, interpolation is by `{name}` template, and no chrome string is left inline at a user-facing sink | `test-access.js` §5 |
+| `STRINGS` names every home of user-facing text, and each one really holds prose | `test-access.js` §5 |
+| `lang` is set on `documentElement` — and there is still no `<html>` element to have written it on | `test-access.js` §6 |
+| Reduced motion answers from the OS, is overridable both ways, and reaches the particles, the starfield parallax, the two pulses and the replay | `test-access.js` §6 |
+| **Every `requestAnimationFrame` in the file re-arms the same one loop** (§2.15, now pinned) | `test-access.js` §6 |
+| `◐ DISPLAY` is reachable from the title and the pause screen, is in `showScreen`'s list, and returns whence it came | `test-access.js` §7 |
 
 ---
 
@@ -303,6 +485,10 @@ Same iframe harness as §2.9 (Chrome is still stuck fullscreen), served on `:873
 | R6 | **Canvas-drawn text does not know about the wrapped bars.** The Horizon lab's sim-note and the Wanderer's star-strip caption are drawn at fixed canvas offsets and sit partly behind the bar / lesson card at 390 px. Pre-existing and unchanged by this slice — the DOM furniture is now measured, the canvas text is not. | `HOLE.frame`, `WAND.frame` | a later slice |
 | R7 | **A shared run is never seen while you fly against it — only afterwards.** `?run=` loads the ghost and the result screen draws it, but during the flight there is nothing on the canvas showing where your rival was at this moment. That is the half of "racing" that makes it a race. `flyRecording` already produces a time-indexed track, so the piece that is missing is a render pass, not a mechanism. Slice 4 ("Show In The Well") is adjacent — both are about replaying a stored trajectory into a live view. | `render()`, `RPL.track` | Slice 4 or later |
 | R8 | **A run link is opaque about what it will do before you click it.** `?mission=5&run=r1~5~…` gives no hint that following it loads somebody's flight, and the briefing it lands on does not say a ghost is loaded either. A one-line note on the briefing when `G.challenge` is set would close it. | `UI.openBriefing`, `ROUTE` | a later slice |
+| R9 | **The default theme has one token below the WCAG floor.** `--faint` is 2.94:1 on `--bg` and carries the keyboard hints, the title credit, unearned stars and every era label. Deliberately not changed — the dark theme is a committed design and slice 5's remit said the default must not move — and `hc` raises it to 9.5:1. But a school that mandates AA on the default theme cannot use `std`, and that is a *product* decision rather than a code one. Raising `--faint` to about `#6b7f9e` would clear it; `test-access.js` §1 asserts the current value *is* below the floor, so whoever changes it will be told. | `:root --faint` | Charlie |
+| R10 | **Canvas text is still outside the accessibility story entirely.** Every readout that lives in the DOM is now reachable, named and (for the three that matter) spoken. But the labels drawn *on* the canvas — `Ap 400 km`, `Pe`, `CA`, `ENTRY`, the Well's energy tags, the Wanderer's sky strip — exist only as pixels. A screen-reader user gets the telemetry table and the mission panel, and none of the annotation on the trajectory itself. The honest fix is a `.srOnly` text mirror of the markers, regenerated with the prediction. Adjacent to debt R6 (canvas text not knowing about the wrapped bars) — both are "the canvas is a second UI with none of the first one's affordances". | `render()`, `predict()` | a later slice |
+| R11 | **No screen reader has actually been run against this.** The live region, the labels and the `aria-pressed` states are all verified structurally — in a stub DOM, and in Chrome's accessibility tree — which is what makes them assertable, but it is not the same as hearing VoiceOver read a mission. The throttle in particular is tuned against arithmetic (≤2 utterances per 200 updates) rather than against a listener's judgement of whether 4 s is the right gap. Someone should spend twenty minutes with VoiceOver on `?mission=5&go=1` before this is called done. | `#telLive`, `UI.announce` | a later slice |
+| R12 | **`main` is not pushed.** The slice-3 merge was a local fast-forward on Charlie's instruction (2 Aug 2026); `origin/main` still points at `2b21ba3`. Nothing is lost, but the remote is now two commits behind local `main` and three slices behind the tip. | `origin/main` | Charlie |
 
 ---
 
@@ -319,3 +505,12 @@ Same iframe harness as §2.9 (Chrome is still stuck fullscreen), served on `:873
   embed case besides. The trap: the extension's JS eval does not force a paint, so the iframe's
   `requestAnimationFrame` may never have ticked and every readout will measure empty. Take a
   screenshot first, or drive the loop by hand before measuring. See §2.9.
+- **Set the iframe's border to `none`**, or `innerWidth` comes back 388 and you will spend a
+  minute wondering why. And note that `const` declarations are **not** window properties, so
+  `frame.contentWindow.PAL` is `undefined` — reach into the frame with
+  `frame.contentWindow.eval('…')` instead.
+- **Expect the automated tab to be `document.hidden`.** rAF is then frozen outright (0 frames),
+  and OS-level keys only land right after a click that raises the window. Drive `frame(t)` with
+  a synthetic clock, and put the raising click and the key sequence in **one** `browser_batch`
+  so nothing intervenes. See §2.22 — this cost an hour to work out and is the single most
+  useful thing to know before starting a browser check here.

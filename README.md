@@ -97,7 +97,10 @@ comments (these are also the anchors `extract-core.py` depends on — don't rena
 |---|---|
 | `CONSTANTS` | μ values (km³/s²), radii, warp ladder, formatters (`fmtKm/fmtV/fmtDur/fmtMET`) |
 | `AUDIO` | Lazy WebAudio: noise-loop thrust, blips, win/fail cues |
-| `SAVE` | `localStorage` key `orbit-academy-v1`: `{unlocked, stars{}, best{}, muted, explain, kepler, journal{}, hints{}, done{}, wellDone, holeDone, wanderDone, ehtSeen, epilogueSeen, holeMax, acts{}}` — `load()` migrates pre-`ehtSeen` finished campaigns (grants `ehtSeen` when `epilogueSeen` is set); `holeMax` is the highest Horizon-lab lesson reached (−1 default, drives Act V's segments); `acts{}` marks celebrated act completions (complete acts are seeded silently at script end for older saves) |
+| `SAVE` | `localStorage` key `orbit-academy-v1`: `{unlocked, stars{}, best{}, runs{}, muted, explain, kepler, palette, motion, journal{}, hints{}, done{}, wellDone, holeDone, wanderDone, ehtSeen, epilogueSeen, holeMax, acts{}}` — `load()` migrates pre-`ehtSeen` finished campaigns (grants `ehtSeen` when `epilogueSeen` is set); `holeMax` is the highest Horizon-lab lesson reached (−1 default, drives Act V's segments); `acts{}` marks celebrated act completions (complete acts are seeded silently at script end for older saves) |
+| `PALETTE` | `PAL` (three palettes, one writer of `:root`), `PC` (what the canvas reads), `MOTION` (the one reduced-motion question), and `lang` |
+| `SIGNALS` | the register of every colour-coded state and its non-colour cue, plus `press()` — see Accessibility |
+| `STRINGS` | `STR` (the chrome, with `{name}` templates) and `STRINGS` (all nine homes of user-facing text) |
 | `PHYSICS` | `railPos/railVel`, `accelAt`, `adaptDt`, `rk4`, `elements`, `dominant`, `relTo` |
 | `LEVEL DATA` | `LEVELS` array — every mission is pure config (schema below) |
 | `GAME STATE` | canvas setup, `G` (game), `INPUT`, `startLevel`, `startDemo` (title-screen attract sim) |
@@ -121,6 +124,7 @@ comments (these are also the anchors `extract-core.py` depends on — don't rena
 | `FLIGHT RECORDER` | `REC` (records a run as a burn schedule), `flyRecording()` (re-flies one), `RUNC` (the wire format). **No DOM** — see The Flight Recorder, below |
 | `REPLAY ON THE RESULT SCREEN` | `RPL` (draws both tracks), `DEBRIEF` (the per-burn readout) — the presentation half |
 | `SHARE` | `SHARE` — the 🔗 LINK controls and clipboard handling (debt R1) |
+| `DISPLAY & ACCESS` | `ACCESS` — the `◐ DISPLAY` screen: palette and motion, with swatches |
 | `MAIN LOOP` | rAF frame: rotation (real-time), `step`, particles, prediction refresh cadence, render; routes to `WELL.frame`/`HOLE.frame`/`WAND.frame` by `G.mode` |
 
 ### The Journey — "A Brief History of Falling" (the story campaign)
@@ -917,12 +921,86 @@ T10/T12 slingshot, T2 TLI) and then `test-play.js`.
 
 ## Design system
 
-Committed single dark theme (mission-control console — deliberate, not an omission).
-Tokens in `:root`: bg `#04070e`, panels `rgba(10,16,28,.82)`, ink `#d9e4f5`,
-dim `#8095b3`, **amber `#ffb457`** (accent: Δv, thrust, prompts), **cyan `#5fd0ff`**
-(trajectories/telemetry headers), good `#57e08d`, bad `#ff6f61`, gold `#ffd76a` (stars).
-Type: system monospace stack for HUD/display (uppercase + letterspacing), system sans
-for briefing prose. Canvas draws bodies procedurally (gradients, no image assets).
+Committed single dark theme (mission-control console — deliberate, not an omission), and
+still the default. Tokens in `:root`: bg `#04070e`, panels `rgba(10,16,28,.82)`,
+ink `#d9e4f5`, dim `#8095b3`, **amber `#ffb457`** (accent: Δv, thrust, prompts),
+**cyan `#5fd0ff`** (trajectories/telemetry headers), good `#57e08d`, bad `#ff6f61`,
+gold `#ffd76a` (stars). Type: system monospace stack for HUD/display (uppercase +
+letterspacing), system sans for briefing prose. Canvas draws bodies procedurally
+(gradients, no image assets).
+
+**Every token goes through `PAL` (slice 5).** The stylesheet states the defaults twice — as
+literals in `:root`, which is what the page looks like before a line of script runs, and
+again through `PAL.apply()`, which re-states them on the root element at boot. Alongside
+each hex there is an `--xRGB` triple, because ~34 rules use a tinted form
+(`rgba(var(--cyanRGB),.32)`) and a palette swap has to carry all 34 alphas with it.
+
+**The canvas reads the same source.** `PC.cyan` / `PC.a('good',.6)` are what drawing code
+uses; there are no raw token hexes left in the script except the spacecraft sprite table,
+whose hull highlights are decoration rather than state. `test-access.js` §1b greps for
+strays in both directions — this is the one thing a palette variant gets wrong by default,
+because swapping only the CSS leaves every trajectory, marker and label on the old colours.
+
+## Accessibility (slice 5, "Open Doors")
+
+**The load-bearing half is not the palette — it is that nothing is told by colour alone.**
+`SIGNALS` is the register: every state this game signals with colour, and the glyph, word or
+shape carrying the same meaning without it. `test-access.js` §2 parses the stylesheet, finds
+every rule whose selector names a state and whose declarations are *purely* colour, and
+requires each to be claimed by a `SIGNALS` entry — so **adding a colour-only state class
+fails the suite until its cue exists.** 66 such selectors are claimed today. Three cues are
+honestly not text and say so: `SHAPE` (the replay's solid-vs-dashed tracks and filled-vs-
+hollow markers), `PRESS` (a two-state control — a lightness step plus `aria-pressed`, both
+written by `press()`), and `BOLD`.
+
+**Palettes** (`◐ DISPLAY`, from the title screen and the pause screen; persisted in
+`SAVE.data.palette`):
+
+| | what changes | worst pair under simulated CVD |
+|---|---|---|
+| `std` | nothing — what shipped | **ΔE 6.0** (tritanopia, cyan/good) |
+| `cb` | good → violet, bad → magenta: off the green–red axis entirely | ΔE 14.3 |
+| `hc` | the same hues on pure black, white ink, `--faint` raised to 9.5:1 | ΔE 11.0 |
+
+The colours were **chosen by measurement, not by eye.** `test-access.js` §1 simulates
+deuteranopia, protanopia and tritanopia (Viénot/Brettel/Mollon) and measures every pair of
+meaning-bearing tokens in CIE Lab. It also asserts **`std` fails** that check — a
+colour-blind mode nobody can measure a difference in is decoration, and this is the
+assertion that keeps the other ones meaning something. Known and deliberate: `std --faint`
+is **2.94:1**, below the WCAG floor. The default is a committed design, so it was recorded
+rather than changed; `hc` is the remedy.
+
+**Keyboard.** `TAB` reaches every control. Focus moves into a screen when it opens (to its
+primary action — or, on the mission grid, to the first mission you may fly). Starting a
+level focuses the canvas so `W`/`A`/`D`/`SPACE` have an owner; tab to a bar control and that
+control takes `SPACE` instead, which is what a keyboard user expects. **A screen makes the
+HUD behind it `inert`** — out of the tab order, the a11y tree and hit-testing at once.
+The maneuver node, mouse-only until this slice, is now `N` (walk the apsides, then clear),
+`[`/`]` prograde, `;`/`'` radial, `SHIFT` for a 1 m/s trim, `J` align. The full list is on
+the pause screen, which is the game's own documentation of its keyboard.
+
+**The spoken HUD.** `#telLive` is an `aria-live="polite"` region fed from `updateHud`'s own
+`rows` array. `updateHud` runs at **8 Hz**, so it is throttled twice: at most one utterance
+every 4 s, *and* only when ALT/AP/PE moved ≥5%. A craft coasting in a circular orbit says
+nothing. Events that cannot be inferred from silence — mission start, an objective met, Δv
+going low — are announced immediately, on the edge, and deduped.
+
+**Motion.** `MOTION.on()` is the single question; it answers from
+`prefers-reduced-motion` by default, with an explicit override for the many players whose OS
+never asked them. Reduced motion pins the starfield parallax, suppresses the 30-particle
+boom, silences the survey and standpoint pulses, and draws the result-screen replay finished
+instead of animating it. Nothing informational is removed.
+
+**Strings.** `STR` holds the ~55 chrome strings, with `{name}` templates rather than
+concatenation, because word order has to be the translator's to change. `STRINGS` names all
+nine homes of user-facing text in one place — most of this game's prose was already data
+(`LEVELS`, `JOURNEY.ACTS`, `EXPLAIN`, `JRNL.DATA`, the three `LESSONS` arrays). A mission's
+own coaching stays in its config; `test-access.js` §5 asserts no *chrome* string is left
+written at the point of use, and that no `STR` entry is dead.
+
+`lang` is set from script (`document.documentElement.lang='en'`) because **this file has no
+`<html>` element** — the Artifact pipeline wraps it at publish time, so there is no tag here
+to put it on.
 
 ## Gotchas
 
@@ -950,6 +1028,23 @@ for briefing prose. Canvas draws bodies procedurally (gradients, no image assets
   `.wnav{position:sticky}`, and the only symptom was a lab nav that was not pinned.
   `test-mobile.js` §8 guards it two ways — balanced comments, and the fact that this
   stylesheet, stripped of comments, contains not one English fragment like `" the "`.
+- **A suite that greps the source must strip comments first, or it passes on its own prose.**
+  Slice 5 hit this three times: the palette module's comment explains the trap by quoting
+  `#5fd0ff`, and the `lang` comment says "this file has no `<html>` element" — both satisfied
+  greps that were meant to be reading the code. `test-access.js` keeps a `codeOnly` view for
+  every assertion about what the code *does*. Same lesson as the CSS gotcha above, in JS.
+- **A modal must make what is behind it `inert`, not merely invisible.** Every screen is drawn
+  over a HUD that stays in the DOM, so tabbing off the end of the result card walked into
+  ⟲ / PRO / THRUST / RET. `UI.setInert()` is called from `showScreen`; `#toasts` is
+  deliberately excluded, because the copy fallback puts a URL in one to be selected.
+- **`preventDefault` before you know you want the key breaks somebody else's.** The keydown
+  handler used to swallow `SPACE` and the arrows on *every* screen, so a focused button never
+  fired — a browser turns `SPACE` on a button into a click. It now claims a key only when
+  `G.mode==='run'` and `inControl()` is false.
+- **A hold-to-act button needs key handlers of its own.** THRUST is pointer-held, so tabbing
+  to it and pressing `SPACE` did nothing at all. `bindHold` now binds keydown/keyup — and
+  `blur`, because losing focus mid-hold otherwise leaves the engine lit forever, which is a
+  keyboard bug that becomes a physics bug.
 - **There is exactly one `requestAnimationFrame` loop.** `frame()` drives render, the 8 Hz
   HUD, `fitHud` and the result-screen replay. A second loop is a second thing that can be
   running when you think it isn't — and in the stub harnesses, which hold a single rAF
