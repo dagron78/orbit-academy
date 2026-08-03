@@ -20,9 +20,12 @@ the hand that wrote those, so treat its confidence accordingly.
 
 ## Baseline
 
+**`main` is where you start.** Slices 1, 2, 3 and 5 are all merged and pushed; `main` is
+`ed9c5f9` with **17 suites green** and `origin/main` matches it. Branch off `main`.
+
 ```bash
-cd ~/Games && git log --oneline -3
-git branch -a                            # `open-doors` may be unmerged — see below
+cd ~/Games && git checkout main && git log --oneline -3   # expect ed9c5f9 at the tip
+git status --short                       # expect clean
 cd dev && python3 extract-core.py
 for t in test-*.js; do echo "== $t"; node $t; done   # every one must end ": ALL PASS" / "ALL PASS"
 python3 build-field-guide.py && node test-explain.js
@@ -34,15 +37,12 @@ slice — plus **Deep links, embed mode & the cold open**, **Accessibility**, an
 **⚠ Tuned constants**), `PLAN-reach.md` §"Slice 6", and `PLAN-STATUS-reach.md` §2.1 / §2.13
 (the authorization rule, which `?level=` will hit harder than anything before it).
 
-**Check whether slice 5 is merged.** If `main` has no `dev/test-access.js`, ask Charlie whether
-to branch off `open-doors` instead — this slice adds a whole new screen, and every screen in
-the game now has accessibility obligations that only exist on that branch (focus on open,
-`inert` behind modals, 44 px controls, `SIGNALS` coverage for any new state class). Building on
-`main` would mean writing a screen that fails `test-access.js` the moment the branches meet.
-
-**Also note `main` is not pushed** (debt R12): the slice-3 merge was a local fast-forward, so
-`origin/main` is two commits behind local `main`. Not your problem to fix, but do not be
-confused by it.
+**You are building on top of the accessibility pass, and that is a constraint, not a note.**
+`main` has `dev/test-access.js`, so every screen in this game now carries obligations: focus
+moves into it when it opens, the HUD behind it goes `inert`, its controls are ≥44 px at a phone
+width, and **any state you style with colour alone must be registered in `SIGNALS` or the suite
+fails.** An editor is nothing but validation states, so this will catch you — see the last bullet
+under Constraints.
 
 ## What to build
 

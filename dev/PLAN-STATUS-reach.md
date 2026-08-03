@@ -14,21 +14,20 @@ test that pins each), and the open debts.
 | 2 · Hands | **DELIVERED & MERGED** — branch `hands`, fast-forwarded to `main` @ `a2745c2` on Charlie's instruction (2 Aug 2026). 15 suites green on merged `main`, tree clean; verified in Chrome at 390/430 px and unchanged at 1500 px. Debts R2 and R3 cleared, R4–R6 opened. Artifacts **not** republished. |
 | 3 · The Flight Recorder | **DELIVERED & MERGED** — branch `flight-recorder`, fast-forwarded to `main` @ `d47029a` on Charlie's instruction (2 Aug 2026). 16 suites green on merged `main`, tree clean. Artifacts **not** republished. |
 | 4 · Show In The Well | not started |
-| 5 · Open Doors | **DELIVERED, awaiting review** — branch `open-doors`, **not merged**, off `main` @ `d47029a` (2–3 Aug 2026). 17 suites green (`test-access.js` is new), verified in Chrome keyboard-only through a whole mission and at 390 px. Debts R9–R12 opened; the browser check cleared three defects no headless suite could see. Artifacts **not** republished. |
+| 5 · Open Doors | **DELIVERED & MERGED** — branch `open-doors`, fast-forwarded to `main` @ `ed9c5f9` on Charlie's instruction and **pushed** (3 Aug 2026). 17 suites green on merged `main`, tree clean; verified in Chrome keyboard-only through a whole mission and at 390 px. Debts R9–R11 opened, R12 cleared; the browser check cleared three defects no headless suite could see. Artifacts **not** republished. |
 | 6 · The Workshop | not started |
 | 7 · New Physics | not started |
 
-**Current head:** branch `open-doors`, off `main` @ `d47029a`, **17 suites green**
-(`ls dev/test-*.js` = 17, counted not quoted, 3 Aug 2026). `main` is `d47029a` with 16 and is
-**not yet pushed** — the slice-3 merge was a local fast-forward on Charlie's instruction and
-`origin/main` still points at `2b21ba3`. The programme's starting baseline was `45b1408`
-with 13.
+**Current head:** `main` @ `ed9c5f9`, **17 suites green** (`ls dev/test-*.js` = 17, counted not
+quoted, 3 Aug 2026), tree clean, `origin/main` matches. Four slices merged; slices 4, 6 and 7
+remain. The programme's starting baseline was `45b1408` with 13.
 
-**Hosted artifacts now trail `main` by three slices** — the deep links, the cold open, the
-whole phone layout and the flight recorder are all local-only until someone republishes. That
-is Charlie's call; the procedure (and the two cross-links to swap) is in `README.md`. Worth
-noting for whoever does it: slice 5 is the one that changes *who can play*, and a hosted URL
-is the form a school actually receives the game in.
+**Hosted artifacts now trail `main` by four slices** — the deep links, the cold open, the whole
+phone layout, the flight recorder and the entire accessibility pass are all local-only until
+someone republishes. That is Charlie's call; the procedure (and the two cross-links to swap) is
+in `README.md`. Worth noting for whoever does it: **slice 5 is the one that changes *who can
+play*,** and a hosted URL is the form a school actually receives the game in. Of everything
+waiting to be published, this is the slice with a deadline attached to it.
 
 ---
 
@@ -488,7 +487,7 @@ click and the keys in one `browser_batch` so nothing intervenes.**
 | R9 | **The default theme has one token below the WCAG floor.** `--faint` is 2.94:1 on `--bg` and carries the keyboard hints, the title credit, unearned stars and every era label. Deliberately not changed — the dark theme is a committed design and slice 5's remit said the default must not move — and `hc` raises it to 9.5:1. But a school that mandates AA on the default theme cannot use `std`, and that is a *product* decision rather than a code one. Raising `--faint` to about `#6b7f9e` would clear it; `test-access.js` §1 asserts the current value *is* below the floor, so whoever changes it will be told. | `:root --faint` | Charlie |
 | R10 | **Canvas text is still outside the accessibility story entirely.** Every readout that lives in the DOM is now reachable, named and (for the three that matter) spoken. But the labels drawn *on* the canvas — `Ap 400 km`, `Pe`, `CA`, `ENTRY`, the Well's energy tags, the Wanderer's sky strip — exist only as pixels. A screen-reader user gets the telemetry table and the mission panel, and none of the annotation on the trajectory itself. The honest fix is a `.srOnly` text mirror of the markers, regenerated with the prediction. Adjacent to debt R6 (canvas text not knowing about the wrapped bars) — both are "the canvas is a second UI with none of the first one's affordances". | `render()`, `predict()` | a later slice |
 | R11 | **No screen reader has actually been run against this.** The live region, the labels and the `aria-pressed` states are all verified structurally — in a stub DOM, and in Chrome's accessibility tree — which is what makes them assertable, but it is not the same as hearing VoiceOver read a mission. The throttle in particular is tuned against arithmetic (≤2 utterances per 200 updates) rather than against a listener's judgement of whether 4 s is the right gap. Someone should spend twenty minutes with VoiceOver on `?mission=5&go=1` before this is called done. | `#telLive`, `UI.announce` | a later slice |
-| R12 | **`main` is not pushed.** The slice-3 merge was a local fast-forward on Charlie's instruction (2 Aug 2026); `origin/main` still points at `2b21ba3`. Nothing is lost, but the remote is now two commits behind local `main` and three slices behind the tip. | `origin/main` | Charlie |
+| R12 | ~~**`main` is not pushed**~~ — **cleared 3 Aug 2026.** Slices 3 and 5 were both fast-forwarded onto `main` on Charlie's instruction and `main` was pushed; `origin/main` is `ed9c5f9` and matches local. | — | ✅ done |
 
 ---
 
