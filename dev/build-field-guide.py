@@ -416,6 +416,31 @@ SECTIONS = [
    "Getting your arrival to happen inside one at all is the business of the "
    "<a href=\"#lead-angle\">lead angle</a>.",
  ]},
+{"id":"lagrange", "title":"Balance points (Lagrange points)",
+ "body":[
+   "Put a spacecraft between two bodies and there are places where the bookkeeping closes "
+   "on its own: the pull of one, the pull of the other, and the sweep of the co-rotating "
+   "orbit all cancel. Those are the <b>balance points</b>. Leonhard Euler found the three "
+   "that lie on the line through the two bodies (L1 between them, L2 beyond the smaller, L3 "
+   "opposite) in 1767; Joseph-Louis Lagrange added the off-line pair, L4 and L5, in 1772 — "
+   "a century before anything could fly to one. The game does not place them by hand: the "
+   "L-point markers you see in Mission 13 are solved numerically from the same gravity the "
+   "ship feels, which is why they sit exactly where your trajectory says they should.",
+   "The catch is the fine print of the word <em>balance</em>. The in-line points are "
+   "<b>saddles</b> — balanced like a marble on a hilltop, not in a bowl. Park exactly on L1 "
+   "and any whisper of drift grows on its own, gently at first, then not: that is what the "
+   "<span class=\"tt\">L1 DIST</span> readout is measuring, and why the "
+   "<span class=\"tt\">HOLD</span> clock resets if you wander out of the station box. The "
+   "art — the whole of Mission 13 — is correcting the drift while it is still small. A few "
+   "m/s early beats a big burn late; this is <a href=\"#thrust\">FINE control</a>'s finest "
+   "hour.",
+   "That instability is also why the balance points matter: they are the cheapest parking in "
+   "the sky, but only for tenants who keep house. The James Webb Space Telescope lives at the "
+   "Sun–Earth L2 — permanently in Earth's shadow-side sky, so its sunshield faces one way "
+   "forever — on a station-keeping budget of roughly 2–4 m/s <em>per year</em>. The stable "
+   "off-line points collect what nobody corrects: Jupiter's L4 and L5 hold thousands of "
+   "Trojan asteroids, the cosmic litter of four billion uncorrected years.",
+ ]},
 {"id":"lead-angle", "title":"Lead angle",
  "body":[
    "You never aim a transfer at where the Moon or Mars is now — by the time you coast out "

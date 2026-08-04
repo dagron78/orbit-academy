@@ -72,6 +72,7 @@ node test-routing.js      # deep links, embed mode, the cold open, prose clamp  
 node test-mobile.js       # phone layout, the telemetry strip, two-finger rotate -> MOBILE: ALL PASS
 node test-replay.js       # the flight recorder: record, re-fly, share, ?run=    -> REPLAY: ALL PASS
 node test-visibility.js   # panel collapse, Wanderer clear-span fit, recenter    -> VISIBILITY: ALL PASS
+node test-lagrange.js     # L1/L2/L3 re-derived, the saddle integrated, wiring   -> LAGRANGE: ALL PASS
 python3 build-field-guide.py && node test-explain.js  # Explain Mode + Field Guide -> EXPLAIN: ALL PASS
 ```
 

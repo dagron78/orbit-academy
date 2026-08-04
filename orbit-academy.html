@@ -1417,6 +1417,10 @@ const EXPLAIN = {
                tip:'Which way the unexplained pull is bending your orbit. It drags you AHEAD of the timetable as you approach the hidden mass and HOLDS you BACK once you pass it — so ABEAM (the reversal) is the instant it lies straight out from the Sun.' },
   sight:     { term:'Telescope sight',   anchor:'residuals', row:'SIGHT',
                tip:'Where your survey telescope is pointed, as a bearing. Rotate with A / D to aim it at the empty sky the residual points to, then expose a plate.' },
+  l1dist:    { term:'L1 distance',       anchor:'lagrange', row:'L1 DIST',
+               tip:'How far you sit from the Earth–Moon L1 balance point. L1 is a saddle, not a bowl: an uncorrected drift grows on its own, so kill it while it is small.' },
+  hold:      { term:'Station hold',      anchor:'lagrange', row:'HOLD',
+               tip:'How long you have held continuously inside the 2,500 km station box around L1. Wander out and the clock starts over.' },
 };
 // label -> key, built from the registry so the HUD row builder stays in sync automatically.
 const EXPLAIN_ROW = {};
