@@ -1,5 +1,41 @@
 # KICKOFF — Slice 6: "The Workshop" (the mission designer)
 
+> ## Payoff P5 addendum (4 Aug 2026 — read this first, it overrides the stale lines below)
+>
+> This kickoff was written during Reach; the slice now runs as **Payoff P5**
+> (`PLAN-payoff.md` §P5 — same spec in substance). What has moved since:
+>
+> - **Baseline:** `main` is `85a5398` with **19 suites green** (not ed9c5f9/17). The Reach
+>   programme is closed; Payoff P1–P3 are merged. Count the suites, as ever.
+> - **Status doc:** append your entry to **`PLAN-STATUS-payoff.md`** (number sections
+>   "2.x (P5)"; the merger may renumber), not the Reach one. Reach's §3 contracts and §4
+>   debts all still bind.
+> - **Read also:** `PLAN-STATUS-payoff.md` §2.1–§2.8 — especially §2.4 (`core.js` is an
+>   extract; run `extract-core.py` before trusting `test-play.js`) and §2.5–§2.6 (P3 added
+>   a well-replay mode and a live-rival render pass; `G.rival` and `WELL.rep` exist now,
+>   and `startLevel` loads a previous-best ghost — your designed levels flow through that
+>   same path, so decide what `?run=` + `?level=` compose to and pin it).
+> - **Payoff §P5's two additions to the spec:** (1) a designed level's custom `hud()` rows
+>   must flow through the phone strip/table path `test-mobile.js` §2 pins — assert it for a
+>   designed level too; (2) any new panel joins the Visibility machinery: `CLPS.PANELS`
+>   membership + `.pkeep` child if it overlays the canvas, and `UI.layoutHud()` stays the
+>   only writer of `#telemetry`'s display.
+> - **The save exception, stated precisely:** `?level=` writes nothing to the save
+>   **beyond its own sandbox scores** — a designed level may record its own best/done under
+>   its own key, and that key must not collide with real levels' `'l'+n` keys (pick the
+>   sandbox `n` range accordingly and pin the non-collision).
+> - **Suite count:** 19 + your `test-designer.js` = 20.
+> - **Next kickoff:** slice 4 is DONE (P3). Write **`KICKOFF-atmosphere.md`** for P6 from
+>   `PLAN-payoff.md` §P6's scope plus whatever you learn about the schema's edges. A solid
+>   draft is enough — P6's runner will revise.
+> - **The browser check:** if you are running headless (no Chrome extension), do everything
+>   else, and record the browser walk as OWED in your status entry the way P3's did —
+>   do not fake it and do not block on it.
+> - **Run at least two deliberate mutations** (e.g. a decoder validation removed; a
+>   designed level allowed to write `unlocked`) and record both failing — Payoff ground
+>   rule, same as every slice.
+> - As ever: **nothing merged, nothing pushed, without Charlie's word.**
+
 Self-contained handoff. You do not need to have seen slices 1–5. **Flag what is wrong in this
 spec — do not silently work around it.** Three of the five slices run so far have found their
 own kickoff's central claim to be false, or its prescription to be the wrong shape
