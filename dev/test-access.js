@@ -153,7 +153,7 @@ const src = scriptSrc +
   '\n;globalThis.__M={G,LEVELS,SAVE,UI,EXP,JOURNEY,ROUTE,startLevel,warpVal,warpLadderMax,' +
   'narrowView,coarsePointer,NARROW_W,STRIP_CORE,setLock,elements,dominant,relTo,' +
   'PAL,PC,MOTION,SIGNALS,SIGNAL,STR,STRINGS,ACCESS,NODE,press,inControl,RPL,DEBRIEF,SHARE,' +
-  'HINTS,JRNL,WELL,HOLE,WAND,EXPLAIN,spawnBoom,missionTag};\n';
+  'HINTS,JRNL,WELL,HOLE,WAND,EXPLAIN,spawnBoom,missionTag,GLASS,MIRROR,fmtKm,fmtMET};\n';
 
 /* Element tags, taken from the shipped markup. The other suites make every element a div,
    which is harmless when you only read values — but §3 asks "is the keyboard talking to a
@@ -957,6 +957,71 @@ console.log('--- 7. a setting nobody can find is a setting nobody has ---');
   /* And the promise the screen makes about the rest of the game has to be true. */
   chk('the screen tells the truth: nothing in the game is told by colour alone',
     domHtml.includes('Nothing in this game is told by colour alone'));
+}
+
+/* ================================================================= *
+ * 8. the glass diet and the marker mirror (Payoff P4)               *
+ * ================================================================= */
+console.log('\n--- 8. the glass diet (R5) and the marker mirror (R10) ---');
+{
+  /* Coarse pointer: the warp pod's seven secondary controls fold behind ···. The
+     disclosure follows the ▾ ALL chip's grammar — aria-expanded on the trigger, focus in
+     on open and back on close, ESC closes — and the sheet joins the HUD's inert list. */
+  const P = boot('?mission=5&go=1', { media: { '(pointer:coarse)': true } });
+  const btn = P.getEl('moreBtn'), sheet = P.getEl('moreSheet');
+  chk('a coarse pointer folds the seven secondary controls into the sheet',
+    P.GLASS.folded === true && sheet.children.length === 7 &&
+    P.GLASS.FOLD.every(id => sheet.children.includes(P.getEl(id))),
+    sheet.children.map(c => c.id).join(','));
+  chk('the ··· trigger is a named button carrying the disclosure grammar in the markup',
+    TAGS.moreBtn === 'button' &&
+    /id="moreBtn"[^>]*aria-expanded="false"[^>]*aria-controls="moreSheet"/.test(domHtml) &&
+    /id="moreBtn"[^>]*aria-label="[^"]+"/.test(domHtml));
+  P.GLASS.toggle(true);
+  chk('opening shows the sheet, flips aria-expanded, and moves focus into it',
+    sheet.style.display === 'flex' && btn.getAttribute('aria-expanded') === 'true' &&
+    P.active() === sheet.children[0]);
+  chk('ESC closes it and hands focus back to the trigger',
+    P.key('Escape') === true && P.GLASS.open === false && sheet.style.display === 'none' &&
+    btn.getAttribute('aria-expanded') === 'false' && P.active() === btn);
+  P.GLASS.toggle(true);
+  P.fire('moreSheet', 'click', { target: sheet.children[2] });
+  chk('a tapped control closes the sheet behind itself', P.GLASS.open === false);
+  chk('the sheet is on the inert list — a screen makes it unreachable like any HUD layer',
+    P.UI.INERT.includes('moreSheet'));
+  /* Fine pointer: nothing folds, at any width — the committed desktop design stands. */
+  const D = boot('?mission=5&go=1');
+  chk('a fine pointer folds nothing — the desktop bar is the committed design',
+    D.GLASS.folded === false && D.getEl('moreSheet').children.length === 0);
+}
+{
+  /* The marker mirror: every annotation the renderer draws on the trajectory, as srOnly
+     text — carrying exactly the prediction's own markers, emptying when they do, and
+     reading the rival from G.rival (the render pass's named home), never a second
+     computation. */
+  chk('the mirror region ships srOnly in the markup, and is not a live region',
+    /id="trkMirror" class="srOnly"/.test(domHtml) && !/id="trkMirror"[^>]*aria-live/.test(domHtml));
+  const P = boot('?mission=5&go=1');
+  P.frames(30);
+  const mir = P.getEl('trkMirror');
+  const bits = P.G.pred.aps.map(a => a.type + ' ' + P.fmtKm(a.alt));
+  chk('the mirror carries exactly the prediction\'s own markers',
+    bits.length > 0 && bits.every(b => mir.textContent.includes(b)),
+    mir.textContent.slice(0, 90));
+  P.G.over = { win: true }; P.frames(12);       // past the 140 ms HUD cadence
+  chk('…and empties when the flight is over', mir.textContent === '');
+  const N = boot('?mission=14&go=1');
+  N.frames(30);
+  chk('a no-prediction mission mirrors nothing — empty, not stale',
+    N.getEl('trkMirror').textContent === '');
+  const R = boot('?mission=2&go=1');
+  R.G.rival = { tag: 'RIVAL', label: 'THE SHARED RUN', x: 0, y: 0, t: 0, done: false,
+    track: { pts: [0, 7000, 0, 900, 7000, 100], tEnd: 900 } };
+  R.frames(3);
+  chk('the rival line reads G.rival, the render pass\'s named home',
+    R.getEl('trkMirror').textContent.includes('RIVAL') &&
+    R.getEl('trkMirror').textContent.includes(R.fmtMET(R.G.rival.t)),
+    R.getEl('trkMirror').textContent);
 }
 
 console.log(ok ? '\nACCESS: ALL PASS' : '\nACCESS: FAILURES');

@@ -15,7 +15,7 @@ test that pins each), and the open debts. Debt numbering continues from Reach's 
 | P1 · The Balance Points | **DELIVERED & MERGED** — branch `balance-points`, fast-forwarded to `main` on Charlie's instruction (4 Aug 2026). See §2.1: the plan's premise was WRONG and the slice shrank to what was really missing. 19 suites green on merged `main` (new: `test-lagrange.js`), two mutations caught. Artifacts **not** republished. |
 | P2 · The Wager | **DELIVERED & MERGED** — branch `wager`, fast-forwarded to `main` @ `b53f24f` on Charlie's instruction (4 Aug 2026). 15 wagers; all 16 owed missions covered; coverage rule derived in `test-play.js`; two mutations caught. Artifacts **not** republished. |
 | P3 · Show In The Well + The Live Rival | **DELIVERED & MERGED** — branch `well-rival` @ `913fa95`, fast-forwarded to `main` on Charlie's instruction (4 Aug 2026), 19 suites re-verified green on merged `main`. SEE IT IN THE WELL on the result card (Earth-central engine missions; see §2.5 for the stated conventions) + the live rival marker during any ghost flight (closes R7; R8's briefing note closed with it). Two mutations caught (§2.8). Artifacts **not** republished. |
-| P4 · The Glass Diet | not started (absorbs debts R5, R6, R9-decision, R10, R11) |
+| P4 · The Glass Diet | **BUILT** — branch `glass-diet` (4 Aug 2026), NOT merged. R5 closed (··· sheet on coarse pointers, desktop untouched), R6 closed (`UI.barClear()` lifts the Horizon sim-note + Wanderer captions clear of the measured bar), R10 closed for the mission canvas (`#trkMirror` srOnly mirror; labs' numbers already had DOM twins — §2.11). R9 **presented, awaiting Charlie** (§2.12). R11 still owed (needs human ears + a Mac). 19 suites green (extended: `test-mobile.js` §11, `test-access.js` §8), two mutations caught (§2.12). Artifacts not republished. |
 | P5 · The Workshop | not started (absorbs Reach slice 6) |
 | P6 · The Atmosphere | not started (absorbs Reach slice 7; adds At the Launchpad) |
 
@@ -154,6 +154,74 @@ names the level being briefed, and stays quiet otherwise; plus a one-time
    track): `test-replay.js` §7 fails twice — named-home equality with `RPL.at`, and
    ghost-vs-player separation 0.000 km.
 
+### 2.9 (P4) The sheet is a disclosure, not a modal — the kickoff overcautioned
+
+`KICKOFF-glass-diet.md` warned the sheet must "join the inert discipline and the focus-walk
+rules" as a screen-like layer. Flagged per its own instruction: the right precedent is not
+the modal family but the **▾ ALL strip chip** — a disclosure that is part of the HUD. The
+sheet carries `aria-expanded`/`aria-controls` on its ··· trigger, moves focus in on open and
+back to the trigger on close, closes on ESC and behind any tapped control, and joins
+`UI.INERT` so a real screen still makes it unreachable — but it does not inert the world
+itself, because seven secondary buttons are not a mode.
+
+Three decisions inside that:
+
+- **The buttons MOVE; nothing is duplicated.** `GLASS.init()` reparents the seven nodes
+  (⌖ ◔ ⏸ 🔊 ? ↺ ☰) into `#moreSheet` — same nodes, same handlers, same `data-explain` —
+  so there is one copy of every control and the desktop DOM is untouched.
+- **The pointer decides, never the width** — a narrow fine-pointer window folds nothing,
+  the same rule the 44 px floor already keyed off. Desktop at any width is the committed
+  design, byte for byte.
+- **ESC lives in the game's one keydown handler**, which asks `GLASS.open` first, rather
+  than in a capture-phase listener of GLASS's own. A capture listener worked in a browser
+  but its ordering is unexpressible in the stub harnesses — and one handler with one order
+  is the better design anyway (the §2.15 lesson, applied to input).
+
+### 2.10 (P4) Canvas text reads the measured bar through one gate (R6 closed)
+
+`UI.fitHud()` now keeps its measurements as numbers (`UI.fit`), and `UI.barClear()` is the
+single question canvas code asks: the measured bar height at a narrow width, **zero on a
+desktop and zero headlessly** (fitHud is inert with no layout), so the committed desktop
+picture and every stub are unchanged. Three call sites: the Horizon lab's two sim-note
+lines and the Wanderer's two caption lines + line-of-sight clamp. The debt's other half —
+Wanderer horizontal clearance — was already paid by Visibility; R6 is now closed whole.
+
+### 2.11 (P4) The marker mirror (R10 closed for the mission canvas), and what was already mirrored
+
+`#trkMirror` is an srOnly region rebuilt at the HUD cadence off the one frame loop, only
+when its text changes, carrying exactly what the renderer draws on the trajectory: Ap/Pe
+with altitudes, CA lines under the level's own `caShow` gate, ENTRY, the planned node's
+apsides and Δv, and the live rival — read from `G.rival`, the named home P3's render pass
+maintains, never a second computation. It is deliberately **not** a live region: it changes
+every few seconds in flight, and announcing that would be the stuck-alarm failure the
+spoken HUD's throttle (§2.19 of Reach) exists to prevent. A screen-reader user browses to
+it; `#telLive` still announces events.
+
+Scope finding, recorded so R10's closure is honest: the **labs' meaning-bearing canvas
+numbers already have DOM twins** — the Well's energies in `#wEnergy`/`#wTable`, the
+Horizon lab's readouts in `#hTable`, the Wanderer's direction state in `#nDir` and its
+goal checklist — so the mission canvas was the real gap and is now mirrored. What remains
+canvas-only is static caption text (the labs' model-limit sim-notes, body name labels),
+which the lesson prose restates; recorded here rather than mirrored.
+
+### 2.12 (P4) R9 presented (not decided), R11 owed, mutations run and caught
+
+- **R9 — Charlie's decision, measured:** default-theme `--faint` (`#4a5b78`, 14 CSS uses:
+  keyboard hints, title credit, unearned stars, era labels) is **2.94:1** on `--bg`.
+  Option A: keep-and-document (the committed dark design; `hc` remains the remedy at
+  9.5:1 — a school mandating AA on the default cannot use `std`). Option B: raise to
+  `#6b7f9e` = **4.95:1**, AA with margin (`#66799a` = 4.57 just clears; `#708db2` = 5.89
+  reads brighter than "faint"). `test-access.js` §1 asserts whichever truth is current and
+  will flip exactly one assertion when the choice lands.
+- **R11 — still owed, and unownable by a session:** twenty minutes of VoiceOver on
+  `?mission=5&go=1`, listening for whether the 4 s announce gap and the 5% movement
+  threshold read right, plus one pass over the new `#trkMirror` region by browse. Needs
+  Charlie and a Mac.
+- **Mutations:** (1) *a folded control that becomes unreachable* — `GLASS.toggle` never
+  writes the sheet's display: `test-access.js` §8 fails twice, `test-mobile.js` §11 fails
+  its one-display-writer check. (2) *a mirror that goes stale* — `MIRROR.update` refuses
+  to rewrite once populated: `test-access.js` §8's empties-on-over fails.
+
 ---
 
 ## 3. Contracts now load-bearing — do not break these
@@ -176,6 +244,11 @@ Reach's §3 table remains in force; new:
 | The rival marker's position at mission time t equals the replay integration at t, and `G.rival` (the named home P4 mirrors from) carries exactly the track's position | `test-replay.js` §7 |
 | With no challenge, the previous best is the rival from the start of the flight; no ghost → no rival | `test-replay.js` §7 |
 | The briefing names a loaded shared run before the player commits (debt R8) | `test-replay.js` §7 |
+| **A coarse pointer folds the seven secondary bar controls into the ··· sheet; a fine pointer at ANY width folds nothing** — the pointer decides, never the width | `test-mobile.js` §11, `test-access.js` §8 |
+| The folded controls are the SAME nodes (same handlers, still reachable, still ≥44 px); `GLASS.toggle` is the sheet's one display writer; `#moreSheet` positions off `--barH` and sits on `UI.INERT` | `test-mobile.js` §11, `test-access.js` §8 |
+| The ··· trigger carries the disclosure grammar (`aria-expanded`/`aria-controls`); focus walks in on open and back on close; ESC closes via the game's one keydown handler | `test-access.js` §8 |
+| **`UI.barClear()` is the one gate canvas text asks about the bar** — measured at narrow widths, zero on desktop, zero headlessly | `test-mobile.js` §11 |
+| **`#trkMirror` carries exactly the prediction's own markers**, empties when the flight ends or the level has no prediction, mirrors the rival from `G.rival`, and is srOnly but never `aria-live` | `test-access.js` §8 |
 
 ---
 
@@ -183,7 +256,7 @@ Reach's §3 table remains in force; new:
 
 | # | Debt | Where | Owner |
 |---|---|---|---|
-| — | Inherited open debts live in `PLAN-STATUS-reach.md` §4: R5, R6 (narrowed), R9 (decision), R10, R11, R16. **R7 and R8 cleared by P3** (4 Aug 2026). P4 clears most of the rest by design. | — | per plan |
+| — | Inherited open debts live in `PLAN-STATUS-reach.md` §4. **Cleared 4 Aug 2026: R7+R8 (P3), R5+R6+R10 (P4).** Still open there: R9 (decision presented, Charlie's pick), R11 (needs human ears), R16 (browser walk — now owes P3's well replay + rival AND P4's sheet + lifted captions). | — | per plan |
 | R17 | **L12 has no SEE IT IN THE WELL.** The one Sun-central engine mission is excluded by the meter's surface-anchored floor (§2.5). Bringing it in means a flight-scaled floor — a deliberate meter redesign, not plumbing. Worth doing only if a player actually asks where the button went. | `WELL`, `UI.buildReplay` | a later slice, or never |
 
 **Publish gap: ONE slice** — P3 is merged on `main` (`913fa95`) and the hosted artifacts

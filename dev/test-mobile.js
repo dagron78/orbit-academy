@@ -74,11 +74,11 @@ const html = fs.readFileSync(htmlPath, 'utf8');
 const css = html.match(/<style>([\s\S]*?)<\/style>/)[1].replace(/\/\*[\s\S]*?\*\//g, '');
 const src = html.match(/<script>\n([\s\S]*)<\/script>/)[1] +
   '\n;globalThis.__M={G,LEVELS,SAVE,UI,EXP,JOURNEY,ROUTE,startLevel,warpVal,warpLadderMax,' +
-  'narrowView,coarsePointer,NARROW_W,STRIP_CORE,setLock,elements,dominant,relTo};\n';
+  'narrowView,coarsePointer,NARROW_W,STRIP_CORE,setLock,elements,dominant,relTo,GLASS,MIRROR};\n';
 
 /* `w`/`h` are the viewport the page boots into — the harnesses have always stubbed
    innerWidth/innerHeight, so a narrow boot costs nothing. */
-function boot(url, w, h, seed) {
+function boot(url, w, h, seed, coarse) {
   const els = {}, store = {};
   if (seed) store['orbit-academy-v1'] = JSON.stringify(seed);
   const u = String(url || '');
@@ -92,10 +92,12 @@ function boot(url, w, h, seed) {
   const win = { innerWidth: w, innerHeight: h, devicePixelRatio: 2,
     addEventListener() {}, removeEventListener() {},
     requestAnimationFrame(cb) { raf.cb = cb; return 1; },
-    // no matchMedia: coarsePointer() must degrade to false rather than throw
+    // default boot has NO matchMedia: coarsePointer() must degrade to false rather than
+    // throw (asserted below). Pass coarse=true to boot as a touch device.
     localStorage: { getItem: k => store[k] || null, setItem(k, v) { store[k] = String(v); }, removeItem(k) { delete store[k]; } },
     performance: { now: () => clock },
     AudioContext: undefined, webkitAudioContext: undefined };
+  if (coarse) win.matchMedia = q => ({ matches: /pointer:\s*coarse/.test(q), media: q });
   const sb = { document: doc, window: win, localStorage: win.localStorage, performance: win.performance,
     requestAnimationFrame: win.requestAnimationFrame,
     location: { search: hashAt < 0 ? u : u.slice(0, hashAt), hash: hashAt < 0 ? '' : u.slice(hashAt),
@@ -494,6 +496,53 @@ console.log('\n--- 10. debt R2: chrome=min in a narrow viewport ---');
   chk('and saving is untouched — a student in an iframe keeps the star',
     (() => { const raw = P.store['orbit-academy-v1']; return !!raw && JSON.parse(raw).holeMax >= 3; })(),
     P.store['orbit-academy-v1'] ? 'holeMax=' + JSON.parse(P.store['orbit-academy-v1']).holeMax : 'no save');
+}
+
+/* ---------------------------------------------------------------- */
+console.log('\n--- 11. the glass diet (Payoff P4, debt R5): the pointer decides, never the width ---');
+{
+  /* Coarse pointer at phone width: the seven secondary controls live in the sheet. */
+  const P = boot('?mission=5&go=1', ...PHONE, null, true);
+  chk('a coarse pointer folds the seven secondary controls', P.GLASS.folded === true &&
+    P.getEl('moreSheet').children.length === 7,
+    P.getEl('moreSheet').children.map(c => c.id).join(','));
+  chk('every folded control is still reachable — same nodes, same handlers',
+    P.GLASS.FOLD.every(id => P.getEl('moreSheet').children.includes(P.getEl(id)) &&
+      typeof P.getEl(id).onclick === 'function'));
+  P.GLASS.toggle(true);
+  chk('the sheet opens as a flex row and closes to none — GLASS is its one display writer',
+    P.getEl('moreSheet').style.display === 'flex' &&
+    (P.GLASS.toggle(false), P.getEl('moreSheet').style.display === 'none'));
+  /* A NARROW window with a fine pointer folds nothing: R5's fix is keyed off the pointer,
+     exactly as the 44 px rule is — a small desktop window is not a phone. */
+  const N = boot('?mission=5&go=1', ...PHONE);
+  chk('a narrow FINE-pointer window folds nothing — the pointer decides, not the width',
+    N.GLASS.folded === false && N.getEl('moreSheet').children.length === 0);
+  const D = boot('?mission=5&go=1', ...DESK);
+  chk('the desktop bar is untouched', D.GLASS.folded === false &&
+    D.getEl('moreSheet').children.length === 0);
+  /* The sheet's own geometry keys off the measured bar, like everything since Hands. */
+  chk('the sheet positions off --barH, not a guessed constant',
+    /#moreSheet\{[^}]*bottom:calc\(var\(--barH/.test(css.replace(/\n\s*/g, '')));
+  chk('the folded buttons keep the 44px floor — they are still .kbtn under the coarse rule',
+    P.GLASS.FOLD.every(id => new RegExp('id="' + id + '"').test(html) &&
+      new RegExp('class="kbtn[^"]*"[^>]*id="' + id + '"|id="' + id + '"[^>]*class="kbtn').test(html)));
+}
+{
+  /* R6: canvas text clears the wrapped bar by the MEASURED height. UI.barClear() is the
+     one gate — the measured bar at a narrow width, zero on a desktop and zero headlessly
+     (fitHud is inert with no layout, so canvas offsets are unchanged in every stub). */
+  const P = boot('?mission=5&go=1', ...PHONE);
+  chk('barClear is zero where there is nothing measured (the stub, and any fresh boot)',
+    P.UI.barClear() === 0);
+  P.UI.fit = { stripH: 40, barH: 150, sideH: 0 };
+  chk('…serves the measured bar height at a narrow width', P.UI.barClear() === 150);
+  const D = boot('?mission=5&go=1', ...DESK);
+  D.UI.fit = { stripH: 0, barH: 150, sideH: 0 };
+  chk('…and zero on a desktop, where the committed layout stands', D.UI.barClear() === 0);
+  const calls = (src.match(/UI\.barClear\(\)/g) || []).length;
+  chk('the Horizon sim-note and the Wanderer captions read it (R6\'s three call sites)',
+    calls >= 3, calls + ' call sites');
 }
 
 console.log(ok ? '\nMOBILE: ALL PASS' : '\nMOBILE: FAILURES ABOVE');
