@@ -15,7 +15,7 @@ test that pins each), and the open debts. Debt numbering continues from Reach's 
 | P1 · The Balance Points | **DELIVERED & MERGED** — branch `balance-points`, fast-forwarded to `main` on Charlie's instruction (4 Aug 2026). See §2.1: the plan's premise was WRONG and the slice shrank to what was really missing. 19 suites green on merged `main` (new: `test-lagrange.js`), two mutations caught. Artifacts **not** republished. |
 | P2 · The Wager | **DELIVERED & MERGED** — branch `wager`, fast-forwarded to `main` @ `b53f24f` on Charlie's instruction (4 Aug 2026). 15 wagers; all 16 owed missions covered; coverage rule derived in `test-play.js`; two mutations caught. Artifacts **not** republished. |
 | P3 · Show In The Well + The Live Rival | **DELIVERED & MERGED** — branch `well-rival` @ `913fa95`, fast-forwarded to `main` on Charlie's instruction (4 Aug 2026), 19 suites re-verified green on merged `main`. SEE IT IN THE WELL on the result card (Earth-central engine missions; see §2.5 for the stated conventions) + the live rival marker during any ghost flight (closes R7; R8's briefing note closed with it). Two mutations caught (§2.8). Artifacts **not** republished. |
-| P4 · The Glass Diet | **BUILT** — branch `glass-diet` (4 Aug 2026), NOT merged. R5 closed (··· sheet on coarse pointers, desktop untouched), R6 closed (`UI.barClear()` lifts the Horizon sim-note + Wanderer captions clear of the measured bar), R10 closed for the mission canvas (`#trkMirror` srOnly mirror; labs' numbers already had DOM twins — §2.11). R9 **decided by Charlie in-session: `--faint` raised to `#6b7f9e` (4.95:1), implemented** (§2.12). R11 still owed (needs human ears + a Mac). 19 suites green (extended: `test-mobile.js` §11, `test-access.js` §8), two mutations caught (§2.12). Artifacts not republished. |
+| P4 · The Glass Diet | **DELIVERED & MERGED** — branch `glass-diet` @ `e19df91`, fast-forwarded to `main` on Charlie's instruction (4 Aug 2026), 19 suites re-verified green on merged `main`. R5 closed (··· sheet on coarse pointers, desktop untouched), R6 closed (`UI.barClear()` lifts the Horizon sim-note + Wanderer captions clear of the measured bar), R10 closed for the mission canvas (`#trkMirror` srOnly mirror; labs' numbers already had DOM twins — §2.11). R9 **decided by Charlie in-session: `--faint` raised to `#6b7f9e` (4.95:1), implemented** (§2.12). R11 still owed (needs human ears + a Mac). 19 suites green (extended: `test-mobile.js` §11, `test-access.js` §8), two mutations caught (§2.12). Artifacts not republished. |
 | P5 · The Workshop | not started (absorbs Reach slice 6) |
 | P6 · The Atmosphere | not started (absorbs Reach slice 7; adds At the Launchpad) |
 
@@ -260,8 +260,8 @@ Reach's §3 table remains in force; new:
 | — | Inherited open debts live in `PLAN-STATUS-reach.md` §4. **Cleared 4 Aug 2026: R7+R8 (P3), R5+R6+R10 (P4).** Still open there: R9 (decision presented, Charlie's pick), R11 (needs human ears), R16 (browser walk — now owes P3's well replay + rival AND P4's sheet + lifted captions). | — | per plan |
 | R17 | **L12 has no SEE IT IN THE WELL.** The one Sun-central engine mission is excluded by the meter's surface-anchored floor (§2.5). Bringing it in means a flight-scaled floor — a deliberate meter redesign, not plumbing. Worth doing only if a player actually asks where the button went. | `WELL`, `UI.buildReplay` | a later slice, or never |
 
-**Publish gap: ONE slice** — P3 is merged on `main` (`913fa95`) and the hosted artifacts
-were last republished 4 Aug 2026 from `b53f24f` (P1+P2). R16's browser walk also still
-owed — this session had no Chrome extension, so the well replay and the rival marker have
-never been seen rendered (the stub cannot judge where the chip lands or how the marble
-reads on the funnel).
+**Publish gap: TWO slices** — P3 (`913fa95`) and P4 (`e19df91`) are merged on `main`; the
+hosted artifacts were last republished 4 Aug 2026 from `b53f24f` (P1+P2). R16's browser
+walk also still owed — no session yet had the Chrome extension, so the well replay, the
+rival marker, the ··· sheet, the lifted captions and the raised --faint have never been
+seen rendered.
