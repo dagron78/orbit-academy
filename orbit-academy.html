@@ -196,6 +196,29 @@
   .ghostbtn:hover{color:var(--ink);border-color:var(--dim)}
   .simnote{margin-top:14px;font-size:10px;color:var(--faint);letter-spacing:.05em}
 
+  /* ---------- the workshop — the mission designer (Payoff P5) ----------
+     An editor is nothing but validation states, which is exactly the pattern SIGNALS exists
+     to stop being told in colour alone: every rule below that is purely a colour carries a
+     glyph or a word beside it (.dsRow.bad -> "✕", #dsVerdict.ok/.no -> the two verdicts). */
+  #dsForm{display:flex;flex-direction:column;gap:9px;margin:12px 0 4px}
+  .dsRow{display:flex;align-items:center;gap:9px;flex-wrap:wrap;
+    font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--dim)}
+  .dsRow .dsLab{min-width:128px}
+  .dsRow input,.dsRow select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);
+    border-radius:6px;padding:8px 9px;font-family:var(--mono);font-size:12px}
+  .dsRow input.num{width:106px}
+  .dsRow input.nm{width:232px}
+  .dsRow .dsUnit{color:var(--faint)}
+  .dsRow.bad{color:var(--bad)}
+  .dsRow.bad::before{content:"✕ ";font-weight:700}
+  #dsProblems{margin:10px 0 0;padding-left:0;list-style:none}
+  #dsProblems li{font-family:var(--mono);font-size:11px;letter-spacing:.05em;color:var(--bad);line-height:1.8}
+  #dsProblems li::before{content:"✕ ";font-weight:700}
+  #dsVerdict{margin-top:12px;font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;
+    line-height:1.7;color:var(--dim);border-left:2px solid var(--line);padding-left:10px}
+  #dsVerdict.ok{color:var(--good)}
+  #dsVerdict.no{color:var(--bad)}
+
   /* ---------- display & access options ---------- */
   .optcol{display:flex;flex-direction:column;gap:7px;margin-bottom:4px}
   /* wrap rather than squeeze: at a phone width the note drops under the label instead of
@@ -590,6 +613,9 @@
     .bigbtn{min-height:44px}
     .optbtn{min-height:44px}
     .jnyMore{min-height:44px}
+    /* the workshop's fields are controls too — a number box you cannot hit is a mission you
+       cannot design (P5; same lesson .bigbtn taught slice 5) */
+    .dsRow input,.dsRow select{min-height:44px}
   }
 </style>
 
@@ -686,6 +712,7 @@
     <button class="ghostbtn xbtn" id="wellBtn">◍ ENERGY WELL</button>
     <button class="ghostbtn xbtn" id="holeBtn">● EVENT HORIZON</button>
     <button class="ghostbtn xbtn" id="journalBtn">📖 JOURNAL</button>
+    <button class="ghostbtn xbtn" id="designBtn">🛠 WORKSHOP</button>
     <button class="ghostbtn xbtn" id="accessBtn">◐ DISPLAY</button>
   </div>
   <div class="cred">every trajectory integrates real gravity · RK4 · μ⊕ = 398,600 km³/s²</div>
@@ -700,6 +727,7 @@
       <span style="display:flex;gap:10px">
         <button class="ghostbtn" id="wellBtn2">◍ ENERGY WELL LAB</button>
         <button class="ghostbtn" id="holeBtn2">● EVENT HORIZON LAB</button>
+        <button class="ghostbtn" id="designBtn2">🛠 WORKSHOP</button>
         <button class="ghostbtn" id="journalBtn2" aria-label="Academy Journal">📖</button>
         <button class="ghostbtn" id="backTitleBtn">TITLE</button></span></div>
   </div>
@@ -784,6 +812,7 @@
     </div>
     <p id="resultFact"></p>
     <div class="foot">
+      <button class="ghostbtn" id="rsWorkBtn" style="display:none">🛠 BACK TO THE WORKSHOP</button>
       <button class="ghostbtn" id="rsLevelsBtn">MISSIONS</button>
       <button class="ghostbtn" id="rsRetryBtn">RETRY</button>
       <button class="bigbtn" id="rsNextBtn">NEXT MISSION</button>
@@ -830,6 +859,41 @@
     <div class="optcol" id="motOpts" role="group" aria-label="Motion"></div>
     <div class="foot" style="justify-content:flex-end">
       <button class="bigbtn" id="accBackBtn">DONE</button>
+    </div>
+  </div>
+</div>
+
+<!-- The Workshop (Payoff P5) — a guarded editor over the LEVELS schema. The guard IS the
+     feature: the 🔗 LINK button stays dead until a reference pilot has actually flown the
+     mission through the game's own integrator, because a shared level that nobody can
+     complete breaks the property every other level in this game is validated by. -->
+<div class="screen hidden" id="designScreen">
+  <div class="card" style="max-width:720px">
+    <div class="eyebrow">THE WORKSHOP</div>
+    <h2>Design a Mission</h2>
+    <p class="meta" id="dsIntro">Pick a starting orbit, set the goals and the fuel, then press
+      VERIFY — a reference pilot flies it through the same physics the campaign uses.
+      <b>Nothing here can be shared until one completes it.</b> A mission nobody can fly is the
+      one thing this workshop will not publish.</p>
+    <div id="dsForm"></div>
+    <div class="foot" style="justify-content:flex-start;margin-top:10px">
+      <button class="ghostbtn" id="dsAddBtn">+ ADD GOAL</button>
+      <button class="ghostbtn" id="dsResetBtn">RESET</button>
+    </div>
+    <ul id="dsProblems"></ul>
+    <div id="dsVerdict"></div>
+    <div class="simnote">SIM NOTES — a designed mission flies exactly the campaign's physics: a circular
+      Earth orbit to start, no third bodies, the same RK4 and the same Δv accounting. The workshop
+      authors config; it never touches how config is flown, and it cannot reach the campaign's own
+      tuned start states.</div>
+    <div class="foot">
+      <span class="meta" id="dsMeta"></span>
+      <span style="display:flex;gap:10px">
+        <button class="ghostbtn" id="dsLinkBtn" data-explain="sharelink" disabled>🔗 LINK</button>
+        <button class="ghostbtn" id="dsBackBtn">BACK</button>
+        <button class="ghostbtn" id="dsVerifyBtn">VERIFY</button>
+        <button class="bigbtn" id="dsFlyBtn">TEST FLY</button>
+      </span>
     </div>
   </div>
 </div>
@@ -1057,10 +1121,17 @@ const AUD={ctx:null,thr:null,thrGain:null,muted:false,
 /* ============================== SAVE ============================== */
 /* `runs{}` (slice 3) holds the encoded burn schedule of your best flight of each mission,
    keyed like stars/best — a few hundred bytes each, and the ghost you race next time. It is
-   written only alongside a new best in endLevel, and an old save simply has none. */
+   written only alongside a new best in endLevel, and an old save simply has none.
+
+   `sandbox{}` (Payoff P5) is the designer's own scoreboard and NOTHING ELSE READS IT. A
+   `?level=` link authorizes the mission it carries and writes no campaign progress at all —
+   not a star, not an unlock, not a done{} entry — so a class that flies a teacher's designed
+   mission still arrives at the campaign as new players. Its keys are 'l'+n with n in the
+   reserved sandbox range (DSGN.N0..N1), which no campaign level can enter; the suite derives
+   that non-collision from LEVELS rather than trusting this comment. */
 const SAVE={data:{unlocked:1,stars:{},best:{},runs:{},muted:false,explain:false,kepler:false,journal:{},hints:{},
     done:{},wellDone:false,holeDone:false,wanderDone:false,ehtSeen:false,epilogueSeen:false,
-    holeMax:-1,acts:{},palette:'std',motion:'auto',ui:{}},
+    holeMax:-1,acts:{},palette:'std',motion:'auto',ui:{},sandbox:{}},
   load(){ try{ const s=localStorage.getItem('orbit-academy-v1'); if(s){ const d=JSON.parse(s); Object.assign(this.data,d);
     // pre-ehtSeen saves: the EHT reprise used to share holeDone, so a finished campaign stays finished
     if(d.epilogueSeen&&d.ehtSeen===undefined) this.data.ehtSeen=true; } }catch(e){} },
@@ -1213,6 +1284,11 @@ const SIGNALS=[
   {key:'node.hot',     sels:['#nodePod tr.hot'], cue:'NOW — BURN',    what:'the planned burn starting now'},
   {key:'well.hi',      sels:['#wEnergy tr.hi'],  cue:'▼',  what:'slower than you started'},
   {key:'journal.locked',sels:['.jcard.locked'],  cue:'— — —', what:'a scientist card not yet earned'},
+  /* The workshop's validation states. An editor is nothing BUT states like these, and
+     "the bad field is red" is exactly the pattern this register exists to stop. */
+  {key:'design.bad',   sels:['.dsRow.bad'],      cue:'✕',  what:'a designer field the workshop cannot accept'},
+  {key:'design.ok',    sels:['#dsVerdict.ok'],   cue:'✓ FLYABLE', what:'a designed mission a reference pilot completed'},
+  {key:'design.no',    sels:['#dsVerdict.no'],   cue:'✕ NOT FLYABLE', what:'a designed mission no reference pilot completed'},
   {key:'lesson.hot',   sels:['#wLesson b.hot','#hLesson b.hot','#nLesson b.hot'],
                                                  cue:'BOLD', what:'the term a lesson is turning on'},
   /* Shapes, not glyphs. */
@@ -1346,6 +1422,43 @@ const STR={
   wellRepMeterSub:'your flight’s energies, live from the replay',
   wellRepDone:'REPLAY COMPLETE — ↺ flies it again · EXIT returns to your result.',
   energyThird:'◐ TOTAL moving with no burn — a third body is doing the work',
+  /* --- the workshop: the mission designer (Payoff P5) --- */
+  wsFName:'MISSION NAME', wsFAlt:'START ALTITUDE', wsFDv:'Δv BUDGET',
+  wsFS3:'★★★ UNDER', wsFS2:'★★ UNDER', wsFGoal:'GOAL {n}',
+  wsGoalAp:'reach an apoapsis above', wsGoalPe:'reach a periapsis above',
+  wsGoalBand:'hold altitude between', wsGoalEcc:'round the orbit off, eccentricity under',
+  wsObjAp:'Raise the high point (AP) above {a} km', wsObjPe:'Raise the low point (PE) above {a} km',
+  wsObjBand:'Hold your altitude between {a} and {b} km',
+  wsObjEcc:'Round the orbit off — hold eccentricity under {a}',
+  wsBadName:'A mission needs a name — letters, digits, spaces and dashes, up to {hi} characters.',
+  wsBadAlt:'START ALTITUDE must be between {lo} and {hi} km.',
+  wsBadDv:'Δv BUDGET must be between {lo} and {hi} m/s.',
+  wsBadStars:'★★★ UNDER must be at least 1 m/s, no more than ★★ UNDER, and both inside the Δv budget.',
+  wsBadGoalN:'A mission needs between 1 and {hi} goals.',
+  wsBadGoal:'GOAL {n}: {what} must be a number between {lo} and {hi}.',
+  wsBadBand:'GOAL {n}: the band needs its low value first and must be at least {w} km wide.',
+  wsBadWon:'Every goal is already met on the starting orbit — that is a mission finished before it is flown.',
+  wsDraft:'Not verified yet. Press VERIFY and the workshop will try to fly this mission.',
+  wsFixFirst:'Fix what is listed above, then press VERIFY.',
+  wsVerdictOk:'✓ FLYABLE — a reference pilot completed this on {dv} m/s of your {budget} m/s budget. '+
+    'That is a measured flight through this game’s own integrator, not an opinion. 🔗 LINK is live.',
+  wsVerdictNo:'✕ NOT FLYABLE — the workshop flew {n} reference profiles and none completed this mission. '+
+    'That is not a proof of impossibility; it is the workshop refusing to publish what it cannot fly.',
+  wsMetaDraft:'🔗 LINK opens when a reference pilot completes the mission',
+  wsMetaOk:'reference flight {dv} m/s · the link carries the mission and its proof',
+  wsLinkLevel:'whoever opens it flies this mission',
+  wsTag:'DESIGNED IN THE WORKSHOP',
+  wsBriefPhys:'A mission designed in the Workshop. You begin on a circular orbit {alt} km above the Earth '+
+    'with {dv} m/s of Δv, and nothing else in the sky — no Moon, no rails, just you and the planet. {goals}',
+  wsBriefHist:'Every mission in this academy is validated by being flown — scripted pilots fly all fourteen '+
+    'and re-derive each claim. A designed mission is held to the same standard: this one carries the burn '+
+    'schedule of a reference flight that completed it, and the game re-flew that schedule before letting you in.',
+  wsBriefTip:'A reference pilot completed this on {ref} m/s, and that run is your ghost — the hollow ○ is '+
+    'where it was at this same mission clock.',
+  wsBriefTipDraft:'A draft, test-flown from the Workshop. Nothing about it is proven yet.',
+  wsFact:'Designed, proven, flown. A mission is only worth sharing once somebody has actually flown it.',
+  wsRefPilot:'THE REFERENCE PILOT', wsRefTag:'REFERENCE', wsRemoveGoal:'Remove goal {n}',
+  hintWorkshop:'design a mission, then press VERIFY — the workshop flies it before it will let you share it',
   /* `{name}` substitution. Unknown keys are left in place rather than blanked, so a mistyped
      placeholder shows up on screen as `{tpo}` instead of vanishing silently. */
   f(k,v){ const s=this[k]; if(typeof s!=='string') return String(k);
@@ -2255,6 +2368,381 @@ const LEVELS=[
     return ['NEPTUNE FOUND AT',(((Math.atan2(np[1],np[0])/Math.PI*180)%360+360)%360).toFixed(0)+'° ECLIPTIC']; }},
 ];
 
+/* ============================== THE WORKSHOP ==============================
+   Payoff P5. A guarded editor over the LEVELS schema, plus `?level=` sharing. THIS half is
+   pure — schema, validation, the level compiler, the wire format and the solver — and owns
+   no DOM at all, which is what lets the suite call it directly. The screen that drives it is
+   `WORK`, down beside the other UI.
+
+   THE SLICE IS THE REFUSAL. Every level in this game is validated by being FLYABLE — that is
+   not a testing convention, it is why the campaign's physics is trustworthy; test-play.js
+   flies a scripted pilot through all fourteen missions and re-derives each claim. An
+   authoring tool that lets somebody publish "Δv 10 m/s, reach GEO" breaks that property in
+   the worst possible way: silently, for somebody else, in a URL a teacher has already
+   emailed to thirty students. So there is a SOLVER IN THE LOOP, and 🔗 LINK stays dead until
+   it produces a schedule that actually completes the mission through the game's own rk4.
+
+   Four decisions to know before changing anything here:
+
+   1. THE WIRE FORMAT CANNOT EXPRESS AN UNPROVEN LEVEL. A shared level is
+      <spec>~<RUNC-encoded reference run>; decode() rejects anything whose run does not parse
+      or is not bound to that exact spec, and accept() then RE-FLIES the run and requires it
+      to complete the mission inside the authored budget. The publish gate is not a flag
+      somebody could set — it is the grammar, and it is re-checked on arrival.
+   2. OBJECTIVES ARE A CLOSED SET OF PARAMETERISED SHAPES, never expressions. A shared level
+      is untrusted input from a URL, and `new Function` on it would be this file's first XSS
+      hole. KINDS below is the entire language a designed mission can speak.
+   3. THE START STATE IS ONE NUMBER — a circular Earth orbit at an altitude, prograde-locked.
+      The campaign's knife-edge start states (README's tuned table) are not reachable from
+      this editor because the editor cannot express a state vector at all.
+   4. THE LEVEL'S NUMBER IS A HASH OF ITS OWN SPEC, inside a reserved sandbox range no
+      campaign level enters. Edit a shared spec by hand and the reference run bound to it no
+      longer matches, so the link is dropped rather than flown as a plausible-looking lie. */
+const DSGN={
+  N0:900, N1:999,              // the reserved sandbox numbers — LEVELS may never enter this range
+  ALT_MIN:140, ALT_MAX:60000,  // km: clear of the burn-up floor, short of the Moon
+  TGT_MIN:100, TGT_MAX:250000,
+  DV_MIN:10,  DV_MAX:12000,
+  BAND_MIN:5,                  // km — a band nobody could hold is not a goal
+  MAX_GOALS:4, NAME_MAX:40,
+  ACCEL:0.02,                  // km/s² — the sandbox's engine. NOT authored: thrust is not config.
+  FLY_CAP:200000,              // integrator steps one hostile URL is allowed to ask for
+
+  /* ---- the objective language ----
+     Each shape is a parameterised test over the ship state alone. `test(a,b)` is called ONCE,
+     at build time, and returns the closure the sim runs — objective tests run every physics
+     substep (up to 3,500/frame at high warp), so nothing here may be built per call. */
+  KINDS:{
+    ap:{n:1, sticky:true, lo:100, hi:250000, radial:true, pick:'wsGoalAp', word:'apoapsis altitude',
+        def:1000, unit:'km',
+        say:g=>STR.f('wsObjAp',{a:Math.round(g.a).toLocaleString('en-US')}),
+        test:a=>S=>{ const o=elements(MU_E,S.x,S.y,S.vx,S.vy); return o.ra!==null&&o.ra-R_E>=a; },
+        read:(S,g)=>{ const o=elements(MU_E,S.x,S.y,S.vx,S.vy);
+          return 'AP '+(o.ra===null?'ESCAPE':fmtKm(o.ra-R_E))+' → '+fmtKm(g.a); }},
+    pe:{n:1, sticky:true, lo:100, hi:250000, radial:true, pick:'wsGoalPe', word:'periapsis altitude',
+        def:1000, unit:'km',
+        say:g=>STR.f('wsObjPe',{a:Math.round(g.a).toLocaleString('en-US')}),
+        test:a=>S=>{ const o=elements(MU_E,S.x,S.y,S.vx,S.vy); return o.rp-R_E>=a; },
+        read:(S,g)=>{ const o=elements(MU_E,S.x,S.y,S.vx,S.vy);
+          return 'PE '+fmtKm(o.rp-R_E)+' → '+fmtKm(g.a); }},
+    // a band is a state you have to HOLD, so it is deliberately not sticky — you can drift out
+    band:{n:2, sticky:false, lo:100, hi:250000, radial:true, pick:'wsGoalBand', word:'band edge',
+        def:380, def2:420, unit:'km',
+        say:g=>STR.f('wsObjBand',{a:Math.round(g.a).toLocaleString('en-US'),
+          b:Math.round(g.b).toLocaleString('en-US')}),
+        test:(a,b)=>S=>{ const h=hyp(S.x,S.y)-R_E; return h>=a&&h<=b; },
+        read:(S,g)=>fmtKm(hyp(S.x,S.y)-R_E)+' in '+Math.round(g.a).toLocaleString('en-US')+'–'+
+          Math.round(g.b).toLocaleString('en-US')+' km'},
+    ecc:{n:1, sticky:false, lo:0.001, hi:0.6, dec:true, pick:'wsGoalEcc', word:'eccentricity',
+        def:0.02, unit:'',
+        say:g=>STR.f('wsObjEcc',{a:g.a.toFixed(3)}),
+        test:a=>S=>elements(MU_E,S.x,S.y,S.vx,S.vy).e<=a,
+        read:(S,g)=>'e '+elements(MU_E,S.x,S.y,S.vx,S.vy).e.toFixed(3)+' → '+g.a.toFixed(3)}},
+  KEYS(){ return Object.keys(this.KINDS); },
+
+  /* ---- normalising and validating a spec ---- */
+  int(v){ v=Number(v); return isFinite(v)?Math.round(v):NaN; },
+  dec(v){ v=Number(v); return isFinite(v)?Math.round(v*1000)/1000:NaN; },
+  sanName(s){ return String(s==null?'':s).replace(/[^A-Za-z0-9 -]/g,'')
+    .replace(/\s+/g,' ').trim().slice(0,this.NAME_MAX); },
+  /* Canonical form. The wire is written from this and the level's number is hashed from it,
+     so two specs that differ only in how a number was typed are the same mission. */
+  norm(spec){
+    spec=spec||{};
+    const n={name:this.sanName(spec.name), alt0:this.int(spec.alt0), dv:this.int(spec.dv),
+      s3:this.int(spec.s3), s2:this.int(spec.s2), goals:[]};
+    for(const g of (Array.isArray(spec.goals)?spec.goals:[])){
+      const K=this.KINDS[g&&g.k]; if(!K) continue;
+      const o={k:g.k, a:K.dec?this.dec(g.a):this.int(g.a)};
+      if(K.n>1) o.b=K.dec?this.dec(g.b):this.int(g.b);
+      n.goals.push(o);
+    }
+    return n;
+  },
+  /* Every problem the editor can state, as data — the same list guards the editor and the
+     decoder, so a hand-edited URL is held to exactly the rules the form is. */
+  validate(spec){
+    const P=[];
+    if(!spec||typeof spec!=='object') return [{f:'name',msg:STR.f('wsBadName',{hi:this.NAME_MAX})}];
+    if(typeof spec.name!=='string'||!spec.name.length||spec.name.length>this.NAME_MAX||
+       !/^[A-Za-z0-9 -]+$/.test(spec.name))
+      P.push({f:'name',msg:STR.f('wsBadName',{hi:this.NAME_MAX})});
+    if(!(spec.alt0>=this.ALT_MIN&&spec.alt0<=this.ALT_MAX))
+      P.push({f:'alt0',msg:STR.f('wsBadAlt',{lo:this.ALT_MIN,hi:this.ALT_MAX.toLocaleString('en-US')})});
+    if(!(spec.dv>=this.DV_MIN&&spec.dv<=this.DV_MAX))
+      P.push({f:'dv',msg:STR.f('wsBadDv',{lo:this.DV_MIN,hi:this.DV_MAX.toLocaleString('en-US')})});
+    if(!(spec.s3>=1&&spec.s3<=spec.s2&&spec.s2<=spec.dv))       // thresholds ordered, inside the budget
+      P.push({f:'s3',msg:STR.wsBadStars});
+    const gs=Array.isArray(spec.goals)?spec.goals:[];
+    if(!gs.length||gs.length>this.MAX_GOALS)
+      P.push({f:'goals',msg:STR.f('wsBadGoalN',{hi:this.MAX_GOALS})});
+    gs.forEach((g,i)=>{
+      const K=this.KINDS[g&&g.k];
+      if(!K){ P.push({f:'g'+i,msg:STR.f('wsBadGoal',{n:i+1,what:'the goal kind',lo:0,hi:0})}); return; }
+      if(!(g.a>=K.lo&&g.a<=K.hi))
+        P.push({f:'g'+i,msg:STR.f('wsBadGoal',{n:i+1,what:K.word,lo:K.lo,hi:K.hi.toLocaleString('en-US')})});
+      if(K.n>1){
+        if(!(g.b>=K.lo&&g.b<=K.hi))
+          P.push({f:'g'+i,msg:STR.f('wsBadGoal',{n:i+1,what:K.word,lo:K.lo,hi:K.hi.toLocaleString('en-US')})});
+        else if(!(g.b-g.a>=this.BAND_MIN))
+          P.push({f:'g'+i,msg:STR.f('wsBadBand',{n:i+1,w:this.BAND_MIN})});
+      }
+    });
+    if(P.length) return P;
+    /* A mission every goal already satisfies on the starting orbit is a mission finished
+       before it is flown. The solver would honestly report 0 m/s; the editor refuses it. */
+    const L=this.build(spec), st=L.setup();
+    const S0={t:0,x:st.x,y:st.y,vx:st.vx,vy:st.vy,att:0,lock:null,dvLeft:L.dv/1000,dvUsed:0,flags:{}};
+    if(this.judge(L,S0,L.objectives.map(()=>false))) P.push({f:'goals',msg:STR.wsBadWon});
+    return P;
+  },
+
+  /* ---- the level compiler ---- */
+  hash(s){ let h=2166136261; for(let i=0;i<s.length;i++) h=Math.imul(h^s.charCodeAt(i),16777619);
+    return h>>>0; },
+  nOf(spec){ return this.N0+this.hash(this.head(spec))%(this.N1-this.N0+1); },
+  objective(g){ const K=this.KINDS[g.k];
+    return {label:K.say(g), sticky:!!K.sticky, test:K.test(g.a,g.b)}; },
+  rows(S,L){
+    const out=[['REF PILOT',L.ref?Math.round(L.ref).toLocaleString('en-US')+' m/s':'—']];
+    L.spec.goals.forEach((g,i)=>out.push(['GOAL '+(i+1),DSGN.KINDS[g.k].read(S,g)]));
+    return out;
+  },
+  build(spec,proof,ref){
+    const alt0=spec.alt0, r0=R_E+alt0, v0=Math.sqrt(MU_E/r0);
+    let rMax=r0;
+    for(const g of spec.goals){ const K=this.KINDS[g.k];
+      if(K.radial) rMax=Math.max(rMax,R_E+(K.n>1?g.b:g.a)); }
+    const objectives=spec.goals.map(g=>this.objective(g));
+    const goalT=2*Math.PI*Math.sqrt(rMax*rMax*rMax/MU_E);
+    const L={
+      n:this.nOf(spec), sandbox:true, name:spec.name, patch:'🛠', badge:'WORKSHOP', tag:STR.wsTag,
+      central:EARTH_CENTRAL, rails:[], maxR:Math.max(5e5,rMax*3),
+      dv:spec.dv, stars:[spec.s3,spec.s2], accel:this.ACCEL,
+      warpMax:100000, zoom0:clamp(340/rMax,1.5e-6,0.9), focus0:'earthc',
+      predHorizon:clamp(goalT*1.2,9000,4e6), predEvery:200,
+      spec:spec, proof:proof||null, ref:(ref===undefined?null:ref),
+      setup(){ return {x:0,y:r0,vx:-v0,vy:0,att:null,lock:'pro'}; },
+      objectives:objectives,
+      hud(S,Lv){ return DSGN.rows(S,Lv); },
+      fail(){ return null; },
+      brief:{
+        phys:STR.f('wsBriefPhys',{alt:Math.round(alt0).toLocaleString('en-US'),
+          dv:Math.round(spec.dv).toLocaleString('en-US'),
+          goals:objectives.map((o,i)=>(i+1)+'. '+o.label+'.').join('  ')}),
+        hist:STR.wsBriefHist,
+        tip:ref?STR.f('wsBriefTip',{ref:Math.round(ref).toLocaleString('en-US')}):STR.wsBriefTipDraft},
+      fact:STR.wsFact};
+    /* THE bug this slice was warned about, and it is a real one: L.mu is assigned to the
+       campaign's levels by a forEach BELOW the LEVELS literal, which a level built at runtime
+       never passes through. An undefined mu makes accelAt return NaN — a trajectory that is
+       silently wrong rather than an error. Assigned here; asserted by the suite. */
+    L.mu=L.central.mu;
+    return L;
+  },
+
+  /* ---- judging, exactly as checkEvents does ----
+     Same sticky / needsPrev semantics and the same "all true at once" win condition, with no
+     toasts and no G. The suite closes the loop by flying a designed level through the LIVE
+     step()/checkEvents() and requiring the same verdict. */
+  judge(L,S,done){
+    let all=L.objectives.length>0;
+    L.objectives.forEach((o,i)=>{
+      if(o.needsPrev&&!done[i-1]){ all=false; return; }
+      const ok=o.test(S,L);
+      if(ok) done[i]=true; else if(!o.sticky) done[i]=false;
+      if(!done[i]) all=false;
+    });
+    return all;
+  },
+  /* Fly a schedule and judge it. The Δv budget is enforced by the integrator itself —
+     flyRecording stops delivering thrust when dvLeft runs out — so a schedule that needs
+     more than the author allowed simply fails to complete, rather than being told off. */
+  fly(L,rec){
+    const done=L.objectives.map(()=>false);
+    const bAlt=L.burnupAlt!==undefined?L.burnupAlt:70;
+    let win=false, dead=false, tWin=0, dv=0;
+    flyRecording(L,rec,S=>{
+      if(win||dead) return;
+      const r=hyp(S.x,S.y);
+      if(!isFinite(r)||r-R_E<bAlt||r>L.maxR){ dead=true; return; }   // the level's own fail lines
+      if(this.judge(L,S,done)){ win=true; tWin=S.t; dv=S.dvUsed*1000; }
+    },this.FLY_CAP);
+    if(dead||!win) return {win:false,dv:0,done:done};
+    const last=rec.segs.length?rec.segs[rec.segs.length-1].t1:0.01;
+    return {win:true,dv:Math.round(dv),tWin:tWin,done:done,
+      rec:{n:rec.n,tEnd:Math.max(this.r3(tWin),last,0.01),segs:rec.segs}};
+  },
+
+  /* ---- the solver ----
+     The cheapest honest solver, exactly as the slice's spec put it: for the level's own
+     objective shape, search a small space of Hohmann-ish schedules through flyRecording and
+     report the best. It does NOT claim the optimum, and a failure is NOT a proof of
+     impossibility — what it produces is the one statement the game can support, which is
+     that a reference pilot completed this mission on N m/s. */
+  r3(v){ return Math.round(v*1000)/1000; },
+  dur(L,dvMs){ return (dvMs/1000)/L.accel; },
+  seg(L,t0,dvMs,lock){ const d=this.dur(L,dvMs);
+    return {t0:this.r3(t0), t1:this.r3(t0+d), lock:lock, fine:false, att:[]}; },
+  rec(L,segs,tEnd){
+    const last=segs.length?segs[segs.length-1].t1:0;
+    return {n:L.n, tEnd:Math.max(this.r3(tEnd===undefined?last:tEnd),0.01), segs:segs};
+  },
+  run(L,rec){ const S=flyRecording(L,rec,null,this.FLY_CAP);
+    return (S&&isFinite(S.x)&&isFinite(S.y))?S:null; },
+  /* Monotone bisection on burn size. `inc` says which way the measured radius moves with Δv,
+     so the same routine raises an apoapsis and lowers a periapsis. */
+  bisect(f,lo,hi,target,inc){
+    const at=v=>{ const r=f(v); return r===null?null:(inc?r-target:target-r); };
+    const a=at(lo), b=at(hi);
+    if(a===null||b===null) return null;
+    if(a>=0) return lo;                       // already there without burning
+    if(b<0) return null;                      // the whole budget does not reach it
+    for(let i=0;i<26;i++){ const m=(lo+hi)/2, v=at(m);
+      if(v===null) return null;
+      if(v<0) lo=m; else hi=m; }
+    return hi;
+  },
+  /* The first turning point of r after the burn — found by the integrator, not solved for,
+     so it is the apsis the ship actually flies through. */
+  apsisTime(L,segs){
+    const end=segs[segs.length-1].t1;
+    const probe=this.run(L,this.rec(L,segs,end));
+    if(!probe) return null;
+    const o=elements(MU_E,probe.x,probe.y,probe.vx,probe.vy);
+    if(!o.T||!isFinite(o.T)) return null;
+    let tA=null, prev=null, prevT=0, rising=null;
+    flyRecording(L,this.rec(L,segs,end+o.T*1.05),S=>{
+      const r=hyp(S.x,S.y);
+      if(tA!==null||S.t<end){ prev=r; prevT=S.t; return; }
+      if(prev!==null){ const up=r>prev;
+        if(rising!==null&&up!==rising) tA=prevT;
+        rising=up; }
+      prev=r; prevT=S.t;
+    },this.FLY_CAP);
+    return tA;
+  },
+  tailEnd(L,segs){
+    const last=segs[segs.length-1].t1;
+    const S=this.run(L,this.rec(L,segs,last));
+    if(!S) return last+600;
+    const o=elements(MU_E,S.x,S.y,S.vx,S.vy);
+    const T=(o.T&&isFinite(o.T))?o.T:3600;
+    return last+Math.min(T*1.05,2e6);
+  },
+  /* One reference profile: a burn to move an apsis to rt, optionally a second at the far
+     apsis to close the transfer. This is the Hohmann every mission in the campaign flies. */
+  profile(L,r0,rt,two){
+    if(Math.abs(rt-r0)<1) return two?null:this.rec(L,[],this.tailEnd(L,[{t1:0.01}]));
+    const up=rt>r0, dir=up?'pro':'retro';
+    const margin=Math.max(2,rt*2e-4);
+    const t1=up?rt+margin:rt-margin;
+    const dvMax=Math.min(L.dv,this.DV_MAX);
+    const dv1=this.bisect(dv=>{
+      const S=this.run(L,this.rec(L,[this.seg(L,0,dv,dir)]));
+      if(!S) return null;
+      const o=elements(MU_E,S.x,S.y,S.vx,S.vy);
+      return up?(o.ra===null?1e12:o.ra):o.rp;
+    },0,dvMax,t1,up);
+    if(dv1===null||dv1<=0) return null;
+    const s1=this.seg(L,0,dv1,dir);
+    if(!two) return this.rec(L,[s1],this.tailEnd(L,[s1]));
+    const tA=this.apsisTime(L,[s1]);
+    if(tA===null) return null;
+    const t2=up?rt+margin:rt;
+    const mk=dv=>{ const d=this.dur(L,dv); return this.seg(L,Math.max(tA-d/2,s1.t1),dv,dir); };
+    const dv2=this.bisect(dv=>{
+      const S=this.run(L,this.rec(L,[s1,mk(dv)]));
+      if(!S) return null;
+      const o=elements(MU_E,S.x,S.y,S.vx,S.vy);
+      return up?o.rp:(o.ra===null?1e12:o.ra);
+    },0,Math.max(dvMax-dv1,0),t2,up);
+    if(dv2===null||dv2<=0) return null;
+    const segs=[s1,mk(dv2)];
+    return this.rec(L,segs,this.tailEnd(L,segs));
+  },
+  targets(L,r0){
+    const set=[r0];
+    const add=r=>{ if(r>R_E+80&&r<L.maxR*0.8&&!set.some(x=>Math.abs(x-r)<1)) set.push(r); };
+    for(const g of L.spec.goals){ const K=this.KINDS[g.k];
+      if(K.n>1){ add(R_E+(g.a+g.b)/2); add(R_E+g.a); add(R_E+g.b); }
+      else if(K.radial) add(R_E+g.a); }
+    return set.slice(0,8);
+  },
+  solve(L){
+    const st=L.setup(), r0=hyp(st.x,st.y);
+    let best=null, tried=0;
+    for(const rt of this.targets(L,r0)) for(const two of [false,true]){
+      const rec=this.profile(L,r0,rt,two);
+      if(!rec) continue;
+      tried++;
+      const res=this.fly(L,rec);
+      if(res.win&&(!best||res.dv<best.dv)) best={rec:res.rec,dv:res.dv};
+    }
+    return best?{ok:true,dv:best.dv,rec:best.rec,tried:tried}:{ok:false,dv:0,rec:null,tried:tried};
+  },
+
+  /* ---- the wire format ----
+       d1~<name>~<alt0>~<dv>~<s3>~<s2>~<goals>~<RUNC reference run>
+       name : [A-Za-z0-9 -], spaces written as _     goals: kind*a[*b], joined by !
+     Plain text for the same reasons RUNC is (legible in a teacher's URL bar, survives a
+     hand-edit, needs no btoa), and every separator is a character encodeURIComponent leaves
+     alone, so a shared level is byte-identical inside a URL. The run keeps its own `~`
+     separators and comes LAST, so the head is split at the first seven and the rest is the
+     proof. A wire that is not in canonical form is rejected rather than guessed at. */
+  head(spec){
+    return 'd1~'+String(spec.name).replace(/ /g,'_')+'~'+spec.alt0+'~'+spec.dv+'~'+spec.s3+'~'+
+      spec.s2+'~'+spec.goals.map(g=>this.KINDS[g.k].n>1?(g.k+'*'+g.a+'*'+g.b):(g.k+'*'+g.a)).join('!');
+  },
+  encode(spec,proof){ const run=RUNC.encode(proof); return run?this.head(spec)+'~'+run:''; },
+  /* Hostile until proven otherwise, in the RUNC tradition: null on anything not fully
+     understood, because a half-parsed level would open as a plausible-looking lie. */
+  decode(str){
+    if(typeof str!=='string'||!str.length||str.length>20000) return null;
+    const p=[]; let from=0;
+    for(let k=0;k<7;k++){ const j=str.indexOf('~',from); if(j<0) return null;
+      p.push(str.slice(from,j)); from=j+1; }
+    const headStr=str.slice(0,from-1), run=str.slice(from);
+    if(p[0]!=='d1') return null;
+    if(!/^[A-Za-z0-9_-]{1,40}$/.test(p[1])) return null;
+    const num=s=>/^[0-9]+(\.[0-9]+)?$/.test(s)?Number(s):null;   // no exponents, no signs, no NaN
+    const alt0=num(p[2]), dv=num(p[3]), s3=num(p[4]), s2=num(p[5]);
+    if(alt0===null||dv===null||s3===null||s2===null) return null;
+    if(!p[6].length) return null;
+    const parts=p[6].split('!');
+    if(!parts.length||parts.length>this.MAX_GOALS) return null;
+    const goals=[];
+    for(const q of parts){
+      const w=q.split('*'), K=this.KINDS[w[0]];
+      if(!K||w.length!==K.n+1) return null;
+      const a=num(w[1]); if(a===null) return null;
+      const g={k:w[0],a:a};
+      if(K.n>1){ const b=num(w[2]); if(b===null) return null; g.b=b; }
+      goals.push(g);
+    }
+    const spec={name:p[1].replace(/_/g,' ').trim(),alt0:alt0,dv:dv,s3:s3,s2:s2,goals:goals};
+    if(!spec.name) return null;
+    if(this.head(spec)!==headStr) return null;          // canonical form only
+    if(this.validate(spec).length) return null;         // the rules the editor is held to
+    const proof=RUNC.decode(run);
+    if(!proof) return null;
+    if(proof.n!==this.nOf(spec)) return null;           // the run is bound to the spec it proved
+    return {spec:spec,proof:proof};
+  },
+  /* The whole gate in one call: parse, compile, and RE-FLY the reference run. A link whose
+     proof does not actually complete the mission inside its own budget is dropped, so the
+     refusal survives the trip through the URL rather than living only in the editor. */
+  accept(str){
+    const d=this.decode(str);
+    if(!d) return null;
+    const draft=this.build(d.spec);
+    if(d.proof.n!==draft.n) return null;
+    const res=this.fly(draft,d.proof);
+    if(!res.win||res.dv>d.spec.dv) return null;
+    return this.build(d.spec,d.proof,res.dv);
+  },
+};
+
 /* ============================== GAME STATE ============================== */
 const cv=document.getElementById('space'), ctx=cv.getContext('2d');
 let W=0,H=0,DPR=1;
@@ -2313,7 +2801,8 @@ function startLevel(L){
   /* A shared run is the ghost for as long as you keep flying the mission it belongs to, so a
      retry still races it. With no challenge, endLevel falls back to your own previous best. */
   G.ghost=(G.challenge&&G.challenge.n===L.n)?G.challenge:null;
-  G.ghostLabel=G.ghost?'THE SHARED RUN':'';
+  // a designed mission's ghost is the reference run that proved it flyable (P5)
+  G.ghostLabel=G.ghost?(G.ghost.ref?STR.wsRefPilot:'THE SHARED RUN'):'';
   /* Debt R7 made the ghost visible DURING flight, so it has to exist during flight: with no
      shared run, your own previous best is loaded here rather than discovered by endLevel.
      (endLevel's own late load still stands behind this, and still reads the stored best
@@ -2331,7 +2820,8 @@ function startLevel(L){
   if(G.ghost&&G.ghost.segs&&G.ghost.segs.length){
     const tr=RPL.track(L,G.ghost);
     if(tr) G.rival={track:tr,label:G.ghostLabel,
-      tag:G.ghost===G.challenge?STR.rivalTag:STR.rivalBestTag,x:0,y:0,t:0,done:false};
+      tag:G.ghost.ref?STR.wsRefTag:(G.ghost===G.challenge?STR.rivalTag:STR.rivalBestTag),
+      x:0,y:0,t:0,done:false};
   }
   if(G.rival) HINTS.show('rival',STR.hintRival);
   G.cam.zoom=L.zoom0; G.cam.focus=L.focus0||'ship'; G.cam.panX=0; G.cam.panY=0;
@@ -2489,7 +2979,21 @@ function endLevel(win,msg,boom){
   const L=G.L,S=G.S;
   REC.stop();
   G.run=REC.take(L,S);                      // the flight just flown — the result screen replays it
-  if(win&&!L.free){
+  /* A designed mission is graded — the author picked the star thresholds and the result card
+     honours them — but its score lands in its OWN map, under its own reserved key. Nothing in
+     the campaign reads SAVE.data.sandbox: not the grid, not the Journey, not
+     ROUTE.isNewPlayer(). So a class that flies a teacher's ?level= link still arrives at the
+     campaign as new players, which is the §2.1 authorization rule at its hardest yet. */
+  if(win&&L.sandbox){
+    const used=Math.round(S.dvUsed*1000), id='l'+L.n;
+    const stars=used<=L.stars[0]?3:used<=L.stars[1]?2:1;
+    const sb=SAVE.data.sandbox=SAVE.data.sandbox||{}, was=sb[id];
+    sb[id]={stars:Math.max((was&&was.stars)||0,stars),
+      best:Math.min((was&&was.best)||1e12,used), done:true};
+    SAVE.store();
+    G.over.stars=stars;
+  }
+  else if(win&&!L.free){
     const used=Math.round(S.dvUsed*1000);
     const stars=used<=L.stars[0]?3:used<=L.stars[1]?2:1;
     const id='l'+L.n;
@@ -3915,7 +4419,9 @@ const JOURNEY={
 /* ============================== UI ============================== */
 const $=id=>document.getElementById(id);
 // lessons (n<=0) and the sandbox aren't numbered missions — show their tag alone
-const missionTag=L=>(L.n>0&&!L.free?'MISSION '+String(L.n).padStart(2,'0')+' · ':'')+L.tag;
+/* A designed mission is graded but is NOT mission number 947 — its number is a hash in the
+   sandbox range and means nothing to a player, so it wears its tag alone (P5). */
+const missionTag=L=>(L.n>0&&!L.free&&!L.sandbox?'MISSION '+String(L.n).padStart(2,'0')+' · ':'')+L.tag;
 /* Which of the six standard rows the narrow strip always carries. Matched by label rather
    than index so reordering the table above cannot silently change what a phone shows.
    The level's own hud() rows are appended to these and are never filtered. */
@@ -4174,7 +4680,7 @@ const UI={
     }
   },
   SCREENS:['titleScreen','journeyScreen','epilogueScreen','levelScreen','briefScreen','resultScreen',
-    'pauseScreen','wellScreen','holeScreen','wandScreen','journalScreen','accessScreen'],
+    'pauseScreen','wellScreen','holeScreen','wandScreen','journalScreen','accessScreen','designScreen'],
   showScreen(id){ this.SCREENS.forEach(s=>$(s).classList.toggle('hidden',s!==id));
     this.setInert(this.SCREENS.indexOf(id)>=0);
     if(!id) return;
@@ -4205,7 +4711,7 @@ const UI={
   FOCUS:{titleScreen:['startBtn'], journeyScreen:['jnyNextBtn','jnyGridBtn'],
     epilogueScreen:['epiBackBtn'], levelScreen:['backTitleBtn'], briefScreen:['launchBtn'],
     resultScreen:['rsNextBtn','rsRetryBtn','rsLevelsBtn'], pauseScreen:['psResumeBtn'],
-    journalScreen:['jBackBtn'], accessScreen:['accBackBtn'],
+    journalScreen:['jBackBtn'], accessScreen:['accBackBtn'], designScreen:['dsFlyBtn','dsBackBtn'],
     wellScreen:['wNext','wExit'], holeScreen:['hNext','hExit'], wandScreen:['nNext','nExit']},
   focusScreen(id){
     /* The mission grid is a list, not a form, and the list IS the screen — so focus goes to
@@ -4299,6 +4805,9 @@ const UI={
       $('resultFact').textContent=ov.msg||'';
       $('rsNextBtn').style.display='none';
     }
+    // the designer's own loop is design → fly → fix, so a designed mission's result card
+    // offers the way back into the workshop rather than out to a mission grid it is not on
+    $('rsWorkBtn').style.display=L.sandbox?'inline-block':'none';
     this.buildReplay(L);
     this.showScreen('resultScreen');
   },
@@ -4575,6 +5084,13 @@ const SHARE={
     if(!enc){ UI.toast(STR.nothingToShare,'warn'); return; }
     this.copy(this.url('mission='+L.n+'&run='+enc),$('rpLinkBtn'),STR.linkRace);
   },
+  /* A designed mission travels whole: the spec AND the reference run that proved it flyable.
+     There is no form of this link that carries one without the other (P5). */
+  level(spec,proof){
+    const enc=DSGN.encode(spec,proof);
+    if(!enc){ UI.toast(STR.nothingToShare,'warn'); return; }
+    this.copy(this.url('level='+enc),$('dsLinkBtn'),STR.wsLinkLevel);
+  },
 };
 
 /* ============================== DISPLAY & ACCESS ==============================
@@ -4625,6 +5141,191 @@ const ACCESS={
 $('accessBtn').onclick=()=>{ AUD.click(); ACCESS.open('title'); };
 $('psAccessBtn').onclick=()=>{ AUD.click(); ACCESS.open('paused'); };
 $('accBackBtn').onclick=()=>{ AUD.click(); ACCESS.close(); };
+
+/* ============================== THE WORKSHOP · SCREEN ==============================
+   The presentation half of P5. DSGN (above GAME STATE) owns no DOM at all — that is what
+   lets the suite call the schema, the codec and the solver directly — so everything that
+   touches a field or a card lives here, the same split FLIGHT RECORDER / REPLAY ON THE
+   RESULT SCREEN already uses.
+
+   The model is `WORK.spec` and the DOM is a view over it: every control calls set()/setGoal()
+   and the form is repainted from the model, never read back out of the page. That is what
+   makes the editor drivable headlessly AND what keeps one source of truth for what gets
+   encoded into a link.
+
+   Two rules the buttons enforce, and the reason each is where it is:
+     TEST FLY  opens as soon as the spec is legal — an author must be able to fly a draft.
+     🔗 LINK   opens only once the solver has produced a run that completes the mission.
+               There is no third state and no override. */
+const WORK={
+  spec:null, clean:null, problems:[], solved:null, back:'title', rows:{}, inputs:{},
+  /* The mission the workshop opens on: a 300 km start, up to a 1,200 km apoapsis, rounded
+     off. Deliberately solvable, so a first-time author's first VERIFY says yes. */
+  DEF:{name:'Low Lap', alt0:300, dv:1200, s3:600, s2:800,
+    goals:[{k:'ap',a:1200},{k:'ecc',a:0.02}]},
+  FIELDS:[
+    {f:'name', lab:()=>STR.wsFName, cls:'nm',  type:'text'},
+    {f:'alt0', lab:()=>STR.wsFAlt,  cls:'num', type:'number', unit:'km'},
+    {f:'dv',   lab:()=>STR.wsFDv,   cls:'num', type:'number', unit:'m/s'},
+    {f:'s3',   lab:()=>STR.wsFS3,   cls:'num', type:'number', unit:'m/s'},
+    {f:'s2',   lab:()=>STR.wsFS2,   cls:'num', type:'number', unit:'m/s'},
+  ],
+  init(){
+    $('designBtn').onclick=()=>{ AUD.init(); AUD.click(); this.open('title'); };
+    $('designBtn2').onclick=()=>{ AUD.init(); AUD.click(); this.open('levels'); };
+    $('dsAddBtn').onclick=()=>{ AUD.click(); this.addGoal(); };
+    $('dsResetBtn').onclick=()=>{ AUD.click(); this.reset(); };
+    $('dsBackBtn').onclick=()=>{ AUD.click(); this.close(); };
+    $('dsVerifyBtn').onclick=()=>{ AUD.click(); this.verify(); };
+    $('dsFlyBtn').onclick=()=>{ AUD.click(); this.fly(); };
+    $('dsLinkBtn').onclick=()=>{ AUD.click(); this.share(); };
+    $('rsWorkBtn').onclick=()=>{ AUD.click(); this.open('title'); };
+  },
+  open(from){
+    this.back=from||'title';
+    if(!this.spec) this.reset(true); else this.recheck();
+    UI.showHud(false);
+    G.mode='design';
+    if(!G.demo) startDemo();
+    this.render();
+    UI.showScreen('designScreen');
+    HINTS.show('workshop',STR.hintWorkshop);
+  },
+  close(){ if(this.back==='levels') goLevels();
+    else { G.mode='title'; UI.showScreen('titleScreen'); } },
+  reset(quiet){ this.spec=JSON.parse(JSON.stringify(this.DEF)); this.recheck();
+    if(!quiet) this.render(); },
+  /* Re-validate against the canonical form of whatever is currently typed. Any edit throws
+     away the last verification — a link must never carry a proof of a different mission. */
+  recheck(){ this.solved=null; this.clean=DSGN.norm(this.spec);
+    this.problems=DSGN.validate(this.clean); },
+  set(f,v){ this.spec[f]=v; this.recheck(); this.paint(); },
+  setGoal(i,f,v){
+    const g=this.spec.goals[i]; if(!g) return;
+    if(f==='k'){
+      const K=DSGN.KINDS[v]; if(!K) return;
+      g.k=v; g.a=K.def; if(K.n>1) g.b=K.def2; else delete g.b;
+      this.recheck(); this.render(); return;
+    }
+    g[f]=v; this.recheck(); this.paint();
+  },
+  addGoal(){ if(this.spec.goals.length>=DSGN.MAX_GOALS) return;
+    this.spec.goals.push({k:'pe',a:DSGN.KINDS.pe.def}); this.recheck(); this.render(); },
+  delGoal(i){ this.spec.goals.splice(i,1); this.recheck(); this.render(); },
+  /* The compiled level: with its proof and its reference cost once verified, a bare draft
+     before that. Built fresh each time, so it can never be stale against the form. */
+  level(){ return (this.solved&&this.solved.ok)
+    ? DSGN.build(this.clean,this.solved.rec,this.solved.dv) : DSGN.build(this.clean); },
+  verify(){
+    this.recheck();
+    if(this.problems.length){ this.paint(); return null; }
+    this.solved=DSGN.solve(DSGN.build(this.clean));
+    this.paint();
+    UI.announce($('dsVerdict').textContent);
+    return this.solved;
+  },
+  fly(){
+    this.recheck();
+    if(this.problems.length){ this.paint(); return false; }
+    const L=this.level();
+    // the reference run is the ghost you race, through the same G.challenge door ?run= uses
+    G.challenge=L.proof?Object.assign({},L.proof,{ref:true}):null;
+    G.fromJourney=false; G.journeyRun=false;
+    UI.hideScreens();
+    startLevel(L);
+    return true;
+  },
+  share(){ if(!(this.solved&&this.solved.ok)) return;
+    SHARE.level(this.clean,this.solved.rec); },
+  /* A mission that arrived by link loads into the editor as well as onto the canvas, so the
+     thing a student receives is also a thing they can take apart and change. */
+  adopt(L){
+    this.spec=JSON.parse(JSON.stringify(L.spec));
+    this.recheck();
+    this.solved={ok:true,dv:L.ref,rec:L.proof,tried:0};
+    G.challenge=Object.assign({},L.proof,{ref:true});
+  },
+  /* ---- the view ---- */
+  field(f,labTxt,el,unit,cls){
+    const row=document.createElement('div'); row.className='dsRow';
+    const lab=document.createElement('span'); lab.className='dsLab'; lab.textContent=labTxt;
+    row.appendChild(lab); row.appendChild(el);
+    if(unit){ const u=document.createElement('span'); u.className='dsUnit'; u.textContent=unit;
+      row.appendChild(u); }
+    this.rows[f]=row;
+    return row;
+  },
+  input(type,cls,val,label,on){
+    const e=document.createElement('input');
+    e.type=type; e.className=cls; e.value=String(val);
+    if(e.setAttribute) e.setAttribute('aria-label',label);
+    e.oninput=()=>on(e.value); e.onchange=()=>on(e.value);
+    return e;
+  },
+  render(){
+    const form=$('dsForm'); form.innerHTML=''; this.rows={}; this.inputs={};
+    for(const F of this.FIELDS){
+      const inp=this.input(F.type,F.cls,this.spec[F.f],F.lab(),v=>this.set(F.f,v));
+      this.inputs[F.f]=inp;
+      form.appendChild(this.field(F.f,F.lab(),inp,F.unit));
+    }
+    this.spec.goals.forEach((g,i)=>{
+      const K=DSGN.KINDS[g.k]||DSGN.KINDS.ap, name=STR.f('wsFGoal',{n:i+1});
+      const row=document.createElement('div'); row.className='dsRow';
+      const lab=document.createElement('span'); lab.className='dsLab'; lab.textContent=name;
+      row.appendChild(lab);
+      const sel=document.createElement('select');
+      if(sel.setAttribute) sel.setAttribute('aria-label',name);
+      for(const k of DSGN.KEYS()){
+        const op=document.createElement('option');
+        op.value=k; op.textContent=STR[DSGN.KINDS[k].pick];
+        if(k===g.k){ op.selected=true; if(op.setAttribute) op.setAttribute('selected','selected'); }
+        sel.appendChild(op);
+      }
+      sel.value=g.k;
+      sel.onchange=()=>this.setGoal(i,'k',sel.value);
+      row.appendChild(sel);
+      row.appendChild(this.input('number','num',g.a,name,v=>this.setGoal(i,'a',v)));
+      if(K.n>1) row.appendChild(this.input('number','num',g.b,name,v=>this.setGoal(i,'b',v)));
+      if(K.unit){ const u=document.createElement('span'); u.className='dsUnit'; u.textContent=K.unit;
+        row.appendChild(u); }
+      const del=document.createElement('button');
+      del.className='ghostbtn'; del.textContent='✕';
+      if(del.setAttribute) del.setAttribute('aria-label',STR.f('wsRemoveGoal',{n:i+1}));
+      del.onclick=()=>{ AUD.click(); this.delGoal(i); };
+      row.appendChild(del);
+      this.rows['g'+i]=row;
+      form.appendChild(row);
+    });
+    this.paint();
+  },
+  /* Everything that changes with a keystroke but not with the shape of the form: which rows
+     are marked, the problem list, the verdict, and which buttons are alive. */
+  paint(){
+    const bad={};
+    for(const p of this.problems) bad[p.f]=true;
+    for(const k in this.rows) this.rows[k].classList.toggle('bad',!!bad[k]);
+    const ul=$('dsProblems'); ul.innerHTML='';
+    for(const p of this.problems){
+      const li=document.createElement('li'); li.textContent=p.msg; ul.appendChild(li); }
+    const v=$('dsVerdict');
+    v.classList.remove('ok'); v.classList.remove('no');
+    if(this.problems.length) v.textContent=STR.wsFixFirst;
+    else if(!this.solved) v.textContent=STR.wsDraft;
+    else if(this.solved.ok){ v.classList.add('ok');
+      v.textContent=STR.f('wsVerdictOk',{dv:this.solved.dv.toLocaleString('en-US'),
+        budget:Math.round(this.clean.dv).toLocaleString('en-US')}); }
+    else { v.classList.add('no'); v.textContent=STR.f('wsVerdictNo',{n:this.solved.tried}); }
+    const live=!!(this.solved&&this.solved.ok);
+    $('dsLinkBtn').disabled=!live;
+    $('dsVerifyBtn').disabled=this.problems.length>0;
+    $('dsFlyBtn').disabled=this.problems.length>0;
+    $('dsAddBtn').disabled=this.spec.goals.length>=DSGN.MAX_GOALS;
+    $('dsMeta').textContent=live
+      ?STR.f('wsMetaOk',{dv:this.solved.dv.toLocaleString('en-US')}):STR.wsMetaDraft;
+  },
+};
+WORK.init();
 
 /* ============================== INPUT ============================== */
 /* Hold-to-act controls. THRUST and the two rotate buttons are pointer-held, which meant that
@@ -6628,6 +7329,8 @@ SAVE.store();
         ?lab=well&lesson=3  Energy Well Lab, lesson 3 (1-based in the URL, 0-based inside)
         ?lab=horizon&lesson=2 · ?lab=wanderer
         ?journey  ?journey=3 (scroll to Act III)  ?levels  ?journal  ?epilogue
+        ?level=<encoded>    a mission designed in the Workshop, with the reference run that
+                            proved it flyable — re-flown on arrival before it opens (P5)
         &chrome=min         embed mode — no doors out, saving untouched
 
       A deep link AUTHORIZES THE THING IT NAMES, AND NOTHING ELSE: ?mission=12 opens for a
@@ -6682,6 +7385,16 @@ const ROUTE={
       if(lab==='well'){ WELL.lesson=Math.min(i,WELL.LESSONS.length-1); UI.hideScreens(); WELL.open(); ok=true; }
       else if(lab==='horizon'){ HOLE.lesson=Math.min(i,HOLE.LESSONS.length-1); UI.hideScreens(); HOLE.open(); ok=true; }
       else if(lab==='wanderer'){ UI.hideScreens(); WAND.open(); ok=true; }
+    }
+    /* ?level= is the authorization rule's hardest case yet, because unlike ?run= a level is
+       CONTENT and will be tempting to persist. It grants exactly what ?mission= grants — the
+       mission it names, opened — and its score lands in SAVE.data.sandbox, which nothing in
+       the campaign reads. DSGN.accept re-flies the reference run the link carries before any
+       of that: a level whose own proof does not complete it is dropped, and a dropped level
+       lands on the title screen like any other garbage parameter. */
+    else if(p.has('level')){
+      const L=DSGN.accept(p.get('level'));
+      if(L){ WORK.adopt(L); ok=this.fly(L,go); }
     }
     else if(p.has('journey')){ JOURNEY.open(); ok=true;
       const act=parseInt(p.get('journey'),10);
