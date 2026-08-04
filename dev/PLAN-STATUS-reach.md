@@ -19,6 +19,11 @@ test that pins each), and the open debts.
 | 7 · New Physics | not started |
 | V · Visibility (debts R13–R15) | **DELIVERED & MERGED** — branch `visibility`, fast-forwarded to `main` @ `dcd8704` on Charlie's instruction (3 Aug 2026; off-plan debt slice from his field report). 18 suites green on merged `main` (new: `test-visibility.js`), three mutations run and all caught. Browser check pending (R16). Artifacts **not** republished. |
 
+**Programme closed 3 Aug 2026.** The three unstarted slices (4, 6, 7) and the open debts
+transfer to the successor programme — see `PLAN-payoff.md` / `PLAN-STATUS-payoff.md`. This
+document remains the record for slices 1–5 + Visibility and debts R1–R16; debt numbering
+continues there, so R-references stay unambiguous.
+
 **Current head:** `main` @ `dcd8704`, **18 suites green** (`ls dev/test-*.js` = 18, counted
 not quoted, 3 Aug 2026), tree clean. Merged on the testdrive copy — `origin/main` (and the
 MacBook's `~/Games`) trail until Charlie pulls and pushes; testdrive's GitHub auth cannot push
