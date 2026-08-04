@@ -71,7 +71,8 @@ const win = {
 const html = fs.readFileSync(path.join(__dirname, '..', 'orbit-academy.html'), 'utf8');
 const m = html.match(/<script>\n([\s\S]*)<\/script>/);
 if (!m) { console.error('could not find the <script> block'); process.exit(1); }
-const src = m[1] + '\n;globalThis.__X={WELL,G,UI,LEVELS,MU_E,R_E,elements,frame};\n';
+const src = m[1] + '\n;globalThis.__X={WELL,G,UI,LEVELS,MU_E,R_E,elements,frame,' +
+  'startLevel,step,INPUT,setLock,RUNC,REC,RPL,flyRecording,STR,hyp};\n';
 
 const sandbox = {
   document, window: win, localStorage: win.localStorage, performance: win.performance,
@@ -83,7 +84,8 @@ sandbox.globalThis = sandbox; sandbox.self = sandbox; sandbox.top = sandbox;
 vm.createContext(sandbox);
 try { vm.runInContext(src, sandbox, { filename: 'orbit-academy.html<script>' }); }
 catch (e) { console.error('FAIL  page script threw on load:\n', e); process.exit(1); }
-const { WELL, G, UI, MU_E, R_E, elements } = sandbox.__X;
+const { WELL, G, UI, LEVELS, MU_E, R_E, elements,
+        startLevel, step, INPUT, setLock, RUNC, RPL, flyRecording, STR, hyp } = sandbox.__X;
 
 /* ---------------- harness ---------------- */
 let ok = true;
@@ -211,6 +213,153 @@ chk('lab loop conserves energy while coasting',
   chk('game demo loop still steps after exit', G.S && Number.isFinite(G.S.x));
   WELL.open(); frames(20);
   chk('re-entering the lab works', G.mode === 'well' && finite(st())); }
+
+/* ---------------- SEE IT IN THE WELL (Payoff P3) ----------------
+ * A real L5 GEO Hohmann is flown LIVE through step() (the test-replay.js §2 pilot),
+ * recorded, and sent through the well-replay path. The energy trace the lab shows is then
+ * checked against energies THIS SUITE computes from an independent flyRecording of the same
+ * schedule — re-derived from replayed states, never sampled from the drawing — and the two
+ * rises in TOTAL are required to sit inside the schedule's two burn windows. */
+console.log('\n--- SEE IT IN THE WELL ---');
+const L5 = LEVELS.find(l => l.n === 5);
+let rec5;
+{
+  // make sure the game is out of the lab and into a live mission
+  WELL.close();
+  startLevel(L5);
+  const elOf = S => elements(MU_E, S.x, S.y, S.vx, S.vy);
+  let phase = 0, calls = 0;
+  while (!G.over && calls++ < 200000) {
+    const S = G.S, o = elOf(S);
+    if (phase === 0) {
+      if (o.ra !== null && o.ra - R_E >= 35786) { phase = 1; INPUT.thrust = false; setLock(null); }
+      else { setLock('pro'); INPUT.thrust = true; }
+    } else if (phase === 1) {
+      // warp down near apoapsis, then hand over the moment vr flips — a sign change
+      // cannot be stepped across the way a "within 20 km" window can
+      G.warpIdx = hyp(S.x, S.y) < o.ra - 5000 ? 8 : 4;
+      if (S.x * S.vx + S.y * S.vy <= 0) { phase = 2; G.warpIdx = 0; }
+    } else {
+      if (o.rp - R_E >= 35700) { INPUT.thrust = false; break; }
+      setLock('pro'); INPUT.thrust = true;
+    }
+    step(0.06);
+  }
+  /* Take the recording the way test-replay §2 does — the pilot circularizes at GEO but does
+     not chase L5's win condition; the result-card plumbing only needs G.over and G.run. */
+  sandbox.__X.REC.stop();
+  G.run = sandbox.__X.REC.take(G.L, G.S);
+  G.over = { win: true };
+  chk('the live GEO Hohmann is flown and recorded', !!G.run && G.run.segs.length === 2,
+      G.run ? G.run.segs.length + ' segments, ' + G.run.dv + ' m/s' : 'nothing recorded');
+  rec5 = G.run;
+  UI.showResult();
+  chk('the result card offers SEE IT IN THE WELL for an Earth-central engine mission',
+      els.rsWellBtn.style.display === 'inline-block', 'display=' + els.rsWellBtn.style.display);
+}
+{
+  // an engine-less level offers no button (and no replay panel — the standing rule)
+  const L17 = LEVELS.find(l => l.n === 17);
+  const keepRun = G.run, keepL = G.L, keepGhost = G.ghost;
+  G.run = null; G.ghost = null;
+  UI.buildReplay(L17);
+  chk('an engine-less level offers no replay panel and no well button',
+      els.rpWrap.style.display === 'none' && els.rsWellBtn.style.display === 'none');
+  // a Sun-central engine mission gets the panel but not the button: the lab's well is
+  // Earth's, and against the Sun's floor the whole transfer is a sliver (stated convention)
+  const L12 = LEVELS.find(l => l.n === 12);
+  G.run = { n: 12, tEnd: 400, dv: 500,
+    segs: [{ t0: 0, t1: 20, lock: 'pro', fine: false, att: [] }] };
+  UI.buildReplay(L12);
+  chk('a Sun-central engine mission gets the replay panel but no well button',
+      els.rpWrap.style.display === 'block' && els.rsWellBtn.style.display === 'none');
+  G.run = keepRun; G.L = keepL; G.ghost = keepGhost;
+  UI.buildReplay(G.L);                          // restore the real result card
+}
+let indep;                                      // the suite's own re-fly of the schedule
+{
+  els.rsWellBtn.onclick();
+  chk('the button opens the well in replay mode', G.mode === 'well' && !!WELL.rep && WELL.running,
+      'mode=' + G.mode);
+  chk('the replay spans the recorded flight', Math.abs(WELL.rep.tEnd - rec5.tEnd) < 1,
+      WELL.rep.tEnd + ' vs ' + rec5.tEnd);
+  chk('lesson navigation is put away; EXIT and ↺ are the controls',
+      els.wPrev.style.display === 'none' && els.wNext.style.display === 'none' &&
+      els.wLinkBtn.style.display === 'none');
+
+  /* Independent ground truth: fly the same schedule ourselves, keep every substep, and
+     compute ε = v²/2 − μ/r from OUR states. The lab's stored track must agree at every one
+     of its own sample times — if its samples were smoothed, faked, or fed from the wrong
+     source, they stop being integrator states and this equality breaks. */
+  indep = { ts: [], eps: [] };
+  flyRecording(L5, rec5, s => { indep.ts.push(s.t);
+    indep.eps.push((s.vx * s.vx + s.vy * s.vy) / 2 - MU_E / hyp(s.x, s.y)); });
+  const epsAt = t => {                          // ε of the latest independent state ≤ t
+    let lo = 0, hi = indep.ts.length - 1;
+    if (t <= indep.ts[0]) return indep.eps[0];
+    if (t >= indep.ts[hi]) return indep.eps[hi];
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (indep.ts[m] <= t) lo = m; else hi = m; }
+    return indep.eps[lo];
+  };
+  let worst = 0;
+  const p = WELL.rep;
+  for (let i = 0; i < p.ts.length; i += 7) {
+    const mine = (p.vxs[i] * p.vxs[i] + p.vys[i] * p.vys[i]) / 2 - MU_E / hyp(p.xs[i], p.ys[i]);
+    worst = Math.max(worst, Math.abs(mine - epsAt(p.ts[i])));
+  }
+  chk('every stored replay state carries the independently re-derived energy',
+      worst < 1e-6, 'worst |Δε| = ' + worst.toExponential(2) + ' MJ/kg over ' +
+      Math.ceil(p.ts.length / 7) + ' samples');
+}
+{
+  /* Drive the replay start to end through the page's own rAF loop, reading the energy the
+     METER shows (recomputed from WELL.S, and checked against the wkTot cell) each frame.
+     TOTAL must rise exactly where the schedule burned and hold everywhere else. */
+  const p = WELL.rep, segs = rec5.segs;
+  WELL.rep.mult = 0.5;                          // ~6 s of sim per frame: each burn spans several frames
+  let prev = { t: 0, eps: en().eps }, rises = [], outside = 0, meterOff = 0, frames_n = 0;
+  while (!p.done && frames_n++ < 4500) {
+    frames(1);
+    const o = en(), t = p.cur;
+    const shown = parseFloat(els.wkTot.textContent);
+    if (Math.abs(shown - o.eps) > 0.06) meterOff++;         // wkTot prints toFixed(1)
+    const dE = o.eps - prev.eps;
+    if (dE > 0.02) {
+      const inBurn = segs.some(s => t >= s.t0 - 1e-6 && prev.t <= s.t1 + 1e-6);
+      if (inBurn) rises.push(t); else outside++;
+    }
+    prev = { t, eps: o.eps };
+  }
+  chk('the replay runs to completion on the one frame loop', p.done, frames_n + ' frames');
+  chk('the DOM meter shows the energy of the replayed state, every frame', meterOff === 0,
+      meterOff + ' frames off');
+  const inFirst = rises.filter(t => t <= segs[0].t1 + 1e-6).length;
+  const inSecond = rises.filter(t => t >= segs[1].t0 - 1e-6).length;
+  chk('TOTAL rises inside BOTH burn windows and nowhere else',
+      inFirst >= 3 && inSecond >= 3 && outside === 0,
+      inFirst + ' + ' + inSecond + ' rising frames in the two burns, ' + outside + ' outside');
+  chk('the replayed Δv total matches the recorded run',
+      Math.abs(WELL.dvUsed * 1000 - rec5.dv) < 25,
+      Math.round(WELL.dvUsed * 1000) + ' vs ' + rec5.dv + ' m/s');
+  chk('the marble was glowing exactly while the schedule burned',
+      WELL.thrust === 0 && WELL.repBurning(segs[0].t0 + 1) === true && WELL.repBurning((segs[0].t1 + segs[1].t0) / 2) === false);
+  // ↺ restarts the replay rather than a lesson
+  WELL.reset();
+  chk('↺ rewinds the replay', WELL.rep === p && p.cur === 0 && !p.done && WELL.dvUsed === 0);
+}
+{
+  // the exit returns whence it came: the result card, in over-mode, with the HUD back
+  WELL.close();
+  chk('EXIT returns to the result card',
+      G.mode === 'over' && !els.resultScreen.classList.contains('hidden') &&
+      els.wellScreen.classList.contains('hidden'), 'mode=' + G.mode);
+  chk('…and the replay state is gone', WELL.rep === null);
+  // and lesson mode still works afterwards, nav restored
+  WELL.open(); frames(10);
+  chk('the lab still opens as a lab afterwards', G.mode === 'well' && WELL.rep === null &&
+      els.wPrev.style.display === '' && els.wNext.style.display === '' && finite(st()));
+  WELL.close();
+}
 
 console.log(ok ? '\nWELL: ALL PASS' : '\nWELL: FAILURES');
 process.exit(ok ? 0 : 1);

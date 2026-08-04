@@ -778,6 +778,7 @@
       <div id="rpVerdict"></div>
       <div id="rpBtns">
         <button class="ghostbtn" id="rpPlayBtn">▶ REPLAY</button>
+        <button class="ghostbtn" id="rsWellBtn" style="display:none">◍ SEE IT IN THE WELL</button>
         <button class="ghostbtn" id="rpLinkBtn" data-explain="sharerun">🔗 LINK TO THIS RUN</button>
       </div>
     </div>
@@ -1328,6 +1329,23 @@ const STR={
   hintJourney:'your training is now a story — START TRAINING opens THE JOURNEY, six acts from a falling apple to a black hole',
   hintComet:'this level alone reaches 25,000,000× — hold . until the warp readout stops climbing, and scroll to zoom out',
   hintInvisible:'warp forward (.) and watch the TUG row: it flips from ▲ AHEAD to ▼ BEHIND as you pass the unseen mass. At the ◉ ABEAM reversal, aim straight out from the Sun (A / D) and press ⏎ to take a plate.',
+  hintRival:'the hollow ○ is your rival — where the run you are racing was at this same mission clock',
+  // --- the live rival (debt R7) ---
+  rivalTag:'RIVAL', rivalBestTag:'YOUR BEST',
+  bfGhostNote:'⚑ A SHARED RUN IS LOADED — you fly this mission against its ghost',
+  // --- the well replay (SEE IT IN THE WELL, Payoff P3) ---
+  wellRepTag:'YOUR FLIGHT', wellRepStep:'WELL REPLAY',
+  wellRepBody:'This is the run you just flew, re-flown from its burn schedule through the same '+
+    'physics and dropped into the energy well. The marble is your ship. While it coasts, the '+
+    'amber and blue bars only <b>trade</b> — but each of your <b class="hot">{n} burn(s)</b> '+
+    '({dv} m/s in all) moves the cyan TOTAL line itself.',
+  wellRepThird:'One more honest wrinkle: the <b>{name}</b> also pulled on you. This funnel is '+
+    'Earth’s two-body well, so where TOTAL moves with <i>no</i> burn, that is a third '+
+    'body doing work the funnel cannot draw.',
+  wellRepHint:'follow the cyan TOTAL line in the ENERGY METER — it steps up at each burn and holds through every coast.',
+  wellRepMeterSub:'your flight’s energies, live from the replay',
+  wellRepDone:'REPLAY COMPLETE — ↺ flies it again · EXIT returns to your result.',
+  energyThird:'◐ TOTAL moving with no burn — a third body is doing the work',
   /* `{name}` substitution. Unknown keys are left in place rather than blanked, so a mistyped
      placeholder shows up on screen as `{tpo}` instead of vanishing silently. */
   f(k,v){ const s=this[k]; if(typeof s!=='string') return String(k);
@@ -2296,6 +2314,26 @@ function startLevel(L){
      retry still races it. With no challenge, endLevel falls back to your own previous best. */
   G.ghost=(G.challenge&&G.challenge.n===L.n)?G.challenge:null;
   G.ghostLabel=G.ghost?'THE SHARED RUN':'';
+  /* Debt R7 made the ghost visible DURING flight, so it has to exist during flight: with no
+     shared run, your own previous best is loaded here rather than discovered by endLevel.
+     (endLevel's own late load still stands behind this, and still reads the stored best
+     BEFORE the new one overwrites it — this runs earlier still, so that contract holds.) */
+  if(!G.ghost){
+    const prev=(SAVE.data.runs||{})['l'+L.n];
+    if(prev){ const g=RUNC.decode(prev);
+      if(g){ const pb=SAVE.data.best['l'+L.n];
+        g.dv=pb!==undefined?pb:null; G.ghost=g; G.ghostLabel='YOUR PREVIOUS BEST'; } }
+  }
+  /* The live rival (debt R7): the ghost's schedule flown once, here, into a time-indexed
+     track that a render pass reads and nothing writes. G.rival is the marker's one named
+     home — the .srOnly mirror of canvas annotations (debt R10, slice P4) mirrors from it. */
+  G.rival=null;
+  if(G.ghost&&G.ghost.segs&&G.ghost.segs.length){
+    const tr=RPL.track(L,G.ghost);
+    if(tr) G.rival={track:tr,label:G.ghostLabel,
+      tag:G.ghost===G.challenge?STR.rivalTag:STR.rivalBestTag,x:0,y:0,t:0,done:false};
+  }
+  if(G.rival) HINTS.show('rival',STR.hintRival);
   G.cam.zoom=L.zoom0; G.cam.focus=L.focus0||'ship'; G.cam.panX=0; G.cam.panY=0;
   UI.syncFocus();
   G.demo=false;
@@ -3362,6 +3400,19 @@ function render(now){
     ctx.fillStyle=PC.a('gold',0.95); ctx.font='10px monospace';
     ctx.fillText('NODE Δv '+Math.round(dvm).toLocaleString('en-US')+' m/s',sx+10,sy+16);
   }
+  // the live rival (debt R7): where the run you are racing was at this same mission clock,
+  // read off RPL's time-indexed track. A render pass — it writes nothing but G.rival's own
+  // marker fields, which are the named home the .srOnly mirror (debt R10) reads later.
+  if(G.rival&&G.mode==='run'&&!G.demo&&!G.over){
+    const tr=G.rival.track, tt=Math.min(G.S.t,tr.tEnd);
+    const [rx,ry]=RPL.at(tr,tt);
+    G.rival.x=rx; G.rival.y=ry; G.rival.t=tt; G.rival.done=G.S.t>=tr.tEnd;
+    const [sx,sy]=w2s(rx,ry);
+    ctx.strokeStyle=PC.a('dim',0.9); ctx.lineWidth=1.6;
+    ctx.beginPath(); ctx.arc(sx,sy,5,0,Math.PI*2); ctx.stroke();
+    ctx.fillStyle=PC.a('dim',0.95); ctx.font='10px monospace';
+    ctx.fillText(G.rival.tag+(G.rival.done?' ✓':''),sx+9,sy-6);
+  }
   // ship (hidden once destroyed)
   if(!(G.over&&G.over.boom)) drawShip(now);
   // particles
@@ -4201,7 +4252,10 @@ const UI={
     (L.objectives.length?L.objectives:[{label:STR.freeFlightObj}]).forEach(o=>{
       const li=document.createElement('li'); li.textContent=o.label; ul.appendChild(li); });
     $('bfTip').textContent=STR.f('flightTip',{tip:L.brief.tip});
-    $('bfMeta').innerHTML=(L.dv?STR.f('dvBudget',{dv:L.dv.toLocaleString('en-US')}):STR.noEngine)+(L.free?'':STR.f('starsUnder',{dv:L.stars[0].toLocaleString('en-US')}));
+    /* Debt R8: a ?run= link is a race, and the briefing it lands on should say so before
+       the player commits — the URL itself is opaque about what it carries. */
+    $('bfMeta').innerHTML=(L.dv?STR.f('dvBudget',{dv:L.dv.toLocaleString('en-US')}):STR.noEngine)+(L.free?'':STR.f('starsUnder',{dv:L.stars[0].toLocaleString('en-US')}))
+      +(G.challenge&&G.challenge.n===L.n?'<br>'+STR.bfGhostNote:'');
     this.showScreen('briefScreen');
     G.mode='brief';
   },
@@ -4254,8 +4308,12 @@ const UI={
     const wrap=$('rpWrap');
     RPL.stop();
     const rec=G.run;
-    if(!rec||!rec.segs.length){ wrap.style.display='none'; return; }
+    if(!rec||!rec.segs.length){ wrap.style.display='none'; $('rsWellBtn').style.display='none'; return; }
     wrap.style.display='block';
+    /* SEE IT IN THE WELL (Payoff P3): only where the lab's well IS this mission's well —
+       an Earth-central engine mission. L12 rides the Sun's well; against that floor its
+       whole transfer is a ~0.05% sliver of the meter, so it honestly gets no button. */
+    $('rsWellBtn').style.display=L.central===EARTH_CENTRAL?'inline-block':'none';
     const ghost=G.ghost&&G.ghost.n===L.n?G.ghost:null;
     const built=RPL.build(L,rec,ghost,G.ghostLabel);
     if(!built){ wrap.style.display='none'; return; }
@@ -4610,6 +4668,7 @@ $('muteBtn').onclick=()=>{ AUD.init(); AUD.muted=!AUD.muted; SAVE.data.muted=AUD
 $('explainBtn').onclick=()=>{ AUD.click(); EXP.toggle(); };
 $('exposeBtn').onclick=()=>{ AUD.init(); doExpose(); };
 $('rpPlayBtn').onclick=()=>{ AUD.click(); RPL.play(); };
+$('rsWellBtn').onclick=()=>{ AUD.click(); if(G.run&&G.L) WELL.openReplay(G.L,G.run,'result'); };
 $('rpLinkBtn').onclick=()=>{ AUD.click(); if(G.run&&G.L) SHARE.run(G.L,G.run); };
 $('bfLinkBtn').onclick=()=>{ AUD.click(); if(G.pendingLevel) SHARE.mission(G.pendingLevel); };
 $('wLinkBtn').onclick=()=>{ AUD.click(); SHARE.lab('well',WELL.lesson,$('wLinkBtn')); };
@@ -4922,7 +4981,7 @@ const WELL={
   cv:null,g:null,W:0,H:0,DPR:1,
   cam:{yaw:0.55,el:0.52,zoom:1,spin:true},
   S:null, trail:[], dvUsed:0, thrust:0, speedIdx:2,
-  lesson:0, showGraph:false, auto:null, msg:'', msgT:-1e9, running:false,
+  lesson:0, showGraph:false, auto:null, msg:'', msgT:-1e9, running:false, rep:null,
   sc:1, ox:0, oy:0, DEPTH:1, Rview:34000, RviewT:34000,
 
   /* ---------- state helpers ---------- */
@@ -5089,10 +5148,121 @@ const WELL={
     this.resize(); this.setLesson(this.lesson); this.running=true;
   },
   close(){ this.running=false; this.thrust=0;
+    if(this.rep){ this.rep=null;
+      if(this.from==='result'){ this.from=null;
+        /* the exit returns whence it came (the WAND.close() `from` pattern): the result
+           card is still the player's context, mode and HUD restored with it */
+        G.mode='over'; UI.showHud(true); UI.showScreen('resultScreen');
+        RPL.stop(); RPL.draw(RPL.dur());
+        return; } }
     if(this.from==='journey'){ this.from=null; JOURNEY.open(); return; }
     G.mode='title'; UI.showScreen('titleScreen'); if(!G.demo) startDemo(); },
 
+  /* ---------- SEE IT IN THE WELL (Payoff P3 — Reach slice 4's B2) ----------
+     A finished mission's schedule, re-flown ONCE through flyRecording (the game's own
+     integrator from the level's own setup() — never a stored path from anywhere else),
+     kept as a dense record of true integrator states, and played back into the lab's S.
+     Everything downstream — el(), the meter, the plane, the column, fitR — reads S exactly
+     as it does in a lesson, so the marble IS the mission.
+
+     Conventions, stated: (1) the well is the LAB's well — Earth's, floor at
+     PHI0 = −μE/R_E, energies specific — so the button offers itself only on Earth-central
+     engine missions. L12 rides the Sun's well: against the Sun's surface-anchored floor its
+     whole transfer is a ~0.05% sliver of the meter, a lie of flatness, so it gets no
+     button (UI.buildReplay). (2) Playback HOLDS the latest integrator state rather than
+     interpolating between states: an interpolated chord near periapsis invents ~0.002 MJ/kg
+     of energy, which is 20× the meter's own "engine on" threshold — held states keep the
+     coasting TOTAL locked to integrator precision. (3) A third body's work (the Moon on
+     L8–L11) shows as TOTAL moving with no burn; the card says so, and the lock note names
+     it rather than blaming an engine that is not lit. */
+  REP_SECS:26,                  // one full mission replays in ~26 s at 1×
+  buildReplay(L,rec){
+    if(!rec||!rec.segs||!rec.segs.length) return null;
+    const ts=[],xs=[],ys=[],vxs=[],vys=[];
+    const gap=Math.max(rec.tEnd/1600,1e-6);
+    let last=-1e9,maxR=0;
+    const keep=s=>{ ts.push(s.t); xs.push(s.x); ys.push(s.y); vxs.push(s.vx); vys.push(s.vy);
+      last=s.t; const r=hyp(s.x,s.y); if(r>maxR) maxR=r; };
+    // every burning substep is kept — the TOTAL line's kicks are the whole point
+    const S=flyRecording(L,rec,(s,tv)=>{ if(tv||s.t-last>=gap) keep(s); });
+    if(ts.length<2||!isFinite(S.x)) return null;
+    if(S.t>last) keep(S);
+    return {L:L,rec:rec,ts:ts,xs:xs,ys:ys,vxs:vxs,vys:vys,maxR:maxR,
+      tEnd:Math.min(rec.tEnd,S.t),cur:0,mult:1,done:false};
+  },
+  /* The latest true state at or before t — held, not interpolated (see convention 2). */
+  repAt(t){
+    const p=this.rep, ts=p.ts, n=ts.length;
+    if(t<=ts[0]) return {x:p.xs[0],y:p.ys[0],vx:p.vxs[0],vy:p.vys[0]};
+    if(t>=ts[n-1]) return {x:p.xs[n-1],y:p.ys[n-1],vx:p.vxs[n-1],vy:p.vys[n-1]};
+    let lo=0,hi=n-1;
+    while(hi-lo>1){ const m=(lo+hi)>>1; if(ts[m]<=t) lo=m; else hi=m; }
+    return {x:p.xs[lo],y:p.ys[lo],vx:p.vxs[lo],vy:p.vys[lo]};
+  },
+  repDv(t){
+    const p=this.rep; let dv=0;
+    for(const s of p.rec.segs){ if(t<=s.t0) break;
+      dv+=p.L.accel*(s.fine?0.1:1)*(Math.min(t,s.t1)-s.t0); }
+    return dv;
+  },
+  repBurning(t){ return this.rep.rec.segs.some(s=>t>=s.t0&&t<s.t1); },
+  openReplay(L,rec,from){
+    const rep=this.buildReplay(L,rec);
+    if(!rep) return false;
+    if(!this.cv){ this.build(); }
+    this.from=from||null;
+    G.mode='well'; INPUT.thrust=false; AUD.thrust(false);
+    UI.showHud(false); UI.showScreen('wellScreen');
+    this.resize();
+    this.rep=rep;
+    this.repCard(L,rec);
+    this.repReset();
+    this.running=true;
+    return true;
+  },
+  repCard(L,rec){
+    $('wLessonTag').textContent=STR.wellRepTag;
+    $('wStep').textContent=STR.wellRepStep;
+    $('wLessonName').textContent=missionTag(L)+' · '+L.name;
+    const third=L.rails.filter(b=>b.mu).map(b=>b.name).join(' + ');
+    $('wLessonBody').innerHTML=STR.f('wellRepBody',{n:rec.segs.length,
+      dv:(rec.dv!==undefined&&rec.dv!==null?rec.dv:0).toLocaleString('en-US')})
+      +(third?'<br><br>'+STR.f('wellRepThird',{name:third}):'');
+    $('wLessonHint').innerHTML='<b>WATCH — </b>'+STR.wellRepHint;
+    $('wActBar').innerHTML='';
+    $('wPredict').classList.remove('on');
+    // lesson navigation has no meaning inside a replay; EXIT and ↺ are the controls
+    $('wPrev').style.display='none'; $('wNext').style.display='none';
+    $('wLinkBtn').style.display='none';
+  },
+  repReset(){
+    const p=this.rep;
+    p.cur=0; p.done=false;
+    this.auto=null; this.ref=null;
+    const s=this.repAt(0);
+    this.S={t:0,x:s.x,y:s.y,vx:s.vx,vy:s.vy};
+    this.trail.length=0; this.dvUsed=0; this.thrust=0;
+    this.msg=''; this.ePrev=this.el().eps;
+    $('wMeterSub').textContent=STR.wellRepMeterSub;
+    const o=this.el();
+    this.Rview=this.RviewT=this.fitR(o);
+    this.syncSpeed(); this.setThrustBtns();
+  },
+  repStep(realDt){
+    const p=this.rep, S=this.S;
+    if(p.done) return;
+    p.cur=Math.min(p.cur+realDt*(p.tEnd/this.REP_SECS)*p.mult,p.tEnd);
+    const s=this.repAt(p.cur);
+    S.t=p.cur; S.x=s.x; S.y=s.y; S.vx=s.vx; S.vy=s.vy;
+    this.thrust=this.repBurning(p.cur)?1:0;
+    this.dvUsed=this.repDv(p.cur);
+    if(p.cur>=p.tEnd){ p.done=true; this.thrust=0; this.say(STR.wellRepDone); }
+  },
+
   setLesson(i){
+    // entering a lesson always leaves any replay: give the card its nav back
+    this.rep=null;
+    $('wPrev').style.display=''; $('wNext').style.display=''; $('wLinkBtn').style.display='';
     this.lesson=clamp(i,0,this.LESSONS.length-1);
     if(this.lesson===6) JRNL.unlock('oberth');
     if(this.lesson===this.LESSONS.length-1){ JRNL.unlock('noether');
@@ -5139,6 +5309,7 @@ const WELL={
     AUD.blip(ok?720:300,0.12,ok?'triangle':'sine',0.05);
   },
   reset(){
+    if(this.rep){ this.repReset(); return; }
     const L=this.LESSONS[this.lesson];
     this.auto=null; this.ref=null;
     const st=L.setup.call(this);
@@ -5155,8 +5326,11 @@ const WELL={
   // outside it — that intersection is the whole point of the picture. Near escape the
   // ceiling runs away to infinity, so fall back to a multiple of apoapsis.
   fitR(o){
-    if(o.eps>=0||o.ra===null||!isFinite(o.ra)) return clamp(o.r*1.8,2.4*R_E,300000);
-    return clamp(Math.min(-MU_E/o.eps*1.18,o.ra*2.2),2.4*R_E,300000);
+    // a replayed moonshot reaches ~400,000 km; the lesson cap would strand the marble
+    // beyond the funnel's rim, so a replay widens the cap to its own flight
+    const cap=this.rep?Math.max(300000,this.rep.maxR*1.2):300000;
+    if(o.eps>=0||o.ra===null||!isFinite(o.ra)) return clamp(o.r*1.8,2.4*R_E,cap);
+    return clamp(Math.min(-MU_E/o.eps*1.18,o.ra*2.2),2.4*R_E,cap);
   },
   // label with a backing plate so scene text stays readable over the lit surface
   tag(text,x,y,col,align){
@@ -5170,31 +5344,34 @@ const WELL={
   /* ---------- simulation ---------- */
   update(realDt){
     const S=this.S; if(!S) return;
-    if(this.auto) this.autoPilot();
-    let simT=realDt*this.SPEEDS[this.speedIdx], n=0;
-    while(simT>1e-9 && n<700){
-      let h=adaptDt(this.LAB,S.x,S.y,S.t,0.015);
-      if(this.thrust) h=Math.min(h,0.4);
-      h=Math.min(h,simT);
-      let th=null;
-      if(this.thrust){
-        const v=hyp(S.vx,S.vy)||1e-9, s=this.ACC*this.thrust;
-        th=[S.vx/v*s, S.vy/v*s];
-        this.dvUsed+=this.ACC*h;
+    if(this.rep){ this.repStep(realDt); }
+    else {
+      if(this.auto) this.autoPilot();
+      let simT=realDt*this.SPEEDS[this.speedIdx], n=0;
+      while(simT>1e-9 && n<700){
+        let h=adaptDt(this.LAB,S.x,S.y,S.t,0.015);
+        if(this.thrust) h=Math.min(h,0.4);
+        h=Math.min(h,simT);
+        let th=null;
+        if(this.thrust){
+          const v=hyp(S.vx,S.vy)||1e-9, s=this.ACC*this.thrust;
+          th=[S.vx/v*s, S.vy/v*s];
+          this.dvUsed+=this.ACC*h;
+        }
+        const r=rk4(this.LAB,[S.x,S.y,S.vx,S.vy],S.t,h,th);
+        S.x=r[0]; S.y=r[1]; S.vx=r[2]; S.vy=r[3]; S.t+=h;
+        simT-=h; n++;
+        if(hyp(S.x,S.y)<R_E) break;
       }
-      const r=rk4(this.LAB,[S.x,S.y,S.vx,S.vy],S.t,h,th);
-      S.x=r[0]; S.y=r[1]; S.vx=r[2]; S.vy=r[3]; S.t+=h;
-      simT-=h; n++;
-      if(hyp(S.x,S.y)<R_E) break;
+      const rr=hyp(S.x,S.y);
+      if(rr<R_E){ this.say('IMPACT — the floor of the well is the ground.'); this.reset(); return; }
+      if(rr>900000){ this.say('Gone for good. E ≥ 0 means there is no coming back.'); this.reset(); return; }
     }
     // trail
     const last=this.trail[this.trail.length-1];
     if(!last||hyp(S.x-last[0],S.y-last[1])>this.Rview/320){
       this.trail.push([S.x,S.y]); if(this.trail.length>900) this.trail.shift();
     }
-    const rr=hyp(S.x,S.y);
-    if(rr<R_E){ this.say('IMPACT — the floor of the well is the ground.'); this.reset(); return; }
-    if(rr>900000){ this.say('Gone for good. E ≥ 0 means there is no coming back.'); this.reset(); return; }
     // camera framing follows the orbit, smoothly
     const o=this.el();
     this.RviewT=this.fitR(o);
@@ -5494,7 +5671,7 @@ const WELL={
 
   /* ---------- side panel ---------- */
   updatePanel(){
-    const L=this.LESSONS[this.lesson], S=this.S, o=this.el();
+    const L=this.rep?{tech:true}:this.LESSONS[this.lesson], S=this.S, o=this.el();
     const E=o.eps, KE=o.v*o.v/2, PE=-MU_E/o.r, esc=E>=0;
     const climb=PE-this.PHI0;                                 // height energy above the well floor (>=0)
     const mph=v=>Math.round(v*2236.936).toLocaleString('en-US')+' mph';
@@ -5513,12 +5690,16 @@ const WELL={
     // total-energy state line: locked while coasting, moving while the engine burns
     const dE=E-(this.ePrev||E); this.ePrev=E;
     const note=$('wLockNote');
-    if(this.thrust>0||dE>1e-4){ note.className='rising'; note.textContent=STR.energyRising; }
+    // in a replay, TOTAL moving with no engine lit is a third body's work — say so,
+    // rather than crediting an engine that is not burning (convention 3)
+    if(this.rep&&!this.thrust&&Math.abs(dE)>1e-4){ note.className=dE>0?'rising':'falling'; note.textContent=STR.energyThird; }
+    else if(this.thrust>0||dE>1e-4){ note.className='rising'; note.textContent=STR.energyRising; }
     else if(this.thrust<0||dE<-1e-4){ note.className='falling'; note.textContent=STR.energyFalling; }
     else { note.className=''; note.textContent=STR.energyLocked; }
 
     /* --- readout table: friendly first, physics units only once earned --- */
     let rows=[['ALTITUDE',fmtKm(o.r-R_E)],['SPEED',o.v.toFixed(2)+' km/s'],['',mph(o.v)]];
+    if(this.rep) rows.unshift(['MET',fmtMET(S.t).replace('T+ ','')]);
     if(this.ref){
       const slower=o.v<this.ref.v0-1e-3;
       rows.push(['SPEED AT START',this.ref.v0.toFixed(2)+' km/s']);
@@ -5543,7 +5724,11 @@ const WELL={
 
   /* ---------- setup ---------- */
   setThrustBtns(){ press($('wPro'),this.thrust>0); press($('wRetro'),this.thrust<0); },
-  syncSpeed(){ $('wSpeedVal').textContent=this.SPEEDS[this.speedIdx].toLocaleString('en-US')+'×'; },
+  syncSpeed(){
+    // a replay's readout is its honest time warp: sim seconds per real second
+    const v=this.rep?Math.max(1,Math.round(this.rep.tEnd/this.REP_SECS*this.rep.mult)):this.SPEEDS[this.speedIdx];
+    $('wSpeedVal').textContent=v.toLocaleString('en-US')+'×';
+  },
   resize(){
     if(!this.cv) return;
     this.DPR=Math.min(window.devicePixelRatio||1,2);
@@ -5553,17 +5738,21 @@ const WELL={
   build(){
     this.cv=$('wellCv'); this.g=this.cv.getContext('2d');
     window.addEventListener('resize',()=>this.resize());
-    const setThr=v=>{ if(this.auto) return; this.thrust=v; this.setThrustBtns(); AUD.init(); };
+    const setThr=v=>{ if(this.auto||this.rep) return; this.thrust=v; this.setThrustBtns(); AUD.init(); };
     bindHold($('wPro'),()=>setThr(1),()=>setThr(0));
     bindHold($('wRetro'),()=>setThr(-1),()=>setThr(0));
-    $('wSlow').onclick=()=>{ AUD.click(); this.speedIdx=Math.max(0,this.speedIdx-1); this.syncSpeed(); };
-    $('wFast').onclick=()=>{ AUD.click(); this.speedIdx=Math.min(this.SPEEDS.length-1,this.speedIdx+1); this.syncSpeed(); };
+    $('wSlow').onclick=()=>{ AUD.click();
+      if(this.rep){ this.rep.mult=Math.max(0.25,this.rep.mult/2); this.syncSpeed(); return; }
+      this.speedIdx=Math.max(0,this.speedIdx-1); this.syncSpeed(); };
+    $('wFast').onclick=()=>{ AUD.click();
+      if(this.rep){ this.rep.mult=Math.min(8,this.rep.mult*2); this.syncSpeed(); return; }
+      this.speedIdx=Math.min(this.SPEEDS.length-1,this.speedIdx+1); this.syncSpeed(); };
     $('wGraph').onclick=()=>{ AUD.click(); this.showGraph=!this.showGraph; press($('wGraph'),this.showGraph); };
     $('wSpin').onclick=()=>{ AUD.click(); this.cam.spin=!this.cam.spin; press($('wSpin'),this.cam.spin); };
     $('wReset').onclick=()=>{ AUD.click(); this.reset(); };
     $('wExit').onclick=()=>{ AUD.click(); this.close(); };
-    $('wPrev').onclick=()=>{ AUD.click(); this.setLesson(this.lesson-1); };
-    $('wNext').onclick=()=>{ AUD.click(); this.setLesson(this.lesson+1); };
+    $('wPrev').onclick=()=>{ if(this.rep) return; AUD.click(); this.setLesson(this.lesson-1); };
+    $('wNext').onclick=()=>{ if(this.rep) return; AUD.click(); this.setLesson(this.lesson+1); };
     press($('wSpin'),this.cam.spin);
     // look around
     let drag=null;

@@ -447,5 +447,87 @@ console.log('\n--- 6. debt R1: the links are findable from inside the game ---')
     JSON.stringify(R.G.challenge.segs) === JSON.stringify(P.G.run.segs));
 }
 
+/* ---------------------------------------------------------------- */
+console.log('\n--- 7. the live rival (debt R7) and the briefing note (debt R8) ---');
+/* R7's missing half was a render pass: the ghost's position at the CURRENT mission clock,
+   on the flight canvas, while you fly. The marker reads RPL's time-indexed track and writes
+   nothing — the strongest form of "writes nothing" being that a flight with a ghost and the
+   same flight without one produce bit-identical sim states. */
+{
+  const P = boot('?mission=2&run=' + firstWire + '&go=1');
+  chk('a challenge flight carries a live rival from the first frame',
+    !!P.G.rival && !!P.G.rival.track && /SHARED/.test(P.G.rival.label) && P.G.rival.tag === 'RIVAL',
+    P.G.rival ? P.G.rival.tag + ' / ' + P.G.rival.label : 'no rival');
+
+  /* The marker's position at mission time t equals the replay integration at t. Ground
+     truth is this suite's own dense capture of flyRecording — same tolerance discipline as
+     §2: the track is decimated for drawing, so agreement is to interpolation, not the bit. */
+  const rec = P.RUNC.decode(firstWire), L2 = P.LEVELS.find(l => l.n === 2);
+  const ts = [], xs = [], ys = [];
+  P.flyRecording(L2, rec, s => { ts.push(s.t); xs.push(s.x); ys.push(s.y); });
+  const truthAt = t => {
+    if (t <= ts[0]) return [xs[0], ys[0]];
+    for (let i = 1; i < ts.length; i++) if (t <= ts[i]) {
+      const f = (t - ts[i - 1]) / Math.max(ts[i] - ts[i - 1], 1e-9);
+      return [xs[i - 1] + (xs[i] - xs[i - 1]) * f, ys[i - 1] + (ys[i] - ys[i - 1]) * f];
+    }
+    return [xs[xs.length - 1], ys[ys.length - 1]];
+  };
+  let worst = 0;
+  for (const f of [0.15, 0.4, 0.65, 0.9, 1.0]) {
+    const t = rec.tEnd * f;
+    const [mx, my] = P.RPL.at(P.G.rival.track, t), [tx, tyy] = truthAt(t);
+    worst = Math.max(worst, P.hyp(mx - tx, my - tyy));
+  }
+  chk('the rival marker\'s position at time t equals the replay integration at t',
+    worst < 3, 'worst offset ' + worst.toFixed(2) + ' km across 5 probe times');
+
+  P.frames(30);
+  const [ex, ey] = P.RPL.at(P.G.rival.track, P.G.rival.t);
+  chk('the render pass keeps the marker\'s named home current (G.rival — P4\'s mirror source)',
+    P.G.rival.t === Math.min(P.G.S.t, P.G.rival.track.tEnd) &&
+    P.G.rival.x === ex && P.G.rival.y === ey,
+    't=' + P.G.rival.t.toFixed(2) + ', marker on the ghost\'s track');
+  chk('…and the marker is the GHOST\'s position, not the player\'s',
+    P.hyp(P.G.rival.x - P.G.S.x, P.G.rival.y - P.G.S.y) > 0 || P.G.S.t === 0,
+    'separation ' + P.hyp(P.G.rival.x - P.G.S.x, P.G.rival.y - P.G.S.y).toFixed(3) + ' km');
+}
+{
+  /* No ghost → no marker; and the marker never writes game state: the same flight with and
+     without a rival must be bit-identical, frame for frame. */
+  const A = boot('?mission=2&go=1');
+  const B = boot('?mission=2&run=' + firstWire + '&go=1');
+  chk('no ghost → no rival, no marker', A.G.rival === null && A.G.ghost === null);
+  // same absolute clock for both, or float ULP in (now − last) differs by run order
+  clock = 1e6; A.frames(120);
+  clock = 1e6; B.frames(120);
+  chk('the rival never writes game state — the two flights are bit-identical',
+    A.G.S.x === B.G.S.x && A.G.S.y === B.G.S.y && A.G.S.vx === B.G.S.vx &&
+    A.G.S.t === B.G.S.t && A.G.S.dvUsed === B.G.S.dvUsed,
+    'Δx=' + Math.abs(A.G.S.x - B.G.S.x) + ' Δt=' + Math.abs(A.G.S.t - B.G.S.t));
+  const save = JSON.parse(B.store['orbit-academy-v1'] || '{}');
+  chk('…and grants nothing (the §5 rule holds during flight too)',
+    (save.unlocked || 1) === 1 && !Object.keys(save.stars || {}).length,
+    JSON.stringify({ unlocked: save.unlocked, stars: save.stars }));
+}
+{
+  /* Your own previous best is a live rival too — loaded at startLevel now, not endLevel. */
+  const seed = JSON.parse('{"unlocked":3,"stars":{"l2":2},"best":{"l2":700},"runs":{"l2":' +
+    JSON.stringify(firstWire) + '},"done":{},"journal":{},"hints":{},"acts":{}}');
+  const P = boot('?mission=2&go=1', seed);
+  chk('with no challenge, your previous best is the rival from the start of the flight',
+    !!P.G.rival && /PREVIOUS BEST/.test(P.G.rival.label) && P.G.rival.tag === 'YOUR BEST' &&
+    !!P.G.ghost && P.G.ghost.dv === 700,
+    P.G.rival ? P.G.rival.tag + ', ghost dv=' + P.G.ghost.dv : 'no rival');
+}
+{
+  /* Debt R8: the briefing says a ghost is loaded before the player commits. */
+  const P = boot('?mission=2&run=' + firstWire);
+  chk('the briefing names the loaded shared run', /SHARED RUN IS LOADED/.test(P.getEl('bfMeta').innerHTML),
+    P.getEl('bfMeta').innerHTML.slice(-70));
+  const Q = boot('?mission=2');
+  chk('…and stays quiet when nothing is loaded', !/SHARED RUN/.test(Q.getEl('bfMeta').innerHTML));
+}
+
 console.log(ok ? '\nREPLAY: ALL PASS' : '\nREPLAY: FAILURES ABOVE');
 process.exit(ok ? 0 : 1);
