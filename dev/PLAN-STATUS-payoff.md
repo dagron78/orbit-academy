@@ -11,9 +11,9 @@ test that pins each), and the open debts. Debt numbering continues from Reach's 
 
 | Slice | State |
 |---|---|
-| P0 · The Publish Gate | **OPEN** — R16 browser check not yet run; artifacts trail `main` by five slices (Front Door, Hands, Flight Recorder, Open Doors, Visibility). |
-| P1 · The Balance Points | **DELIVERED on branch `balance-points`** (3 Aug 2026) — but see §2.1: the plan's premise was WRONG, and the slice shrank to what was really missing. 19 suites green (new: `test-lagrange.js`), two mutations caught. Not merged. |
-| P2 · The Wager | **DELIVERED on branch `wager`** (3 Aug 2026, stacked on `balance-points`). 15 wagers written; all 16 owed missions covered; coverage rule derived in `test-play.js`; two mutations caught. Not merged. |
+| P0 · The Publish Gate | **OPEN, and now seven slices wide** — R16 browser check not yet run; artifacts trail `main` by Front Door, Hands, Flight Recorder, Open Doors, Visibility, Balance Points and The Wager. |
+| P1 · The Balance Points | **DELIVERED & MERGED** — branch `balance-points`, fast-forwarded to `main` on Charlie's instruction (4 Aug 2026). See §2.1: the plan's premise was WRONG and the slice shrank to what was really missing. 19 suites green on merged `main` (new: `test-lagrange.js`), two mutations caught. Artifacts **not** republished. |
+| P2 · The Wager | **DELIVERED & MERGED** — branch `wager`, fast-forwarded to `main` @ `b53f24f` on Charlie's instruction (4 Aug 2026). 15 wagers; all 16 owed missions covered; coverage rule derived in `test-play.js`; two mutations caught. Artifacts **not** republished. |
 | P3 · Show In The Well + The Live Rival | not started (absorbs Reach slice 4 + debt R7) |
 | P4 · The Glass Diet | not started (absorbs debts R5, R6, R9-decision, R10, R11) |
 | P5 · The Workshop | not started (absorbs Reach slice 6) |
