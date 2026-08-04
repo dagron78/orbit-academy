@@ -1675,6 +1675,14 @@ const LEVELS=[
   fail(S){ if(hyp(S.x,S.y)-R_E<0.5) return `Splashdown at ${Math.round(S.flags.maxAlt||0)} km — Freedom 7 needed 187 km. Point away from Earth (radial-out) and keep burning; cut the engine once projected apoapsis clears 187 km.`;
     return null; },
   tick(S){ S.flags.maxAlt=Math.max(S.flags.maxAlt||0, hyp(S.x,S.y)-R_E); },
+  predict:{
+    q:'You will coast over the top of this arc 187 km up — where Shepard floated, weightless. Up there, Earth\'s gravity is…',
+    choices:[
+     {t:'Gone — that\'s why astronauts float'},
+     {t:'Still about 95% of full strength — he floated because he was <b>falling</b>',ok:true},
+     {t:'Reversed — space pushes outward'}],
+    good:'Weightlessness is free fall, not freedom from gravity. At 187 km, g is still about 94% of its surface value — it fades with the square of distance, and 187 km is barely a step. Capsule and pilot simply fell together, so nothing pressed back. Every orbit in this academy is that same trick, sustained forever.',
+    bad:'g at 187 km is still about 94% of surface strength. Shepard floated because the capsule and the man in it were FALLING together — nothing pressed back. Weightlessness is free fall. Keep that; it is the whole game.'},
   brief:{
     phys:'Gravity never switches off. Fire your engine and you rise; cut it and Earth immediately starts reclaiming you — every trajectory you will ever fly is a negotiation with g = μ/r². Watch APOAPSIS in your telemetry: it is the highest point your current path will reach, and it moves live as you burn.',
     hist:'May 5, 1961 — Alan Shepard rode Freedom 7 on a Mercury-Redstone booster to 187 km. No orbit, just up and back down: a 15-minute flight with five minutes of weightlessness, three weeks after Gagarin.',
@@ -1690,6 +1698,14 @@ const LEVELS=[
   objectives:[{label:'Raise periapsis above 150 km — a stable orbit',
     test:(S,L)=>{const o=elements(MU_E,S.x,S.y,S.vx,S.vy); return o.e<1&&o.rp-R_E>=150;}}],
   fail(){ return null; },
+  predict:{
+    q:'Your arc currently dives back into the atmosphere. One burn can turn it into a lasting orbit — pointed <b>which way</b>?',
+    choices:[
+     {t:'Straight up — climb beyond the atmosphere\'s reach'},
+     {t:'Prograde — along your velocity, adding sideways speed',ok:true},
+     {t:'Retrograde — soften the fall'}],
+    good:'Sideways is the secret. A prograde burn raises the far side of your path: lift the low point clear of the air and the ground simply never arrives. Going UP only moves where you fall.',
+    bad:'Up buys you minutes; sideways buys you forever. A prograde burn raises the opposite side of the orbit — pull the periapsis out of the atmosphere and you never come down. Orbit is sideways speed, not height.'},
   brief:{
     phys:'Orbit is not about going up — it is about going sideways so fast you keep missing the ground. At this altitude that takes about 7.8 km/s horizontally. Your ballistic arc currently dives back into the atmosphere: a prograde burn (along your velocity) raises the far side of your orbit. Lift your PERIAPSIS — the low point — out of the atmosphere and you will never come down.',
     hist:'September 28, 2008 — after three consecutive failures had nearly bankrupted the company, SpaceX’s Falcon 1 became the first privately developed liquid-fuel rocket to reach orbit.',
@@ -1705,6 +1721,14 @@ const LEVELS=[
   objectives:[{label:'Circularize inside 390–440 km (Pe and Ap in band)',
     test:(S)=>{const o=elements(MU_E,S.x,S.y,S.vx,S.vy); return o.e<1&&o.rp-R_E>=390&&o.ra-R_E<=440;}}],
   fail(){ return null; },
+  predict:{
+    q:'To round this ellipse into a circle inside the ISS band, the burn happens <b>where</b>?',
+    choices:[
+     {t:'At the bottom, where you are moving fastest'},
+     {t:'At the top — a burn moves the OPPOSITE side of the orbit',ok:true},
+     {t:'Spread evenly, all the way around'}],
+    good:'A burn changes your orbit everywhere except the point where you fire it. Prograde at apoapsis, and it is the far side — the low point — that rises up to meet you. That single lever is most of orbital flying.',
+    bad:'A burn changes your orbit everywhere EXCEPT the point where you fire it. To lift the bottom, you go to the top and push there. Coast up, burn prograde gently, and watch the periapsis climb.'},
   brief:{
     phys:'WHERE you burn matters as much as how hard. A burn changes your orbit everywhere except the point where you fire it — so burning at apoapsis raises the opposite side, the periapsis. To circularize: coast to the top of your ellipse, then burn prograde gently until the low side comes up to meet you.',
     hist:'Assembled across more than 40 launches since 1998, the International Space Station holds a nearly circular orbit around 420 km, completing a lap of Earth every 92½ minutes.',
@@ -1724,6 +1748,14 @@ const LEVELS=[
    {label:'Perigee between 700 and 1,300 km',
     test:(S)=>{const o=elements(MU_E,S.x,S.y,S.vx,S.vy); return o.e<1&&o.rp-R_E>=700&&o.rp-R_E<=1300;}}],
   fail(){ return null; },
+  predict:{
+    q:'Burn #1 stretches your far point out to 60,000 km. Burn #2, fired AT that far point, moves…',
+    choices:[
+     {t:'The low point on the other side — the end you are NOT at',ok:true},
+     {t:'The point you are at — that is where the engine is'},
+     {t:'Both ends equally'}],
+    good:'The lever always works across the orbit: apoapsis burns move periapsis, periapsis burns move apoapsis. Two burns at the two ends shape the whole ellipse — which is exactly how Chandra\'s orbit was built.',
+    bad:'The lever works across the orbit: where you burn is the one place that stays put. Fire at apogee and it is perigee that moves. Two burns, one at each end, sculpt the whole ellipse.'},
   brief:{
     phys:'Two burns give you full command of an ellipse. The point where you burn stays pinned; the opposite side moves. A perigee burn sets your apogee, an apogee burn sets your perigee. This is orbital sculpting — every satellite operator’s daily craft.',
     hist:'NASA’s Chandra X-ray Observatory (launched 1999 aboard Shuttle Columbia) flies an enormous ellipse of roughly 10,000 × 140,000 km, spending most of each 64-hour lap far above Earth’s radiation belts. Yours is a scaled training version.',
@@ -1740,6 +1772,14 @@ const LEVELS=[
   objectives:[{label:'Circular orbit at GEO: Pe & Ap within 35,786 ± 1,000 km',
     test:(S)=>{const o=elements(MU_E,S.x,S.y,S.vx,S.vy); return o.e<1&&o.rp-R_E>=34786&&o.ra-R_E<=36786&&o.ra-R_E>=34786;}}],
   fail(){ return null; },
+  predict:{
+    q:'A geostationary satellite hangs motionless over one spot on Earth. That means it must be…',
+    choices:[
+     {t:'Racing — much faster than the ISS, to keep up with the turning Earth'},
+     {t:'Higher and slower — flying a lap that takes exactly one day',ok:true},
+     {t:'Not really orbiting — held up on constant thrust'}],
+    good:'Period grows with orbit size: 92 minutes at ISS height, 23 h 56 m at 35,786 km — one sidereal day, Earth\'s own spin. “Hanging” is a full-speed orbit that happens to match the turntable underneath it.',
+    bad:'Higher is slower, steeply so: the lap takes 92 minutes at ISS height but a full day at 35,786 km. Match the lap to Earth\'s spin and the satellite seems to hang. It is not parked — it is doing 3.07 km/s, forever.'},
   brief:{
     phys:'The Hohmann transfer: the cheapest road between two circular orbits is an ellipse that kisses both. Burn once, prograde, to stretch your apogee up to GEO altitude; coast half an orbit; burn again at apogee to circularize. Textbook cost from here: about 3,860 m/s.',
     hist:'December 3, 2013 — SES-8 was Falcon 9’s first geostationary transfer mission. At 35,786 km the orbital period equals one day (23 h 56 m), so a satellite appears to hover over one spot on Earth — Arthur C. Clarke sketched the idea in 1945.',
@@ -1763,6 +1803,14 @@ const LEVELS=[
     ['PHASE',(()=>{const b=L.rails[0],[bx,by]=railPos(b,S.t);
       return normDeg((Math.atan2(by,bx)-Math.atan2(S.y,S.x))/DEG).toFixed(1)+'°';})()]],
   fail(){ return null; },
+  predict:{
+    q:'The Station is 115° AHEAD of you in the same orbit. To catch it, you…',
+    choices:[
+     {t:'Burn prograde — speed up toward it'},
+     {t:'Point straight at it and thrust — it is right there'},
+     {t:'Burn RETROGRADE — drop lower, lap faster, and catch up from the inside track',ok:true}],
+    good:'The counter-intuitive one, and you called it: a lower orbit is a shorter, faster lap. Slow down to speed up your laps; rise again when the phase closes. Chasing directly just raises your orbit and loses ground.',
+    bad:'Speeding up RAISES your orbit into a longer, slower lap — you fall further behind. To catch what is ahead, slow down: drop to the shorter inside track, lap faster, and climb back up when you arrive. Orbital mechanics is not driving.'},
   brief:{
     phys:'Rendezvous is a race you win by slowing down. A lower orbit is a shorter, faster lap — so to catch a target ahead of you, burn RETROGRADE, drop your perigee, and lap the inside track. As the phase angle closes, come back up and match orbits. Never point at the target and thrust; orbital mechanics is not driving.',
     hist:'May 30, 2020 — Bob Behnken and Doug Hurley’s Crew Dragon Endeavour became the first crewed orbital launch from US soil since 2011, docking with the ISS nineteen hours of phasing later.',
@@ -1787,6 +1835,14 @@ const LEVELS=[
     }
     S.flags.prevAlt=alt; },
   fail(S){ return S.flags.missKm?`Splashdown ${S.flags.missKm.toLocaleString('en-US')} km off target — the recovery fleet can’t reach you. Your deorbit burn sets the entry point half an orbit ahead: watch the ENTRY ✕ marker and burn so it lands in the green zone.`:null; },
+  predict:{
+    q:'Your recovery zone is a fixed stretch of ocean. The deorbit burn happens…',
+    choices:[
+     {t:'Directly above the zone'},
+     {t:'A long way BEFORE it — entry falls far downrange of the burn',ok:true},
+     {t:'Anywhere — the atmosphere does the aiming'}],
+    good:'The entry arc is shallow and long: from the burn you coast on around a large fraction of the planet before the air takes over. Burn over the zone and you splash an ocean too late. (Mission 14 flies this same rule with the picture switched off.)',
+    bad:'The entry arc is long and shallow — you coast far around the planet between burn and splash. The burn happens well before the zone, and the timing IS the aiming. Watch where the prediction line meets the surface, and move the burn until it lands in the green.'},
   brief:{
     phys:'Reentry begins half a world away. A retrograde burn HERE lowers your periapsis into the atmosphere THERE — roughly 180° of orbit later. Your prediction line shows an ENTRY ✕ marker where you’ll hit the atmosphere: steer it into the recovery zone before you commit.',
     hist:'August 2, 2020 — Endeavour splashed down off Pensacola, Florida: the first American water landing in 45 years, greeted (to NASA’s dismay) by a flotilla of civilian pleasure boats.',
@@ -1809,6 +1865,14 @@ const LEVELS=[
     const lead=normDeg((Math.atan2(by,bx)-Math.atan2(S.y,S.x))/DEG);
     if(lead>127&&lead<137&&warpVal()>100) UI.toast('TLI window approaching — Moon lead '+lead.toFixed(0)+'°. Reduce warp and prepare to burn prograde.','warn'); } },
   fail(){ return null; },
+  predict:{
+    q:'The Moon is 384,400 km away — and moving. Your translunar burn aims…',
+    choices:[
+     {t:'Straight at the Moon'},
+     {t:'At empty space far ahead of it — where the Moon WILL be in three days',ok:true},
+     {t:'Just behind it, to sneak into its wake'}],
+    good:'You aim at an appointment, not an object: fire when the Moon leads by about 130°, and your three-day coast and its three days of travel arrive at the same point together. It moves its own diameter every hour — aim at where it is, and it simply is not there when you arrive.',
+    bad:'Aim at the Moon and you arrive three days later at where it USED to be — it moves its own diameter every hour. You aim at where it will be: fire when it leads you by about 130°, and let two journeys meet.'},
   brief:{
     phys:'The Moon is a moving target 384,400 km away: you aim at where it WILL be, three days from now. One long prograde burn stretches your orbit out to lunar distance — but timing is everything. Fire when the Moon leads you by about 130°, and watch the closest-approach marker as your prediction reaches out to meet it.',
     hist:'November 16, 2022 — Artemis I: the SLS rocket sent an uncrewed Orion looping around the Moon, 25 days and 2.2 million km, flying farther from Earth than any spacecraft built for humans ever has.',
@@ -1830,6 +1894,14 @@ const LEVELS=[
   fail(S,L){ const b=L.rails[0],[mx,my]=railPos(b,S.t);
     if(hyp(mx-S.x,my-S.y)>66100) return 'You sailed past. Hyperbolic means exactly that — without a capture burn the Moon flings you back into space. Apollo 8 got one chance too. Burn RETROGRADE at perilune, hard.';
     return null; },
+  predict:{
+    q:'One retrograde burn must capture you into lunar orbit. It costs least fired…',
+    choices:[
+     {t:'Early and far out, while everything is moving slowly'},
+     {t:'At perilune — your closest, fastest point',ok:true},
+     {t:'It costs the same anywhere — Δv is Δv'}],
+    good:'A burn is worth most where you move fastest — deep in the well, at perilune. The same m/s spent there changes your energy most. Apollo 8 lit its one engine behind the Moon, at the bottom, out of radio contact: the right point, and the only one they could afford.',
+    bad:'A burn buys the most change where you are moving fastest — at perilune, the bottom of the well. Spend the same Δv early and slow, and most of it is wasted. That is the Oberth effect, and it is why capture burns happen at closest approach.'},
   brief:{
     phys:'You are arriving hyperbolic — faster than lunar escape velocity — and you are AT perilune now. The Oberth effect makes this the cheapest place in the sky to brake: a burn where you move fastest changes your energy most. Burn retrograde immediately or the Moon throws you past.',
     hist:'December 24, 1968 — Apollo 8’s Borman, Lovell and Anders fired Lunar Orbit Insertion behind the Moon, cut off from mission control. Earth learned it had worked only when the spacecraft’s signal — and Earthrise — came around the limb.',
@@ -1860,6 +1932,14 @@ const LEVELS=[
     }
     S.flags.pAlt=alt; },
   fail(S){ return S.flags.tooSteep?'Entry too steep — the capsule burned up. The corridor is razor thin: aim the post-flyby perigee at 0–150 km, then stop touching the controls.':null; },
+  predict:{
+    q:'The ship is crippled, 300,000 km out, still coasting toward the Moon. The fastest safe way home is…',
+    choices:[
+     {t:'Flip around and burn straight back the way you came'},
+     {t:'Keep going — swing around the far side and let the Moon\'s gravity turn you home',ok:true},
+     {t:'Kill all velocity and let Earth pull you straight down'}],
+    good:'Turning back means cancelling a kilometre per second of speed and rebuying it toward home — far more than the tanks hold. The free-return costs a trim measured in tens of m/s: the Moon does the turning. That is the road Apollo 13 took, pushed by a lander engine never built for it.',
+    bad:'Turning around means killing your entire outbound speed and buying it all again the other way — thousands of m/s you do not have. The free-return trajectory spends tens: keep going, loop behind the Moon, and its gravity hands you home. Houston chose it within hours.'},
   brief:{
     phys:'A quarter of the way to the Moon, centimeters per second steer thousands of kilometers. Your coast is slightly hot: uncorrected, you’ll swing wide of the Moon and miss Earth’s return corridor entirely. A free-return trajectory lets lunar gravity itself sling you home — sculpt it with tiny burns and trust the prediction line.',
     hist:'April 1970 — "Houston, we’ve had a problem." After an oxygen tank exploded 330,000 km out, Apollo 13’s crew looped behind the Moon on a free-return trajectory, steering with the Lunar Module’s engine — one critical correction, flown by hand, lasted just 14 seconds.',
@@ -1880,6 +1960,14 @@ const LEVELS=[
   hud:(S)=>{const o=elements(MU_E,S.x,S.y,S.vx,S.vy);
     return [['ENERGY ε',o.eps.toFixed(3)+' km²/s²'],['APOGEE',o.eps>=0?'ESCAPE ✓':fmtKm(o.ra-R_E)]];},
   fail(){ return null; },
+  predict:{
+    q:'A clean slingshot leaves you moving FASTER relative to Earth than you arrived — for a few m/s of trim. Who paid?',
+    choices:[
+     {t:'The Moon — it gave up an immeasurable sliver of its own orbital momentum',ok:true},
+     {t:'Nobody — gravity always gives back exactly what it takes'},
+     {t:'Your tanks, indirectly'}],
+    good:'Relative to the MOON you leave exactly as fast as you came — gravity balances. But the Moon itself is moving, and the encounter drags you along with its motion. Newton\'s books do balance: the Moon is now imperceptibly slower. Scale the trick up to Jupiter and you get the Grand Tour.',
+    bad:'Relative to the Moon, gravity does give back what it took. But the Moon is MOVING, and swinging behind it lets its motion drag you forward — energy the Moon pays for by slowing immeasurably. Momentum is conserved; it is just conserved between very unequal partners.'},
   brief:{
     phys:'A gravity assist steals momentum from a moving world. Sweep close behind the Moon and its gravity drags you forward, flinging you out faster than you arrived — energy the Moon pays for by slowing immeasurably. Right now you’d miss by 100,000 km. A few m/s at perigee, where your speed is greatest, moves that flyby by that much.',
     hist:'Launched in 1977, Voyager 2 chained gravity assists past Jupiter, Saturn, Uranus and Neptune — the "Grand Tour", possible once every 175 years. No rocket then or now could have flown it on fuel alone.',
@@ -1907,6 +1995,14 @@ const LEVELS=[
     if(lead>42&&lead<50&&warpVal()>2500) UI.toast('Transfer window opening — Mars lead '+lead.toFixed(0)+'°. Reduce warp; burn prograde at ≈44°.','warn'); } },
   fail(S,L){ if(hyp(S.x,S.y)<L.sunMin) return 'Too close to the Sun — systems cooked. Interplanetary transfers go OUTWARD along an ellipse; burn prograde, not down the gravity well.';
     return null; },
+  predict:{
+    q:'Suppose you miss this window and Mars moves on. The realistic fix is…',
+    choices:[
+     {t:'Burn harder — buy back the timing with Δv'},
+     {t:'Aim more carefully — precision can substitute for timing'},
+     {t:'Wait about 26 months. The window IS the geometry',ok:true}],
+    good:'A Hohmann ellipse arrives at Mars\'s orbit at a fixed time after departure — it arrives at MARS only if Mars is there. Earth laps Mars every 780 days, so the geometry repeats every 26 months, and no reasonable Δv shortcuts it. That is why fleets leave together.',
+    bad:'No reasonable Δv rescues a missed window: the transfer arrives at Mars\'s orbit on its own schedule, and Mars must be at the meeting point. Earth laps Mars every 780 days — you wait. In July 2020 three nations launched in the same three weeks for exactly this reason.'},
   brief:{
     phys:'Interplanetary flight is mostly waiting for the window. Leave when Mars leads Earth by about 44°, and a minimum-energy Hohmann ellipse — one prograde burn of ~2,940 m/s — arrives at Mars’ orbit exactly when Mars does, 8½ months later. Miss the window and no reasonable amount of Δv will save the trip; that’s why Mars launches come once every 26 months.',
     hist:'July 30, 2020 → February 18, 2021: Perseverance cruised 203 days and 472 million km, then the skycrane lowered it into Jezero Crater — the landing NASA calls the "seven minutes of terror."',
@@ -1937,6 +2033,14 @@ const LEVELS=[
   hud:(S)=>[['L1 DIST',fmtKm(S.flags.l1d||0)],['HOLD',fmtDur(S.flags.holdT||0)]],
   fail(S){ if((S.flags.l1d||0)>50000) return 'You slid off the saddle. L1 balances like a marble on a hilltop — it politely sheds anything that lingers off-centre. Correct the drift while it is small: a few m/s early beats a big burn late.';
     return null; },
+  predict:{
+    q:'Suppose you park EXACTLY on L1 and shut the engine off forever. What happens?',
+    choices:[
+     {t:'Nothing — the pulls balance here; that is the point of L1'},
+     {t:'Any whisper of error grows on its own — balance is not stability',ok:true},
+     {t:'You drift gently down to the Moon and stay there'}],
+    good:'L1 is a saddle: balanced, but balanced like a marble on a hilltop. A 10 km error grows to 100 km in about four days, and off the station entirely within two weeks — nothing pushes back. JWST\'s whole job is correcting while the error is small: a few m/s a year, forever.',
+    bad:'The pulls balance AT the point — but lean a metre off it and they no longer quite do, and the lean grows. L1 is a saddle, not a bowl: a 10 km error becomes 100 km in about four days. Station-keeping is not failure to park properly; it is the rent.'},
   brief:{
     phys:'Between Earth and Moon lies a point where the two pulls and the sweep of your orbit balance perfectly. Park there and you circle Earth in lockstep with the Moon, hanging on the line between them — almost. L1 is a saddle point: stable along one direction, a hilltop along the other. Getting there was the easy part (you are there). Your mission is to STAY, with a thimble of fuel and a light touch.',
     hist:'Leonhard Euler found the three in-line balance points in 1767; Joseph-Louis Lagrange added the stable L4 and L5 in 1772 — a century before anything could fly. Today the James Webb Space Telescope lives this exact mission at the Sun–Earth L2, spending a few m/s a year to sit still in the sky.',
@@ -1965,6 +2069,14 @@ const LEVELS=[
     }
     S.flags.prevAlt=alt; },
   fail(S){ return S.flags.missKm?`Splashdown ${S.flags.missKm.toLocaleString('en-US')} km off target. Johnson’s rule: entry falls about 140° of travel past the burn. Start the retro burn when ZONE AHEAD reads ≈140°, bring ENTRY PE down to ~40 km, and trust the arithmetic.`:null; },
+  predict:{
+    q:'No cyan line today. Johnson\'s arithmetic instead: fire the retro burn, and the capsule comes down…',
+    choices:[
+     {t:'Where you fired it'},
+     {t:'About 140° of travel past the burn — a third of the way around the world',ok:true},
+     {t:'Exactly opposite the burn — 180° around'}],
+    good:'The deorbit burn barely bends the orbit; the capsule coasts on around a shallow arc for about 140° of travel before the air finally takes it. That number — computed by hand — is what Glenn trusted over the machines. Now fly it: burn when ZONE AHEAD reads ≈140°.',
+    bad:'The burn is small and the entry arc is long: about 140° of coasting between retrofire and splashdown. That is the corridor rule Katherine Johnson computed by hand, and it is all you need — burn when ZONE AHEAD reads ≈140° and trust the arithmetic.'},
   brief:{
     phys:'The same reentry you flew for Dragon — but the cyan line is switched OFF. You will fly it the way 1962 flew it: on arithmetic. Two numbers replace the picture. ZONE AHEAD is how far around the recovery zone sits; ENTRY PE is how deep your path dips. The corridor rule, computed by hand before you were born: entry happens about 140° of travel after the deorbit burn.',
     hist:'John Glenn would not fly Friendship 7 until Katherine Johnson personally re-checked the IBM’s trajectory numbers — “If she says they’re good, then I’m ready to go.” She had already done Shepard’s arc by hand, and would go on to help send Apollo to the Moon and bring 13 home.',
@@ -2108,6 +2220,14 @@ const LEVELS=[
     const bd=((S.att/Math.PI*180)%360+360)%360;
     return [['RESIDUAL',fmtKm(L._resid(S))],['TUG',tug],['SIGHT',bd.toFixed(0)+'°']]; },
   fail(S,L){ return null; },
+  predict:{
+    q:'Your residual is climbing — and the tug pulls you AHEAD of the timetable first. The unseen mass is…',
+    choices:[
+     {t:'Ahead of you on the outer track, dragging you forward as you close on it',ok:true},
+     {t:'Behind you, holding you back'},
+     {t:'Sunward of you, pulling you down the well'}],
+    good:'You are on the faster inner track, catching up — so the hidden mass sits ahead and drags you forward. Once you pass it, it holds you back. The reversal (◉ ABEAM) is the one instant it lies straight out from the Sun: that is Le Verrier\'s geometry, and where your telescope should point.',
+    bad:'A pull from behind would slow you — but you are running AHEAD of schedule, so the mass is ahead of you, dragging you forward as you gain on it. When the tug flips to BEHIND, you have just passed it: at that reversal it sits straight out from the Sun, and that is where you aim.'},
   brief:{
     phys:'You are a survey probe on a well-determined, near-circular orbit at 19.2 AU — the orbit of Uranus, the world that would not keep Newton’s timetable. There is no engine and nothing to steer but your telescope. Warp the clock forward and watch the RESIDUAL: the gap, in kilometres, between where you actually are and where the Sun-only ephemeris said you would be. It climbs off zero because something with real mass is pulling on you — and it is not drawn. Your job is to find it with arithmetic, the way Le Verrier did, and then point a telescope at empty sky and be right.',
     hist:'Uranus, found by William Herschel in 1781, kept drifting off its computed path — a few arcseconds, but real and growing. Urbain Le Verrier treated the error as a message rather than a mistake: he assumed an unseen eighth planet and computed where it had to be to explain every residual. He mailed the position to Johann Galle in Berlin, who found Neptune the first night of looking, on 23 September 1846, within a degree. John Couch Adams had reached much the same answer in England and been ignored; the credit is rightly shared. Arago said Le Verrier had discovered a planet with the point of his pen.',

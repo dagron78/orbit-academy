@@ -371,4 +371,26 @@ function report(name, ok, dv, budget, s3) {
   report('17 The Invisible Planet', ok, S.dvUsed, lv.dv, 0);
 })();
 
+// ---- The Wager (Payoff P2): every real mission commits the player before the sky answers.
+// The rule is derived from the configs, not quoted: a level owes a wager iff it is a
+// graded mission or a story level — not a tutorial, not the free-flight sandbox.
+(function () {
+  const owes = l => (!l.free || l.badge === 'STORY') && !l.tut && l.n !== 15;
+  const owed = LEVELS.filter(owes);
+  const missing = owed.filter(l => !l.predict).map(l => 'L' + l.n);
+  const malformed = owed.filter(l => l.predict && !(
+    typeof l.predict.q === 'string' && l.predict.q.length > 20 &&
+    Array.isArray(l.predict.choices) && l.predict.choices.length >= 3 &&
+    l.predict.choices.filter(c => c.ok).length === 1 &&
+    typeof l.predict.good === 'string' && l.predict.good.length > 60 &&
+    typeof l.predict.bad === 'string' && l.predict.bad.length > 60
+  )).map(l => 'L' + l.n);
+  const stray = LEVELS.filter(l => !owes(l) && l.predict).map(l => 'L' + l.n);
+  const ok = missing.length === 0 && malformed.length === 0 && stray.length === 0;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  Wager coverage: ${owed.length} missions owe a wager, ` +
+    (ok ? 'all carry a well-formed one (1 ok choice, real reveals), none stray on tutorials/sandbox'
+        : `missing=[${missing}] malformed=[${malformed}] stray=[${stray}]`));
+  res.push(ok);
+})();
+
 console.log(res.every(Boolean) ? '\nALL PASS' : '\nSOME FAILED');

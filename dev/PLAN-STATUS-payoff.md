@@ -13,7 +13,7 @@ test that pins each), and the open debts. Debt numbering continues from Reach's 
 |---|---|
 | P0 · The Publish Gate | **OPEN** — R16 browser check not yet run; artifacts trail `main` by five slices (Front Door, Hands, Flight Recorder, Open Doors, Visibility). |
 | P1 · The Balance Points | **DELIVERED on branch `balance-points`** (3 Aug 2026) — but see §2.1: the plan's premise was WRONG, and the slice shrank to what was really missing. 19 suites green (new: `test-lagrange.js`), two mutations caught. Not merged. |
-| P2 · The Wager | not started |
+| P2 · The Wager | **DELIVERED on branch `wager`** (3 Aug 2026, stacked on `balance-points`). 15 wagers written; all 16 owed missions covered; coverage rule derived in `test-play.js`; two mutations caught. Not merged. |
 | P3 · Show In The Well + The Live Rival | not started (absorbs Reach slice 4 + debt R7) |
 | P4 · The Glass Diet | not started (absorbs debts R5, R6, R9-decision, R10, R11) |
 | P5 · The Workshop | not started (absorbs Reach slice 6) |
@@ -56,7 +56,7 @@ What was genuinely missing, and is what this slice ships:
   ~1.4 days (measured twice, over 100→1,000 km and 1,000→50,000 km, agreeing within 10%),
   and crosses the level's own 50,000 km fail line in ~13 days. The saddle is real.
 
-### 2.2 (P1) What the suite re-derives rather than trusts
+### 2.2 (P1) What the suite re-derives rather than trusts (kept below §2.3–2.4 for P2)
 
 All three in-line points are re-found by bisection on a force balance written in the test
 from first principles (same Earth-centred-rail convention the integrator uses), and the
@@ -65,11 +65,47 @@ game's `LAG_L1/L2/L3` must match within 1 km; the Hill-sphere estimate cross-che
 1,800 km / 3 m/s in the code comment is the actual spawn. Mutations: a 0.1% drift in the
 game's solver and a 10× fail-radius move both fail the suite.
 
+### 2.3 (P2) Sixteen missions owe a wager, and the rule is derived, not listed
+
+The Comet already had the campaign's one mission wager; the other fifteen owed one. All
+fifteen are written (missions 1–14 and The Invisible Planet), each targeting the mission's
+counter-intuitive core rather than trivia: weightlessness is falling (L1), orbit is sideways
+(L2), the burn moves the OTHER side (L3, L4), higher is slower (L5), slow down to catch up
+(L6), entry falls 140° downrange (L7, paid again blind in L14), aim at the appointment not
+the Moon (L8), burn deep (L9), the free return (L10), the Moon pays for the sling (L11), the
+window is geometry (L12), balance is not stability (L13 — its reveal quotes the ~4-day
+10→100 km growth that `test-lagrange.js` measures), and ahead-until-you-pass-it (L17).
+
+The coverage rule in `test-play.js` is a predicate over the configs — a level owes a wager
+iff it is graded or a STORY badge, not a tutorial, not the sandbox — so a future mission is
+automatically owed one the day it is added, and a wager sneaking onto a tutorial fails the
+suite as loudly as one going missing. Shape is enforced (≥3 choices, exactly one `ok`, real
+reveals ≥60 chars), and the scripted pilots still fly every mission to its stars, which is
+the standing proof a wager never gates flight. Mutations: deleting L6's wager and giving L6
+a second right answer both fail with named levels.
+
+### 2.4 (P2) Two things noted rather than changed
+
+The collapsed mission panel (Visibility slice) hides the wager by design — `.pkeep` keeps
+the title and count, and a player who collapsed the coaching has opted out of it; recorded
+here so nobody rediscovers it as a bug. And `dev/core.js` is an EXTRACT: editing `LEVELS`
+in the html does nothing for `test-play.js` until `extract-core.py` runs — this slice lost
+ten minutes to that and the next one shouldn't.
+
 ---
 
 ## 3. Contracts now load-bearing — do not break these
 
-(none yet — Reach's §3 table remains in force; new contracts append here)
+Reach's §3 table remains in force; new:
+
+| Contract | Pinned by |
+|---|---|
+| `LAG_L1/L2/L3` are the equilibria of the game's own force model — re-derived independently, matched within 1 km | `test-lagrange.js` §1 |
+| L1's instability is real and days-scale: an uncorrected 10 km error e-folds in ~1.4 days and crosses the 50,000 km fail line | `test-lagrange.js` §2 |
+| L13's stated insertion error (1,800 km / 3 m/s) is the actual spawn; the fail line fires at exactly 50,000 km | `test-lagrange.js` §3 |
+| `L1 DIST` and `HOLD` carry Explain entries anchored at the guide's `#lagrange`, and the section exists and teaches the saddle | `test-lagrange.js` §3, `test-explain.js` |
+| **Every graded or STORY mission carries a wager** (≥3 choices, exactly one `ok`, real reveals); tutorials and the sandbox never do; the owed-set is derived from the configs | `test-play.js` (Wager coverage) |
+| A wager never gates flight — the scripted pilots fly every mission to its stars regardless | `test-play.js` (the pilots) |
 
 ---
 
