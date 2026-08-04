@@ -33,7 +33,15 @@ lead angles, and transfer times match textbook values.
     cross-links in publish copies only): in the game copy, point `const DOCS_URL` at the
     hosted Field Guide URL; in the guide copy, point the header `.backlink` href at the
     hosted game URL. Publish the guide first if its URL ever changes. Both hosted copies
-    republished **26 Jul 2026 from merged `main` at `022f72c`** — everything below plus the
+    republished **4 Aug 2026 from merged `main` at `b53f24f`** — the whole Reach programme
+    (deep links + embed + cold open · phone layout + touch · flight recorder + ghosts +
+    run URLs · accessibility + palettes + string extraction), the Visibility slice
+    (collapsible panels, span-fitted Wanderer, camera recenter), and Payoff P1+P2 (the
+    Field Guide's #lagrange section + Explain wiring, and a predict-first wager on every
+    graded/story mission). Verified after publish: hosted game carries the collapse
+    buttons, a P2 wager, and DOCS_URL pointing at the hosted guide; hosted guide carries
+    #lagrange and links back to the game.
+    Previously republished **26 Jul 2026 from merged `main` at `022f72c`** — everything below plus the
     D1 fix (the Kepler sketch's first slice after a reset is no longer ~2% light).
     Previously republished 24 Jul 2026 from `7168f63` — the **complete campaign**
     (14 missions / labs / nodes / journal / The Journey / The Wanderer / The Comet /

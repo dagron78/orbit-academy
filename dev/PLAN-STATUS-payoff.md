@@ -11,7 +11,7 @@ test that pins each), and the open debts. Debt numbering continues from Reach's 
 
 | Slice | State |
 |---|---|
-| P0 · The Publish Gate | **OPEN, and now seven slices wide** — R16 browser check not yet run; artifacts trail `main` by Front Door, Hands, Flight Recorder, Open Doors, Visibility, Balance Points and The Wager. |
+| P0 · The Publish Gate | **PUBLISHED 4 Aug 2026** — both artifacts republished from `main` @ `b53f24f` on Charlie's instruction and verified (game: collapse buttons + a wager + hosted DOCS_URL; guide: `#lagrange` + backlink). The publish gap is CLOSED. **R16 remains open**: the Chrome extension was unavailable from the publishing session, so the browser walk has still not been run — the hosted build is suite-verified (19 green) but not eyeball-verified. |
 | P1 · The Balance Points | **DELIVERED & MERGED** — branch `balance-points`, fast-forwarded to `main` on Charlie's instruction (4 Aug 2026). See §2.1: the plan's premise was WRONG and the slice shrank to what was really missing. 19 suites green on merged `main` (new: `test-lagrange.js`), two mutations caught. Artifacts **not** republished. |
 | P2 · The Wager | **DELIVERED & MERGED** — branch `wager`, fast-forwarded to `main` @ `b53f24f` on Charlie's instruction (4 Aug 2026). 15 wagers; all 16 owed missions covered; coverage rule derived in `test-play.js`; two mutations caught. Artifacts **not** republished. |
 | P3 · Show In The Well + The Live Rival | not started (absorbs Reach slice 4 + debt R7) |
