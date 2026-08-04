@@ -554,11 +554,29 @@
       background:#0b1220;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
   }
 
+  /* ---------- collapsible panels (Visibility slice, debt R13) ----------
+     Every HUD/lesson panel gets a collapse control. Collapsed, a panel keeps only its
+     .pkeep children (title row, and the goal line where one exists) plus the button —
+     nothing is removed from the DOM, exactly as the Journey's prose clamp does it. The
+     fixed widths give way so a collapsed chip is only as wide as its title. */
+  .clpsBtn{position:absolute;top:4px;right:5px;z-index:2;pointer-events:auto;
+    background:none;border:1px solid var(--line);color:var(--dim);border-radius:5px;
+    font-size:11px;line-height:1;padding:3px 7px}
+  .clpsBtn:hover{color:var(--ink);border-color:var(--dim)}
+  .clps>:not(.pkeep):not(.clpsBtn){display:none}
+  .clps{padding-right:36px}
+  .wpanel.clps,#telemetry.clps,#nodePod.clps,#missionPanel.clps{width:auto;min-width:0;max-width:300px}
+  #mpMini{display:none}
+  #missionPanel.clps #mpMini{display:block;font-size:10px;color:var(--dim);letter-spacing:.08em;margin-top:3px}
+  /* R15: the recenter chip and the persistent focus label */
+  #focusVal{min-width:56px;text-align:center;font-size:12px;color:var(--ink);letter-spacing:.04em}
+
   /* Touch targets. Keyed off the pointer, not the width, so a tablet gets them too and a
      mouse never does — the desktop layout is a committed design and this slice is about
      size, not style. 44px is the Apple/WCAG floor; these controls were 34-36px tall. */
   @media (max-width:760px),(pointer:coarse){
     .kbtn{min-height:44px;min-width:44px}
+    .clpsBtn{min-height:44px;min-width:44px}
     .kbtn.hold{min-width:76px}
     .wnav button{min-height:44px;padding:6px 15px}
     #briefBtn{min-height:44px;padding:3px 12px}
@@ -587,7 +605,8 @@
 <div id="telLive" class="srOnly" role="status" aria-live="polite" aria-atomic="true"></div>
 
 <div class="hud" id="missionPanel" style="display:none">
-  <div class="eyebrow" id="mpTag"></div>
+  <div class="eyebrow pkeep" id="mpTag"></div>
+  <div id="mpMini" class="pkeep"></div>
   <h1 id="mpName"></h1>
   <ul id="objectives"></ul>
   <div id="cPredict">
@@ -600,7 +619,7 @@
 </div>
 
 <div class="hud" id="telemetry" style="display:none">
-  <div class="tsec" id="telTitle" data-explain="soi">ORBIT · EARTH</div>
+  <div class="tsec pkeep" id="telTitle" data-explain="soi">ORBIT · EARTH</div>
   <table id="telTable"></table>
 </div>
 
@@ -615,7 +634,7 @@
 </div>
 
 <div class="hud" id="nodePod" data-explain="node" style="display:none">
-  <div class="ntitle">⦿ MANEUVER NODE</div>
+  <div class="ntitle pkeep">⦿ MANEUVER NODE</div>
   <table id="nodeTable"></table>
   <div class="nrow">
     <button class="kbtn" id="nodeAlignBtn" aria-pressed="false" aria-label="Align nose to maneuver node">ALIGN<small>J</small></button>
@@ -642,7 +661,9 @@
     <div class="warpx" data-explain="warp"><div class="lab" style="text-align:center">WARP</div><div id="warpVal">1×</div></div>
     <button class="kbtn" id="warpUp" aria-label="Speed up time warp">+<small>.</small></button>
     <div id="met">T+ 00:00:00</div>
+    <div class="warpx"><div class="lab" style="text-align:center">FOCUS</div><div id="focusVal">SHIP</div></div>
     <button class="kbtn" id="focusBtn" aria-label="Cycle camera focus" data-explain="focus">⌖<small>F</small></button>
+    <button class="kbtn" id="recenterBtn" aria-label="Recenter camera on the focused body" style="display:none">RECENTER<small>SHIFT+F</small></button>
     <button class="kbtn" id="kepBtn" aria-pressed="false" aria-label="Kepler equal-areas sketch" data-explain="kepler" title="Kepler sketch (K)">◔<small>K</small></button>
     <button class="kbtn" id="pauseBtn" aria-label="Pause">⏸<small>ESC</small></button>
     <button class="kbtn" id="muteBtn" aria-pressed="false" aria-label="Mute sound">🔊</button>
@@ -816,7 +837,7 @@
   <canvas id="wellCv"></canvas>
 
   <div class="wpanel" id="wLesson">
-    <div class="weyebrow"><span class="wact" id="wLessonTag"></span><span class="wof" id="wStep"></span></div>
+    <div class="weyebrow pkeep"><span class="wact" id="wLessonTag"></span><span class="wof" id="wStep"></span></div>
     <div id="wActBar"></div>
     <h4 id="wLessonName"></h4>
     <p id="wLessonBody"></p>
@@ -835,7 +856,7 @@
   </div>
 
   <div class="wpanel" id="wEnergy">
-    <div class="tsec">THE ENERGY METER</div>
+    <div class="tsec pkeep">THE ENERGY METER</div>
     <div class="tsub" id="wMeterSub">watch these two trade as the craft moves</div>
     <div id="wMeter">
       <div id="wTube">
@@ -880,7 +901,7 @@
   <canvas id="holeCv"></canvas>
 
   <div class="wpanel" id="hLesson">
-    <div class="weyebrow"><span class="wact" id="hLessonTag"></span><span class="wof" id="hStep"></span></div>
+    <div class="weyebrow pkeep"><span class="wact" id="hLessonTag"></span><span class="wof" id="hStep"></span></div>
     <div id="hActBar"></div>
     <h4 id="hLessonName"></h4>
     <p id="hLessonBody"></p>
@@ -899,7 +920,7 @@
   </div>
 
   <div class="wpanel" id="hSide">
-    <div class="tsec">PROBE TELEMETRY</div>
+    <div class="tsec pkeep">PROBE TELEMETRY</div>
     <div class="tsub">distances in Schwarzschild radii (r<sub>s</sub>)</div>
     <div id="hRbig">— <small>r / r_s</small></div>
     <table id="hTable"></table>
@@ -934,12 +955,12 @@
   <canvas id="wandCv"></canvas>
 
   <div class="wpanel" id="nLesson">
-    <div class="weyebrow"><span class="wact" id="nLessonTag"></span><span class="wof" id="nStep"></span></div>
+    <div class="weyebrow pkeep"><span class="wact" id="nLessonTag"></span><span class="wof" id="nStep"></span></div>
     <div id="nActBar"></div>
     <h4 id="nLessonName"></h4>
     <p id="nLessonBody"></p>
     <p class="whint" id="nLessonHint"></p>
-    <div id="nGoal"></div>
+    <div id="nGoal" class="pkeep"></div>
     <div id="nPredict">
       <div class="plabel">🔮 PREDICT FIRST</div>
       <p class="pq" id="nPredictQ"></p>
@@ -954,7 +975,7 @@
   </div>
 
   <div class="wpanel" id="nSide">
-    <div class="tsec">MARS · AS SEEN FROM EARTH</div>
+    <div class="tsec pkeep">MARS · AS SEEN FROM EARTH</div>
     <div class="tsub">apparent position along the ecliptic</div>
     <div id="nDir">— <small>DIRECTION AGAINST THE STARS</small></div>
     <table id="nTable"></table>
@@ -1038,7 +1059,7 @@ const AUD={ctx:null,thr:null,thrGain:null,muted:false,
    written only alongside a new best in endLevel, and an old save simply has none. */
 const SAVE={data:{unlocked:1,stars:{},best:{},runs:{},muted:false,explain:false,kepler:false,journal:{},hints:{},
     done:{},wellDone:false,holeDone:false,wanderDone:false,ehtSeen:false,epilogueSeen:false,
-    holeMax:-1,acts:{},palette:'std',motion:'auto'},
+    holeMax:-1,acts:{},palette:'std',motion:'auto',ui:{}},
   load(){ try{ const s=localStorage.getItem('orbit-academy-v1'); if(s){ const d=JSON.parse(s); Object.assign(this.data,d);
     // pre-ehtSeen saves: the EHT reprise used to share holeDone, so a finished campaign stays finished
     if(d.epilogueSeen&&d.ehtSeen===undefined) this.data.ehtSeen=true; } }catch(e){} },
@@ -1255,7 +1276,11 @@ const STR={
   warpEasing:'Warp easing for the maneuver node',
   propellantOut:'Propellant depleted — coasting on physics alone',
   camera:'Camera: {name}',
+  recentered:'⌖ Camera recentered on {name}',
   tip:'✦ TIP — {msg}',
+  // --- collapsible panels ---
+  collapse:'Collapse panel', expand:'Expand panel',
+  objCount:'OBJECTIVES {done}/{total}',
   // --- maneuver node ---
   nodeNoPath:'No trajectory to plan against yet.',
   nodeCleared:'Node cleared',
@@ -2148,6 +2173,7 @@ function startLevel(L){
   G.ghost=(G.challenge&&G.challenge.n===L.n)?G.challenge:null;
   G.ghostLabel=G.ghost?'THE SHARED RUN':'';
   G.cam.zoom=L.zoom0; G.cam.focus=L.focus0||'ship'; G.cam.panX=0; G.cam.panY=0;
+  UI.syncFocus();
   G.demo=false;
   KEP.reset(); NODE.clear(); G.predPulse=0;
   /* Levels whose lesson IS the sketch turn it on for the duration. KEP.on is global and
@@ -3018,6 +3044,10 @@ function focusPos(){
   if(b) return railPos(b,S.t);
   return [S.x,S.y];
 }
+/* R15: the focus target used to be announced only in a transient toast; this is the one
+   name both the toast and the persistent bottom-bar label read. */
+function focusName(){ return G.cam.focus==='ship'?'SHIP'
+  :G.cam.focus==='earthc'?(G.L?G.L.central.name:'EARTH'):G.cam.focus.toUpperCase(); }
 function w2s(x,y){ return [ (W/2+G.cam.panX+(x-G.cam.cx)*G.cam.zoom)*1, (H/2+G.cam.panY-(y-G.cam.cy)*G.cam.zoom)*1 ]; }
 
 function render(now){
@@ -3832,9 +3862,15 @@ const UI={
     this.fitHud();
   },
   objSaid:[],
+  _miniTxt:'',
   refreshObjectives(){
     const lis=$('objectives').children;
     G.objDone.forEach((d,i)=>{ if(lis[i]) lis[i].classList.toggle('done',d); });
+    /* The collapsed mission panel keeps a live objective count (R13) — the chip must not
+       leave the player flying blind. Guarded write; this runs every physics substep. */
+    { const t=G.objDone.length?STR.f('objCount',{done:G.objDone.filter(Boolean).length,
+        total:G.objDone.length}):STR.freeFlight;
+      if(t!==this._miniTxt){ this._miniTxt=t; $('mpMini').textContent=t; } }
     /* An objective going green is the single most important thing that happens in a mission
        and it happened silently. Announced on the EDGE only — this runs every substep. */
     G.objDone.forEach((d,i)=>{
@@ -3883,10 +3919,16 @@ const UI={
     return this.announce(say,now);
   },
   syncWarp(){ $('warpVal').textContent=warpVal().toLocaleString('en-US')+'×'; },
+  syncFocus(){ $('focusVal').textContent=focusName(); },
   hudTimer:0,
   updateHud(){
     const L=G.L,S=G.S;
     if(!L||!S||G.demo) return;
+    /* R15: the recenter chip appears only once the camera is genuinely off its focus.
+       This is its one writer, at the HUD's own 8 Hz. */
+    { const rc=$('recenterBtn'), off=Math.abs(G.cam.panX)+Math.abs(G.cam.panY)>40;
+      const want=off?'':'none';
+      if(rc.style.display!==want) rc.style.display=want; }
     const dom=dominant(L,S);
     const rel=relTo(L,S,dom);
     const o=elements(rel.mu,rel.rx,rel.ry,rel.vx,rel.vy);
@@ -3989,7 +4031,7 @@ const UI={
     epilogueScreen:['epiBackBtn'], levelScreen:['backTitleBtn'], briefScreen:['launchBtn'],
     resultScreen:['rsNextBtn','rsRetryBtn','rsLevelsBtn'], pauseScreen:['psResumeBtn'],
     journalScreen:['jBackBtn'], accessScreen:['accBackBtn'],
-    wellScreen:['wNext'], holeScreen:['hNext'], wandScreen:['nNext']},
+    wellScreen:['wNext','wExit'], holeScreen:['hNext','hExit'], wandScreen:['nNext','nExit']},
   focusScreen(id){
     /* The mission grid is a list, not a form, and the list IS the screen — so focus goes to
        the first mission you are allowed to fly. Found by flying the game with the keyboard:
@@ -4001,7 +4043,7 @@ const UI={
       for(const b of kids){ if(!b.disabled&&b.focus){ try{ b.focus(); return; }catch(err){} } } }
     const c=this.FOCUS[id]; if(!c) return;
     for(const k of c){ const e=$(k);
-      if(e&&e.focus&&e.style.display!=='none'&&!e.disabled){ try{ e.focus(); }catch(err){} return; } }
+      if(e&&e.focus&&e.style.display!=='none'&&!e.disabled&&(!e.closest||!e.closest('.clps'))){ try{ e.focus(); }catch(err){} return; } }
   },
   /* Back to the flight view, so W / A / D / SPACE have an owner again. */
   focusFlight(){ const c=$('space'); if(c&&c.focus) try{ c.focus(); }catch(e){} },
@@ -4430,7 +4472,13 @@ $('fineBtn').onclick=()=>{ AUD.click(); INPUT.fineLatch=!INPUT.fineLatch; press(
 $('warpUp').onclick=()=>{ AUD.click(); if(G.warpIdx<warpLadderMax(G.L)) G.warpIdx++; UI.syncWarp(); };
 $('warpDn').onclick=()=>{ AUD.click(); if(G.warpIdx>0) G.warpIdx--; UI.syncWarp(); };
 $('focusBtn').onclick=()=>{ AUD.click(); const l=focusList(); G.cam.focus=l[(l.indexOf(G.cam.focus)+1)%l.length];
-  G.cam.panX=0;G.cam.panY=0; UI.toast(STR.f('camera',{name:G.cam.focus==='ship'?'SHIP':G.cam.focus==='earthc'?G.L.central.name:G.cam.focus.toUpperCase()})); };
+  G.cam.panX=0;G.cam.panY=0; UI.syncFocus(); UI.toast(STR.f('camera',{name:focusName()})); };
+/* R15: a stray drag used to strand the camera with no way back short of cycling F through
+   the whole focus list. Recenter = zero the pan, keep the focus. Reachable three ways —
+   the chip (which only appears once the camera is actually off), SHIFT+F, double-click. */
+$('recenterBtn').onclick=()=>{ AUD.click(); recenterCam(); };
+function recenterCam(){ if(!G.cam.panX&&!G.cam.panY) return;
+  G.cam.panX=0; G.cam.panY=0; UI.toast(STR.f('recentered',{name:focusName()})); }
 $('pauseBtn').onclick=()=>togglePause();
 $('muteBtn').onclick=()=>{ AUD.init(); AUD.muted=!AUD.muted; SAVE.data.muted=AUD.muted; SAVE.store();
   $('muteBtn').textContent=AUD.muted?'🔇':'🔊';
@@ -4450,6 +4498,45 @@ $('telStrip').addEventListener('click',e=>{
   if(e.target&&e.target.closest&&e.target.closest('.tmore')){ AUD.init(); AUD.click(); UI.toggleTel(); } });
 // a phone that rotates is a viewport that crosses the breakpoint mid-flight
 window.addEventListener('resize',()=>UI.layoutHud());
+
+/* ============================== COLLAPSIBLE PANELS ==============================
+   Debt R13. Every HUD/lesson panel gets a − / ▸ control; collapsed state is a class
+   (`clps`) plus the saved preference, never a display write — UI.layoutHud() stays the
+   one writer of #telemetry's display, and the CSS keeps each panel's .pkeep children
+   (title row, and the goal line where one exists) so a collapsed player is never blind.
+   State persists per panel in SAVE.data.ui, so a lesson card dismissed once stays out
+   of the way for the whole session and the next one. */
+const CLPS={
+  PANELS:['missionPanel','telemetry','nodePod','wLesson','wEnergy','hLesson','hSide','nLesson','nSide'],
+  btns:{},
+  init(){
+    for(const id of this.PANELS){
+      const p=$(id); if(!p||!p.appendChild) continue;
+      const b=document.createElement('button');
+      b.className='clpsBtn';
+      b.onclick=()=>{ AUD.init(); AUD.click(); this.toggle(id); };
+      p.appendChild(b); this.btns[id]=b;
+      this.apply(id,this.on(id));
+    }
+  },
+  on(id){ return !!(SAVE.data.ui&&SAVE.data.ui[id]); },
+  apply(id,collapsed){
+    const p=$(id); if(!p) return;
+    p.classList.toggle('clps',!!collapsed);
+    const b=this.btns[id]; if(!b) return;
+    b.textContent=collapsed?'▸':'−';
+    if(b.setAttribute){ b.setAttribute('aria-expanded',collapsed?'false':'true');
+      b.setAttribute('aria-label',collapsed?STR.expand:STR.collapse); }
+  },
+  toggle(id){
+    SAVE.data.ui=SAVE.data.ui||{};
+    SAVE.data.ui[id]=!SAVE.data.ui[id];
+    this.apply(id,SAVE.data.ui[id]);
+    SAVE.store();
+    UI.fitHud();   // a collapsed side panel frees exactly the height the labs position off
+  },
+};
+CLPS.init();
 
 /* Explain mode: hover/focus/tap tooltips over any [data-explain], gated behind body.explain.
    Purely event-driven — nothing here runs per frame or per substep. */
@@ -4589,7 +4676,7 @@ window.addEventListener('keydown',e=>{
   if(k==='.'){ if(G.warpIdx<warpLadderMax(G.L)) G.warpIdx++; UI.syncWarp(); }
   if(k===','){ if(G.warpIdx>0) G.warpIdx--; UI.syncWarp(); }
   if(k==='x'){ G.warpIdx=0; UI.syncWarp(); }
-  if(k==='f') $('focusBtn').onclick();
+  if(k==='f'){ if(e.shiftKey) recenterCam(); else $('focusBtn').onclick(); }
   if(k==='k') KEP.toggle();
   if(k==='j'&&G.node) setLock(G.S.lock==='node'?null:'node');
   if(k==='enter') doExpose();          // survey levels: take a telescope plate
@@ -4626,18 +4713,26 @@ cv.addEventListener('wheel',e=>{ e.preventDefault();
   const f=Math.exp(-e.deltaY*0.0016);
   G.cam.zoom=clamp(G.cam.zoom*f,zoomLo(),1.2);
 },{passive:false});
-let dragging=null, nodeDrag=null;
+let dragging=null, nodeDrag=null, pathHitAt=0;
 cv.addEventListener('pointerdown',e=>{
   if(G.mode==='run'&&!G.demo&&G.pred&&G.pred.ts&&G.pred.ts.length){
     if(G.node){ const [nx,ny]=w2s(G.node.x,G.node.y);
-      if(hyp(e.clientX-nx,e.clientY-ny)<16){ nodeDrag={x:e.clientX,y:e.clientY}; return; } }
+      if(hyp(e.clientX-nx,e.clientY-ny)<16){ pathHitAt=performance.now();
+        nodeDrag={x:e.clientX,y:e.clientY}; return; } }
     const P=G.pred; let best=1e9,bi=-1;
     for(let i=0;i<P.ts.length;i++){ const [sx,sy]=w2s(P.pts[i*2],P.pts[i*2+1]);
       const d=hyp(e.clientX-sx,e.clientY-sy); if(d<best){ best=d; bi=i; } }
-    if(best<14&&bi>=1){ AUD.init(); AUD.click(); NODE.place(bi);
+    if(best<14&&bi>=1){ AUD.init(); AUD.click(); NODE.place(bi); pathHitAt=performance.now();
       nodeDrag={x:e.clientX,y:e.clientY}; return; }
   }
   dragging={x:e.clientX,y:e.clientY};
+});
+/* R15: double-click on empty space = recenter. A double-click that was busy placing or
+   grabbing a maneuver node is not a recenter request — the pathHitAt window filters it. */
+cv.addEventListener('dblclick',e=>{
+  if(G.mode!=='run'||G.demo) return;
+  if(performance.now()-pathHitAt<450) return;
+  recenterCam();
 });
 cv.addEventListener('pointermove',e=>{
   if(multiTouch) return;              // two fingers is a pinch/twist, never a pan or a node drag
@@ -6011,10 +6106,30 @@ const WAND={
     else { gEl.className=''; gEl.textContent=''; }
     if(this.sawFlip) $('nFlip').classList.remove('live'); },
 
+  /* R14: the horizontal span the lesson card (left) and the readout panel (right) leave
+     clear. Both views centre and fit inside it, so Mars can no longer spend half its year
+     hidden behind a panel. Measured from the real DOM each render — a collapse (R13), a
+     resize or a rotation all just show up in the rects. A panel only counts as furniture
+     when it actually sits against its own edge (at phone widths both go full-width and
+     the guard falls back to the whole window, which is the slice-2 layout working as
+     designed). Headless stubs return degenerate rects and land in the same fallback. */
+  clearSpan(){
+    let lo=0, hi=this.W;
+    const grab=id=>{ const e=$(id); if(!e||!e.getBoundingClientRect) return null;
+      const r=e.getBoundingClientRect(); if(!r||!r.width) return null;
+      return { left:r.left, right:(typeof r.right==='number')?r.right:r.left+r.width }; };
+    const card=r=>r&&(r.right-r.left)<this.W*0.55;
+    const L=grab('nLesson'); if(card(L)&&L.left<this.W*0.4&&L.right<this.W*0.7) lo=Math.max(lo,L.right);
+    const S=grab('nSide');   if(card(S)&&S.right>this.W*0.6&&S.left>this.W*0.3) hi=Math.min(hi,S.left);
+    if(hi-lo<Math.max(220,this.W*0.25)){ lo=0; hi=this.W; }
+    return [lo,hi];
+  },
+
   /* ---------- render: two views, one record ---------- */
   render(){
     const g=this.g; if(!g) return;
     const W=this.W,H=this.H;
+    this.span=this.clearSpan();
     g.setTransform(this.DPR,0,0,this.DPR,0,0);
     g.fillStyle='#03050c'; g.fillRect(0,0,W,H);
     const skyH=clamp(H*0.30,150,232);
@@ -6023,7 +6138,8 @@ const WAND={
 
   // the star strip: fixed stars behind, Mars's apparent position, and the running track
   drawSky(g,W,skyH){
-    const ML=64,MR=22, bandT=22,bandH=54, trT=bandT+bandH+16, trH=skyH-trT-26;
+    const [sl,sr]=this.span||[0,W];
+    const ML=Math.max(64,sl+44),MR=Math.max(22,W-sr+12), bandT=22,bandH=54, trT=bandT+bandH+16, trH=skyH-trT-26;
     const iw=W-ML-MR;
     // longitude window: fit the charted history, floor 45° so a 16° reversal reads big
     const t0=this.t-this.TRACKD*this.DAY;
@@ -6085,9 +6201,10 @@ const WAND={
   // the overhead map: origin lerps from Sun (blend 0) to Earth (blend 1)
   drawMap(g,W,H,skyH){
     const t=this.t, b=this.blend;
-    const cx=W/2, cy=skyH+(H-skyH)/2-8;
+    const [sl,sr]=this.span||[0,W];
+    const cx=(sl+sr)/2, cy=skyH+(H-skyH)/2-8;
     const viewR=(1.78+1.12*b)*AU;
-    const sc=Math.min(W*0.90,(H-skyH)*0.84)/(2*viewR);
+    const sc=Math.min((sr-sl)*0.92,(H-skyH)*0.84)/(2*viewR);
     const [ex,ey]=this.ePos(t), [mx,my]=this.mPos(t);
     const X=(x,y)=>cx+(x-b*ex)*sc, Y=(x,y)=>cy-(y-b*ey)*sc;
     // trails, from the very same sample times the strip charts
@@ -6110,7 +6227,7 @@ const WAND={
     g.font='9px monospace'; g.fillStyle=this.rate<0?PC.a('bad',0.9):PC.a('amber',0.85);
     const lr=Math.min(far*0.62,viewR*0.78), lx=ex+lr*Math.cos(a), ly=ey+lr*Math.sin(a);
     g.fillText('LINE OF SIGHT  λ = '+(((this.lonNow/DEG)%360+360)%360).toFixed(1)+'°',
-      clamp(X(lx,ly)+6,14,W-176), clamp(Y(lx,ly)-5,skyH+34,H-46));
+      clamp(X(lx,ly)+6,sl+8,Math.max(sl+8,sr-176)), clamp(Y(lx,ly)-5,skyH+34,H-46));
     // bodies
     const sun=[X(0,0),Y(0,0)];
     const sg=g.createRadialGradient(sun[0],sun[1],1,sun[0],sun[1],22);
@@ -6129,14 +6246,14 @@ const WAND={
     g.font='10px monospace';
     g.fillStyle=b>0.5?PC.a('amber',0.95):PC.a('gold',0.95);
     g.fillText(b>0.5?'STANDPOINT: EARTH — every loop you see is your own motion'
-                    :'STANDPOINT: THE SUN — two circles, different speeds, no loops at all',18,skyH+18);
+                    :'STANDPOINT: THE SUN — two circles, different speeds, no loops at all',Math.max(18,sl+6),skyH+18);
     g.font='9px monospace'; g.fillStyle='rgba(128,149,179,0.62)';
     g.fillText('EARTH 1.000 AU / '+(2*Math.PI/this.EARTH.omega/this.DAY).toFixed(1)+' d   ·   '+
       'MARS 1.524 AU / '+(2*Math.PI/this.MARS.omega/this.DAY).toFixed(1)+' d   ·   '+
-      'SEPARATION '+fmtKm(this.sep(t)),18,H-30);
+      'SEPARATION '+fmtKm(this.sep(t)),Math.max(18,sl+6),H-30);
     g.fillStyle='rgba(128,149,179,0.45)';
     g.fillText('CIRCULAR COPLANAR MODEL ON THE GAME’S OWN RAILS — REAL RADII AND PERIODS. '+
-      'THE REAL LOOP OPENS SIDEWAYS BECAUSE MARS’S ORBIT TILTS 1.85° TO OURS.',18,H-17); },
+      'THE REAL LOOP OPENS SIDEWAYS BECAUSE MARS’S ORBIT TILTS 1.85° TO OURS.',Math.max(18,sl+6),H-17); },
 
   /* ---------- setup ---------- */
   syncSpeed(){ $('nSpeedVal').textContent=this.SPEEDS[this.speedIdx]+' d/s'; },

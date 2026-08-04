@@ -71,6 +71,7 @@ node test-finale.js       # Epilogue screen + full-campaign playthrough + D2    
 node test-routing.js      # deep links, embed mode, the cold open, prose clamp   -> ROUTING: ALL PASS
 node test-mobile.js       # phone layout, the telemetry strip, two-finger rotate -> MOBILE: ALL PASS
 node test-replay.js       # the flight recorder: record, re-fly, share, ?run=    -> REPLAY: ALL PASS
+node test-visibility.js   # panel collapse, Wanderer clear-span fit, recenter    -> VISIBILITY: ALL PASS
 python3 build-field-guide.py && node test-explain.js  # Explain Mode + Field Guide -> EXPLAIN: ALL PASS
 ```
 

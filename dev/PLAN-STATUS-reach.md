@@ -17,10 +17,12 @@ test that pins each), and the open debts.
 | 5 · Open Doors | **DELIVERED & MERGED** — branch `open-doors`, fast-forwarded to `main` @ `ed9c5f9` on Charlie's instruction and **pushed** (3 Aug 2026). 17 suites green on merged `main`, tree clean; verified in Chrome keyboard-only through a whole mission and at 390 px. Debts R9–R11 opened, R12 cleared; the browser check cleared three defects no headless suite could see. Artifacts **not** republished. |
 | 6 · The Workshop | not started |
 | 7 · New Physics | not started |
+| V · Visibility (debts R13–R15) | **DELIVERED on branch `visibility`** (3 Aug 2026, off-plan debt slice from Charlie's field report). 18 suites green on the branch (new: `test-visibility.js`), three mutations run and all caught. NOT merged — fast-forward to `main` is Charlie's call, per convention. Browser check pending (R16). |
 
-**Current head:** `main` @ `ed9c5f9`, **17 suites green** (`ls dev/test-*.js` = 17, counted not
-quoted, 3 Aug 2026), tree clean, `origin/main` matches. Four slices merged; slices 4, 6 and 7
-remain. The programme's starting baseline was `45b1408` with 13.
+**Current head:** `main` @ `ed9c5f9`, **17 suites green on `main`** (`ls dev/test-*.js` = 17,
+counted not quoted, 3 Aug 2026), tree clean, `origin/main` matches. Branch `visibility` sits
+one slice ahead with 18. Four planned slices merged; slices 4, 6 and 7 remain. The programme's
+starting baseline was `45b1408` with 13.
 
 **Hosted artifacts now trail `main` by four slices** — the deep links, the cold open, the whole
 phone layout, the flight recorder and the entire accessibility pass are all local-only until
@@ -411,6 +413,51 @@ Whoever does the next browser check should expect this and not spend an hour on 
 `frame(t)` by hand, click once to raise the window before any keyboard sequence, and put the
 click and the keys in one `browser_batch` so nothing intervenes.**
 
+### 2.23 (Visibility) A collapse is a class, because display already has an owner
+
+The R13 collapse could not be a `style.display` write: §2.5's hard-won rule is that
+`UI.layoutHud()` is the ONLY writer of the telemetry elements' display, and a second writer —
+even a well-meaning one — is how that bug family comes back. So `CLPS` toggles a class
+(`clps`), one CSS rule hides everything but the `.pkeep` children and the button, and the
+suite asserts the collapse leaves `#telemetry.style.display` byte-identical. The `.pkeep`
+convention is also what makes "a collapsed player is never blind" checkable: every registered
+panel must carry one in the shipped markup (asserted), the Wanderer's card keeps its live goal
+line, and the collapsed mission panel gets a live `OBJECTIVES n/m` chip derived from
+`G.objDone` — the same array the panel itself reads, not a second bookkeeping path.
+
+### 2.24 (Visibility) The Wanderer measures its furniture instead of assuming a window
+
+R14's fix is one function: `WAND.clearSpan()` reads the lesson card's and readout panel's
+real rects each render and both views centre/fit inside the clear span between them. Three
+guards keep it honest: a rect only counts as furniture if it actually sits against its own
+edge and is narrower than half the window (at phone widths both panels go full-width and the
+map correctly falls back to the whole window — the slice-2 layout is not furniture); a
+degenerate rect (headless stubs have no layout) lands in the same fallback, so every existing
+suite sees the old geometry unchanged; and a span under `max(220px, 25%)` gives up rather
+than render an unreadably small map. The suite sweeps a full synodic period in both
+standpoints and requires every Sun/Earth/Mars label anchor inside the span — a fit that only
+worked at a lucky phase fails it. Because the span is measured, R13 composes for free: the
+suite pins that collapsing the card widens the very next frame's span.
+
+### 2.25 (Visibility) The collapse found a focus-walk hole before a player did
+
+`UI.focusScreen()` skips candidates with `display:'none'`, but a panel collapsed by class is
+hidden without an inline display — so opening a lab with its lesson card collapsed would have
+walked focus onto an invisible NEXT button, the exact §2.22 bug shape again. The walk now also
+skips anything inside a `.clps` panel, and each lab's candidate list ends on its bar's EXIT
+button, which is not collapsible. Pinned in the suite. The general rule stands repeating:
+**every way of hiding a thing must be visible to every walker that skips hidden things.**
+
+### 2.26 (Visibility) What this slice owes and does not claim
+
+Three mutations were run against the new suite (map re-centred on the window; collapse
+without persistence; chip without its threshold) — all three fail it. **No browser check has
+happened yet** — the Chrome extension was not connected from this session — and slices 3 and 5
+both proved the browser finds what stubs cannot, so that is debt R16, not a footnote. Ground
+rule 3 (each slice writes the next slice's kickoff) is also deliberately unmet: this was an
+off-plan debt slice, slices 4/6/7 all lack kickoffs, and which comes next is Charlie's call —
+recorded here rather than silently skipped.
+
 ---
 
 ## 3. Contracts now load-bearing — do not break these
@@ -476,6 +523,14 @@ click and the keys in one `browser_batch` so nothing intervenes.**
 | Reduced motion answers from the OS, is overridable both ways, and reaches the particles, the starfield parallax, the two pulses and the replay | `test-access.js` §6 |
 | **Every `requestAnimationFrame` in the file re-arms the same one loop** (§2.15, now pinned) | `test-access.js` §6 |
 | `◐ DISPLAY` is reachable from the title and the pause screen, is in `showScreen`'s list, and returns whence it came | `test-access.js` §7 |
+| **A collapse never writes a panel's `display`** — it is a class, and `UI.layoutHud()` stays the one writer of `#telemetry`'s | `test-visibility.js` §1 |
+| Every panel in `CLPS.PANELS` ships a `.pkeep` child, so no collapse can blank a panel; the collapsed mission panel's objective count tracks `G.objDone` | `test-visibility.js` §1 |
+| Collapse state lives in `SAVE.data.ui` and survives a reload; an old save boots fully expanded | `test-visibility.js` §1 |
+| **The Wanderer centres and fits the clear span its panels leave**, swept over a full synodic period in both standpoints; with no measurable furniture it falls back to the exact old window-centred geometry | `test-visibility.js` §2, `test-wanderer.js` §5 |
+| `WAND.clearSpan()` widens on the very next render when a panel collapses — R13 and R14 compose | `test-visibility.js` §2 |
+| SHIFT+F and double-click zero the pan without touching the focus; the RECENTER chip appears only past its threshold and `updateHud` is its one writer | `test-visibility.js` §3 |
+| The bottom bar names the current camera focus persistently (`#focusVal === focusName()`), not only in a transient toast | `test-visibility.js` §3 |
+| The lab focus walk skips candidates inside a `.clps` panel and ends on the bar's EXIT | `test-visibility.js` §1, `UI.focusScreen` |
 
 ---
 
@@ -489,16 +544,17 @@ click and the keys in one `browser_batch` so nothing intervenes.**
 | R3 | ~~`?journey=3` never seen to scroll~~ — **cleared 2 Aug 2026: CONFIRMED, not replaced.** At 390×730 the Journey card genuinely scrolls (`scrollHeight` 2895 vs `clientHeight` 626) and `?journey=3` left Act III's header 1 px below its top. `scrollIntoView()` stays. The assumption underneath it — that `jnyTimeline.children[act-1]` *is* the act — is now pinned by `test-mobile.js` §9, since the timeline is built by `innerHTML` and a wrapper element would silently break the indexing. | — | ✅ done |
 | R4 | **The plan's own description of the Slice 2 bug is wrong** (§2.5). `PLAN-reach.md` §"Slice 2" and `REVIEW-competitive-2026.md` §G1 both still say the telemetry panel is hidden under 760 px; it never was. `PLAN-reach.md` is the fixed-vision document and was deliberately not edited. If G1 is ever cited again — in a retrospective, a pitch, or slice 5's accessibility work — cite §2.5 instead. | `PLAN-reach.md`, `REVIEW-competitive-2026.md` §G1 | whoever cites it |
 | R5 | **The bottom bar takes ~190 px of a 730 px phone viewport** (three wrapped rows, 15 controls). Everything is reachable and ≥44 px, but a quarter of the screen is chrome. The honest fix is fewer controls on glass — the warp pod's `⌖ ◔ ⏸ 🔊 ? ↺ ☰` cluster is seven buttons of which two or three matter in flight — which is a design decision, not a layout one, and was out of this slice's remit. | `#bottomBar` | a later slice |
-| R6 | **Canvas-drawn text does not know about the wrapped bars.** The Horizon lab's sim-note and the Wanderer's star-strip caption are drawn at fixed canvas offsets and sit partly behind the bar / lesson card at 390 px. Pre-existing and unchanged by this slice — the DOM furniture is now measured, the canvas text is not. | `HOLE.frame`, `WAND.frame` | a later slice |
+| R6 | **Canvas-drawn text does not know about the wrapped bars.** The Horizon lab's sim-note and the Wanderer's star-strip caption are drawn at fixed canvas offsets and sit partly behind the bar / lesson card at 390 px. **Narrowed by the Visibility slice (3 Aug 2026):** the Wanderer's captions and both its views now clear the lesson card and readout panel horizontally (`clearSpan()`), but their fixed *y* offsets still ignore `--barH`, and the Horizon lab is untouched. | `HOLE.frame`, `WAND.frame` | a later slice |
 | R7 | **A shared run is never seen while you fly against it — only afterwards.** `?run=` loads the ghost and the result screen draws it, but during the flight there is nothing on the canvas showing where your rival was at this moment. That is the half of "racing" that makes it a race. `flyRecording` already produces a time-indexed track, so the piece that is missing is a render pass, not a mechanism. Slice 4 ("Show In The Well") is adjacent — both are about replaying a stored trajectory into a live view. | `render()`, `RPL.track` | Slice 4 or later |
 | R8 | **A run link is opaque about what it will do before you click it.** `?mission=5&run=r1~5~…` gives no hint that following it loads somebody's flight, and the briefing it lands on does not say a ghost is loaded either. A one-line note on the briefing when `G.challenge` is set would close it. | `UI.openBriefing`, `ROUTE` | a later slice |
 | R9 | **The default theme has one token below the WCAG floor.** `--faint` is 2.94:1 on `--bg` and carries the keyboard hints, the title credit, unearned stars and every era label. Deliberately not changed — the dark theme is a committed design and slice 5's remit said the default must not move — and `hc` raises it to 9.5:1. But a school that mandates AA on the default theme cannot use `std`, and that is a *product* decision rather than a code one. Raising `--faint` to about `#6b7f9e` would clear it; `test-access.js` §1 asserts the current value *is* below the floor, so whoever changes it will be told. | `:root --faint` | Charlie |
 | R10 | **Canvas text is still outside the accessibility story entirely.** Every readout that lives in the DOM is now reachable, named and (for the three that matter) spoken. But the labels drawn *on* the canvas — `Ap 400 km`, `Pe`, `CA`, `ENTRY`, the Well's energy tags, the Wanderer's sky strip — exist only as pixels. A screen-reader user gets the telemetry table and the mission panel, and none of the annotation on the trajectory itself. The honest fix is a `.srOnly` text mirror of the markers, regenerated with the prediction. Adjacent to debt R6 (canvas text not knowing about the wrapped bars) — both are "the canvas is a second UI with none of the first one's affordances". | `render()`, `predict()` | a later slice |
 | R11 | **No screen reader has actually been run against this.** The live region, the labels and the `aria-pressed` states are all verified structurally — in a stub DOM, and in Chrome's accessibility tree — which is what makes them assertable, but it is not the same as hearing VoiceOver read a mission. The throttle in particular is tuned against arithmetic (≤2 utterances per 200 updates) rather than against a listener's judgement of whether 4 s is the right gap. Someone should spend twenty minutes with VoiceOver on `?mission=5&go=1` before this is called done. | `#telLive`, `UI.announce` | a later slice |
 | R12 | ~~**`main` is not pushed**~~ — **cleared 3 Aug 2026.** Slices 3 and 5 were both fast-forwarded onto `main` on Charlie's instruction and `main` was pushed; `origin/main` is `ed9c5f9` and matches local. | — | ✅ done |
-| R13 | **No HUD panel can be minimized at desktop widths** — reported by Charlie 3 Aug 2026 ("I can't minimize menus"). Slice 2 gave phone widths the `#telStrip` + `▾ ALL` disclosure, but above 760 px every panel is a fixed overlay with no collapse affordance: `#missionPanel`, `#telemetry`, `#nodePod`, and the three labs' lesson cards (`#wLesson`/`#hLesson`/`#nLesson`, 352 px wide, up to `calc(100vh−150px)` tall — the single biggest occluder) and side panels (`#wEnergy`/`#hSide`/`#nSide`). The artifact iframe (~900–1200 px) is *desktop* to the media query, so the embed case gets the worst of both. Sketch: a `−`/`▸` control in each panel header collapsing to a slim titled chip, state in `SAVE.data.ui`, keyboard toggle, collapsed lesson card still showing the goal line (`#nGoal` et al.) so the player isn't flying blind. Constraints that bind: `UI.layoutHud()` stays the only writer of panel display (`test-mobile.js` §1), collapse controls need accessible names + `aria-expanded` (`test-access.js` §3), and `data-explain` targets must survive (`test-mobile.js` §5). Kin to R5 (fewer controls on glass) — R5 shrinks the chrome, R13 lets the player dismiss it. | `#missionPanel`, `#telemetry`, `#wLesson`/`#hLesson`/`#nLesson`, `UI.layoutHud` | a later slice |
-| R14 | **The Wanderer's overhead map centers on the full window, not on the visible span** — reported by Charlie 3 Aug 2026 ("the mars section doesn't keep the planet centered"). `WAND.drawMap` fixes `cx=W/2` and fits the orbits to `W*0.90`, but `#nLesson` covers the left ~364 px and `#nSide` the right ~274 px, so on any window narrower than ~1450 px part of Mars's orbit — and Mars itself for much of its year — sits behind the lesson card. In the artifact iframe this is the *common* case, and it defeats the beat's whole payoff: you cannot watch the epicycle dissolve if the planet is under a panel. Fix: measure the clear span between the panels (the `fitHud` pattern from slice 2 already measures DOM furniture into CSS vars — extend it sideways) and center/fit to that: `cx=(leftEdge+rightEdge)/2`, fit width `(rightEdge−leftEdge)*0.94`; same margins for the sky strip so the λ track clears the cards. Composes with R13: collapsing a panel widens the span, so re-fit on toggle. Sibling of R6 (canvas captions behind DOM furniture) — same disease, R6 is the text symptom, R14 the scene itself; whoever fixes one should fix both. | `WAND.drawMap`, `WAND.drawSky` | a later slice |
-| R15 | **An accidental canvas drag strands the camera, and the only way back is cycling `F` through the whole focus list.** Drag-pan writes `G.cam.panX/panY`; nothing displays that a pan is in effect, wheel zoom scales about the (invisible, offset) focus point, and pan only resets on level start or focus cycle. Placing a maneuver node invites exactly this mis-drag (pointerdown that misses the prediction line by >14 px becomes a pan). Contributes to the "planet not centered" experience in missions — Mission 12 starts Sun-focused at zoom 3.1e-6, where a 50 px stray pan is half an AU. Sketch: `Shift+F` / double-click = zero pan + recenter on current focus; a small `⌖ recenter` chip whenever `|panX|+|panY|` exceeds ~40 px; persistent focus-name label in the bottom bar (today it lives only in a transient toast). Touch targets and names per `test-access.js` §3. | `w2s`, canvas `pointermove`, `focusBtn` | a later slice |
+| R13 | ~~**No HUD panel can be minimized at desktop widths** — reported by Charlie 3 Aug 2026 ("I can't minimize menus"). Slice 2 gave phone widths the `#telStrip` + `▾ ALL` disclosure, but above 760 px every panel is a fixed overlay with no collapse affordance: `#missionPanel`, `#telemetry`, `#nodePod`, and the three labs' lesson cards (`#wLesson`/`#hLesson`/`#nLesson`, 352 px wide, up to `calc(100vh−150px)` tall — the single biggest occluder) and side panels (`#wEnergy`/`#hSide`/`#nSide`). The artifact iframe (~900–1200 px) is *desktop* to the media query, so the embed case gets the worst of both. Sketch: a `−`/`▸` control in each panel header collapsing to a slim titled chip, state in `SAVE.data.ui`, keyboard toggle, collapsed lesson card still showing the goal line (`#nGoal` et al.) so the player isn't flying blind. Constraints that bind: `UI.layoutHud()` stays the only writer of panel display (`test-mobile.js` §1), collapse controls need accessible names + `aria-expanded` (`test-access.js` §3), and `data-explain` targets must survive (`test-mobile.js` §5). Kin to R5 (fewer controls on glass) — R5 shrinks the chrome, R13 lets the player dismiss it.~~ **CLEARED 3 Aug 2026** by the Visibility slice (branch `visibility`, `dev/test-visibility.js`; see §2.23–§2.26). | `#missionPanel`, `#telemetry`, `#wLesson`/`#hLesson`/`#nLesson`, `UI.layoutHud` | ✅ done (pending merge + R16) |
+| R14 | ~~**The Wanderer's overhead map centers on the full window, not on the visible span** — reported by Charlie 3 Aug 2026 ("the mars section doesn't keep the planet centered"). `WAND.drawMap` fixes `cx=W/2` and fits the orbits to `W*0.90`, but `#nLesson` covers the left ~364 px and `#nSide` the right ~274 px, so on any window narrower than ~1450 px part of Mars's orbit — and Mars itself for much of its year — sits behind the lesson card. In the artifact iframe this is the *common* case, and it defeats the beat's whole payoff: you cannot watch the epicycle dissolve if the planet is under a panel. Fix: measure the clear span between the panels (the `fitHud` pattern from slice 2 already measures DOM furniture into CSS vars — extend it sideways) and center/fit to that: `cx=(leftEdge+rightEdge)/2`, fit width `(rightEdge−leftEdge)*0.94`; same margins for the sky strip so the λ track clears the cards. Composes with R13: collapsing a panel widens the span, so re-fit on toggle. Sibling of R6 (canvas captions behind DOM furniture) — same disease, R6 is the text symptom, R14 the scene itself; whoever fixes one should fix both.~~ **CLEARED 3 Aug 2026** by the Visibility slice (branch `visibility`, `dev/test-visibility.js`; see §2.23–§2.26). | `WAND.drawMap`, `WAND.drawSky` | ✅ done (pending merge + R16) |
+| R15 | ~~**An accidental canvas drag strands the camera, and the only way back is cycling `F` through the whole focus list.** Drag-pan writes `G.cam.panX/panY`; nothing displays that a pan is in effect, wheel zoom scales about the (invisible, offset) focus point, and pan only resets on level start or focus cycle. Placing a maneuver node invites exactly this mis-drag (pointerdown that misses the prediction line by >14 px becomes a pan). Contributes to the "planet not centered" experience in missions — Mission 12 starts Sun-focused at zoom 3.1e-6, where a 50 px stray pan is half an AU. Sketch: `Shift+F` / double-click = zero pan + recenter on current focus; a small `⌖ recenter` chip whenever `|panX|+|panY|` exceeds ~40 px; persistent focus-name label in the bottom bar (today it lives only in a transient toast). Touch targets and names per `test-access.js` §3.~~ **CLEARED 3 Aug 2026** by the Visibility slice (branch `visibility`, `dev/test-visibility.js`; see §2.23–§2.26). | `w2s`, canvas `pointermove`, `focusBtn` | ✅ done (pending merge + R16) |
+| R16 | **The Visibility slice has not been verified in a real browser.** The stubs cannot judge where the collapse chips land, whether a collapsed card really reads as a titled chip, or how the span-fitted Wanderer looks as a collapse re-fits it — and the browser checks on slices 3 and 5 each caught 2–3 real defects no suite saw. Serve `python3 -m http.server 8731`, walk: collapse/expand all nine panels (desktop + 390 px iframe), The Wanderer at ~1100 px with the card open and collapsed, a mission drag-pan → RECENTER chip → SHIFT+F / double-click, and keyboard focus into a lab whose lesson card is pre-collapsed. §5's harness notes apply verbatim. | the whole slice | next session with the Chrome extension |
 
 ---
 
