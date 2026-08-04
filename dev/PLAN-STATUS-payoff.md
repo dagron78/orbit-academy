@@ -15,7 +15,7 @@ test that pins each), and the open debts. Debt numbering continues from Reach's 
 | P1 · The Balance Points | **DELIVERED & MERGED** — branch `balance-points`, fast-forwarded to `main` on Charlie's instruction (4 Aug 2026). See §2.1: the plan's premise was WRONG and the slice shrank to what was really missing. 19 suites green on merged `main` (new: `test-lagrange.js`), two mutations caught. Artifacts **not** republished. |
 | P2 · The Wager | **DELIVERED & MERGED** — branch `wager`, fast-forwarded to `main` @ `b53f24f` on Charlie's instruction (4 Aug 2026). 15 wagers; all 16 owed missions covered; coverage rule derived in `test-play.js`; two mutations caught. Artifacts **not** republished. |
 | P3 · Show In The Well + The Live Rival | **DELIVERED & MERGED** — branch `well-rival` @ `913fa95`, fast-forwarded to `main` on Charlie's instruction (4 Aug 2026), 19 suites re-verified green on merged `main`. SEE IT IN THE WELL on the result card (Earth-central engine missions; see §2.5 for the stated conventions) + the live rival marker during any ghost flight (closes R7; R8's briefing note closed with it). Two mutations caught (§2.8). Artifacts **not** republished. |
-| P4 · The Glass Diet | **BUILT** — branch `glass-diet` (4 Aug 2026), NOT merged. R5 closed (··· sheet on coarse pointers, desktop untouched), R6 closed (`UI.barClear()` lifts the Horizon sim-note + Wanderer captions clear of the measured bar), R10 closed for the mission canvas (`#trkMirror` srOnly mirror; labs' numbers already had DOM twins — §2.11). R9 **presented, awaiting Charlie** (§2.12). R11 still owed (needs human ears + a Mac). 19 suites green (extended: `test-mobile.js` §11, `test-access.js` §8), two mutations caught (§2.12). Artifacts not republished. |
+| P4 · The Glass Diet | **BUILT** — branch `glass-diet` (4 Aug 2026), NOT merged. R5 closed (··· sheet on coarse pointers, desktop untouched), R6 closed (`UI.barClear()` lifts the Horizon sim-note + Wanderer captions clear of the measured bar), R10 closed for the mission canvas (`#trkMirror` srOnly mirror; labs' numbers already had DOM twins — §2.11). R9 **decided by Charlie in-session: `--faint` raised to `#6b7f9e` (4.95:1), implemented** (§2.12). R11 still owed (needs human ears + a Mac). 19 suites green (extended: `test-mobile.js` §11, `test-access.js` §8), two mutations caught (§2.12). Artifacts not republished. |
 | P5 · The Workshop | not started (absorbs Reach slice 6) |
 | P6 · The Atmosphere | not started (absorbs Reach slice 7; adds At the Launchpad) |
 
@@ -206,13 +206,14 @@ which the lesson prose restates; recorded here rather than mirrored.
 
 ### 2.12 (P4) R9 presented (not decided), R11 owed, mutations run and caught
 
-- **R9 — Charlie's decision, measured:** default-theme `--faint` (`#4a5b78`, 14 CSS uses:
-  keyboard hints, title credit, unearned stars, era labels) is **2.94:1** on `--bg`.
-  Option A: keep-and-document (the committed dark design; `hc` remains the remedy at
-  9.5:1 — a school mandating AA on the default cannot use `std`). Option B: raise to
-  `#6b7f9e` = **4.95:1**, AA with margin (`#66799a` = 4.57 just clears; `#708db2` = 5.89
-  reads brighter than "faint"). `test-access.js` §1 asserts whichever truth is current and
-  will flip exactly one assertion when the choice lands.
+- **R9 — presented and DECIDED (Charlie, 4 Aug 2026): raise.** The options as measured:
+  keep `#4a5b78` (2.94:1, committed design, `hc` the remedy) vs `#6b7f9e` (**4.95:1**, AA
+  with margin) vs `#708db2` (5.89:1, brighter than "faint" should read). Charlie chose
+  `#6b7f9e`. Implemented across every home the suite pins to each other — `:root` literal,
+  `--faintRGB` triple, `PAL.SETS` std **and** cb (they share the neutral set) — plus one
+  stray `#4a5b78` canvas literal in the Well's effective-potential graph, which now goes
+  through `PC.faint` like every other meaning-bearing colour. `test-access.js` §1's
+  below-the-floor assertion flipped to assert the new truth; `hc` untouched.
 - **R11 — still owed, and unownable by a session:** twenty minutes of VoiceOver on
   `?mission=5&go=1`, listening for whether the 4 s announce gap and the 5% movement
   threshold read right, plus one pass over the new `#trkMirror` region by browse. Needs

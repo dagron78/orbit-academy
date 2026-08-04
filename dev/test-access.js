@@ -295,8 +295,11 @@ console.log('--- 1. the palette is measurably safer, and the default is measurab
   /* The one WCAG failure in the shipped theme, stated as a fact rather than left to be
      rediscovered — and the reason `hc` exists at all. --faint carries keyboard hints, the
      title credit, unearned stars and every era label. */
-  chk('`std` --faint really is below the 4.5:1 floor (recorded, not fixed: the default is a committed design)',
-    contrast(hex2rgb(SETS.std.faint), hex2rgb(SETS.std.bg)) < 4.5,
+  /* Debt R9, DECIDED 4 Aug 2026 (Payoff P4): Charlie chose to raise --faint to #6b7f9e.
+     This assertion asserted the old truth (2.94:1, recorded-not-fixed) until the decision
+     landed; it now asserts the new one. */
+  chk('`std` --faint clears the 4.5:1 floor (R9 decided: raised to #6b7f9e, 4.95:1)',
+    contrast(hex2rgb(SETS.std.faint), hex2rgb(SETS.std.bg)) >= 4.5,
     contrast(hex2rgb(SETS.std.faint), hex2rgb(SETS.std.bg)).toFixed(2) + ':1');
   chk('`hc` fixes it — --faint and --dim both clear 4.5:1',
     contrast(hex2rgb(SETS.hc.faint), hex2rgb(SETS.hc.bg)) >= 4.5 &&

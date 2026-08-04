@@ -9,12 +9,12 @@
      half the game on the old hues. Keep the two in step — test-access.js checks they agree. */
   :root{
     --bg:#04070e; --panel:rgba(10,16,28,.82); --panel2:rgba(13,20,34,.94);
-    --line:#20304a; --ink:#d9e4f5; --dim:#8095b3; --faint:#4a5b78;
+    --line:#20304a; --ink:#d9e4f5; --dim:#8095b3; --faint:#6b7f9e;
     --amber:#ffb457; --cyan:#5fd0ff; --good:#57e08d; --bad:#ff6f61; --gold:#ffd76a;
     --bgRGB:4,7,14;
     --amberRGB:255,180,87; --cyanRGB:95,208,255; --goodRGB:87,224,141;
     --badRGB:255,111,97; --goldRGB:255,215,106;
-    --lineRGB:32,48,74; --inkRGB:217,228,245; --dimRGB:128,149,179; --faintRGB:74,91,120;
+    --lineRGB:32,48,74; --inkRGB:217,228,245; --dimRGB:128,149,179; --faintRGB:107,127,158;
     --mono:"SF Mono","Cascadia Code","JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
     --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   }
@@ -1119,11 +1119,11 @@ const PAL={
   SETS:{
     std:{label:'STANDARD', note:'the console this game was designed in',
       bg:'#04070e', panel:'rgba(10,16,28,.82)', panel2:'rgba(13,20,34,.94)',
-      line:'#20304a', ink:'#d9e4f5', dim:'#8095b3', faint:'#4a5b78',
+      line:'#20304a', ink:'#d9e4f5', dim:'#8095b3', faint:'#6b7f9e',
       amber:'#ffb457', cyan:'#5fd0ff', good:'#57e08d', bad:'#ff6f61', gold:'#ffd76a'},
     cb:{label:'COLOUR-BLIND SAFE', note:'good and bad leave the green–red axis',
       bg:'#04070e', panel:'rgba(10,16,28,.82)', panel2:'rgba(13,20,34,.94)',
-      line:'#20304a', ink:'#d9e4f5', dim:'#8095b3', faint:'#4a5b78',
+      line:'#20304a', ink:'#d9e4f5', dim:'#8095b3', faint:'#6b7f9e',
       amber:'#ffb000', cyan:'#63d3ff', good:'#9d7bff', bad:'#f857a6', gold:'#f5f5c0'},
     hc:{label:'HIGH CONTRAST', note:'the same hues on black, brighter labels',
       bg:'#000000', panel:'rgba(0,0,0,.92)', panel2:'#05070c',
@@ -5735,7 +5735,7 @@ const WELL={
     g.moveTo(x0,y0); g.lineTo(x0,y1); g.lineTo(x0+gw,y1); g.stroke();
     if(Y(0)>y0&&Y(0)<y1){ g.strokeStyle='rgba(74,91,120,.55)'; g.setLineDash([3,3]);
       g.beginPath(); g.moveTo(x0,Y(0)); g.lineTo(x0+gw,Y(0)); g.stroke(); g.setLineDash([]);
-      g.fillStyle='#4a5b78'; g.fillText('0',x0+gw-8,Y(0)-3); }
+      g.fillStyle=PC.faint; g.fillText('0',x0+gw-8,Y(0)-3); }
     // raw potential (dashed) then effective potential (solid)
     g.strokeStyle='rgba(126,162,216,.45)'; g.setLineDash([4,3]); g.beginPath();
     for(let i=0;i<=140;i++){ const rr=rMin+(rMax-rMin)*i/140, yy=clamp(Y(-MU_E/rr),y0-40,y1);
