@@ -14,7 +14,7 @@ test that pins each), and the open debts. Debt numbering continues from Reach's 
 | P0 · The Publish Gate | **PUBLISHED 4 Aug 2026** — both artifacts republished from `main` @ `b53f24f` on Charlie's instruction and verified (game: collapse buttons + a wager + hosted DOCS_URL; guide: `#lagrange` + backlink). The publish gap is CLOSED. **R16 remains open**: the Chrome extension was unavailable from the publishing session, so the browser walk has still not been run — the hosted build is suite-verified (19 green) but not eyeball-verified. |
 | P1 · The Balance Points | **DELIVERED & MERGED** — branch `balance-points`, fast-forwarded to `main` on Charlie's instruction (4 Aug 2026). See §2.1: the plan's premise was WRONG and the slice shrank to what was really missing. 19 suites green on merged `main` (new: `test-lagrange.js`), two mutations caught. Artifacts **not** republished. |
 | P2 · The Wager | **DELIVERED & MERGED** — branch `wager`, fast-forwarded to `main` @ `b53f24f` on Charlie's instruction (4 Aug 2026). 15 wagers; all 16 owed missions covered; coverage rule derived in `test-play.js`; two mutations caught. Artifacts **not** republished. |
-| P3 · Show In The Well + The Live Rival | **BUILT** — branch `well-rival` (4 Aug 2026), NOT merged. SEE IT IN THE WELL on the result card (Earth-central engine missions; see §2.5 for the stated conventions) + the live rival marker during any ghost flight (closes R7; R8's briefing note closed with it). 19 suites green (extended: `test-well.js`, `test-replay.js`), two mutations caught (§2.8). Artifacts not republished. |
+| P3 · Show In The Well + The Live Rival | **DELIVERED & MERGED** — branch `well-rival` @ `913fa95`, fast-forwarded to `main` on Charlie's instruction (4 Aug 2026), 19 suites re-verified green on merged `main`. SEE IT IN THE WELL on the result card (Earth-central engine missions; see §2.5 for the stated conventions) + the live rival marker during any ghost flight (closes R7; R8's briefing note closed with it). Two mutations caught (§2.8). Artifacts **not** republished. |
 | P4 · The Glass Diet | not started (absorbs debts R5, R6, R9-decision, R10, R11) |
 | P5 · The Workshop | not started (absorbs Reach slice 6) |
 | P6 · The Atmosphere | not started (absorbs Reach slice 7; adds At the Launchpad) |
@@ -186,8 +186,8 @@ Reach's §3 table remains in force; new:
 | — | Inherited open debts live in `PLAN-STATUS-reach.md` §4: R5, R6 (narrowed), R9 (decision), R10, R11, R16. **R7 and R8 cleared by P3** (4 Aug 2026). P4 clears most of the rest by design. | — | per plan |
 | R17 | **L12 has no SEE IT IN THE WELL.** The one Sun-central engine mission is excluded by the meter's surface-anchored floor (§2.5). Bringing it in means a flight-scaled floor — a deliberate meter redesign, not plumbing. Worth doing only if a player actually asks where the button went. | `WELL`, `UI.buildReplay` | a later slice, or never |
 
-**Publish gap: ONE slice once P3 merges** — the hosted artifacts were republished 4 Aug 2026
-from `b53f24f` (which carries P1+P2), so P3 is the only unpublished slice. R16's browser
-walk also still owed — this session had no Chrome extension, so the well replay and the
-rival marker have never been seen rendered (the stub cannot judge where the chip lands or
-how the marble reads on the funnel).
+**Publish gap: ONE slice** — P3 is merged on `main` (`913fa95`) and the hosted artifacts
+were last republished 4 Aug 2026 from `b53f24f` (P1+P2). R16's browser walk also still
+owed — this session had no Chrome extension, so the well replay and the rival marker have
+never been seen rendered (the stub cannot judge where the chip lands or how the marble
+reads on the funnel).
