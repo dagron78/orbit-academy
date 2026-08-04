@@ -17,14 +17,15 @@ test that pins each), and the open debts.
 | 5 · Open Doors | **DELIVERED & MERGED** — branch `open-doors`, fast-forwarded to `main` @ `ed9c5f9` on Charlie's instruction and **pushed** (3 Aug 2026). 17 suites green on merged `main`, tree clean; verified in Chrome keyboard-only through a whole mission and at 390 px. Debts R9–R11 opened, R12 cleared; the browser check cleared three defects no headless suite could see. Artifacts **not** republished. |
 | 6 · The Workshop | not started |
 | 7 · New Physics | not started |
-| V · Visibility (debts R13–R15) | **DELIVERED on branch `visibility`** (3 Aug 2026, off-plan debt slice from Charlie's field report). 18 suites green on the branch (new: `test-visibility.js`), three mutations run and all caught. NOT merged — fast-forward to `main` is Charlie's call, per convention. Browser check pending (R16). |
+| V · Visibility (debts R13–R15) | **DELIVERED & MERGED** — branch `visibility`, fast-forwarded to `main` @ `dcd8704` on Charlie's instruction (3 Aug 2026; off-plan debt slice from his field report). 18 suites green on merged `main` (new: `test-visibility.js`), three mutations run and all caught. Browser check pending (R16). Artifacts **not** republished. |
 
-**Current head:** `main` @ `ed9c5f9`, **17 suites green on `main`** (`ls dev/test-*.js` = 17,
-counted not quoted, 3 Aug 2026), tree clean, `origin/main` matches. Branch `visibility` sits
-one slice ahead with 18. Four planned slices merged; slices 4, 6 and 7 remain. The programme's
-starting baseline was `45b1408` with 13.
+**Current head:** `main` @ `dcd8704`, **18 suites green** (`ls dev/test-*.js` = 18, counted
+not quoted, 3 Aug 2026), tree clean. Merged on the testdrive copy — `origin/main` (and the
+MacBook's `~/Games`) trail until Charlie pulls and pushes; testdrive's GitHub auth cannot push
+to `dagron78`. Four planned slices + the Visibility debt slice merged; 4, 6 and 7 remain. The
+programme's starting baseline was `45b1408` with 13.
 
-**Hosted artifacts now trail `main` by four slices** — the deep links, the cold open, the whole
+**Hosted artifacts now trail `main` by five slices** — the deep links, the cold open, the whole
 phone layout, the flight recorder and the entire accessibility pass are all local-only until
 someone republishes. That is Charlie's call; the procedure (and the two cross-links to swap) is
 in `README.md`. Worth noting for whoever does it: **slice 5 is the one that changes *who can
