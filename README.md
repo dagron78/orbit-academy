@@ -1,10 +1,12 @@
 # Orbit Academy
 
-A browser game that teaches orbital mechanics through 14 missions recreating real
-NASA/SpaceX flights (Freedom 7 → Falcon 1 → ISS → Chandra → GEO → Crew Dragon
-rendezvous → splashdown → Artemis I → Apollo 8 → Apollo 13 → Voyager-style
-slingshot → Perseverance's Mars window → JWST-style L1 station-keeping → a
-Friendship 7 reentry flown blind on Katherine Johnson's arithmetic), plus a
+A browser game that teaches orbital mechanics through 19 missions recreating real
+NASA/SpaceX flights (an R-7 pad start flown up through a live atmosphere → Freedom 7
+→ Falcon 1 → ISS → Chandra → GEO → Crew Dragon rendezvous → splashdown → Artemis I
+→ Apollo 8 → Apollo 13 → Voyager-style slingshot → Perseverance's Mars window →
+JWST-style L1 station-keeping → a Friendship 7 reentry flown blind on Katherine
+Johnson's arithmetic → Sternfeld's bi-elliptic → MRO aerobraking at Mars → Dawn's
+ion spiral → DART), plus a
 four-lesson **Gravity Basics** on-ramp (Newton's cannonball, made playable), a
 Flight School tutorial, a free-flight sandbox, two standalone teaching labs
 (**Energy Well** and **Event Horizon**), a live **Kepler equal-areas overlay**,
@@ -84,6 +86,7 @@ node test-lagrange.js     # L1/L2/L3 re-derived, the saddle integrated, wiring  
 node test-designer.js     # the mission designer: the refusal, ?level=, sandbox -> DESIGNER: ALL PASS
 python3 build-field-guide.py && node test-explain.js  # Explain Mode + Field Guide -> EXPLAIN: ALL PASS
 node test-terms.js        # no term of art before its definition, on both player paths -> TERMS: ALL PASS
+node test-atmo.js         # P6: byte-identity vs pre-drag baseline, the drag model re-derived, the launch corridor at both edges, aerobraking, the bi-elliptic ratio -> ATMO: ALL PASS
 ```
 
 `test-well.js` loads the *whole* `<script>` into a stubbed DOM + fake canvas and runs the
@@ -939,6 +942,62 @@ Re-run it after editing any sprite, or the page will show stale geometry. The pr
 `dev/build-vehicles.py`; every claim in it was checked against NASA/JPL/ESA material — keep it
 that way.
 
+## The Atmosphere (Payoff P6 — the drag model and the five missions on it)
+
+**One drag model, off by default.** `dragAccel` (PHYSICS section) implements
+ρ(h) = ρ₀·e^(−h/H) with per-body constants on the central body's `atm`
+(`{rho0, H, top}` — Earth `1.225 / 7.2 / 140`, the isothermal textbook scale height;
+Mars `0.020 / 11.1 / 125` on the new `MARS_CENTRAL`) and a per-craft ballistic
+coefficient β = m/(C_d·A) on the level's `drag.bc` (kg/m²). Magnitude a = ρv²/(2β),
+opposing velocity — `500·ρ·v²/β` in this file's km/s units. **A level without `drag` is
+integrated bit-for-bit as before P6** — `test-atmo.js` §1 pins all 22 pre-P6 levels
+against a baseline recorded before the model existed, over coast AND thrust passes.
+Above `atm.top` the model is exactly zero, so a 200 km orbit does not secretly decay.
+
+- **It lives inside `accelAt`,** keyed off `L.drag`, with rk4 handing each stage its
+  stage velocity — so `step()`, `predict()`, `NODE.path`, `flyRecording` and the
+  scripted pilots all fly the same air. The replay contract holds for free.
+- **Stiffness is handled in the two existing mechanisms, not a third:** `adaptDt` gains
+  a drag-guarded term (never step more than ~⅓ scale height — load-bearing on steep
+  fast entries, where its removal mis-integrates a 6 km/s descent by 52% and HALVES
+  peak heating; §2's convergence check pins it against a 500×-finer reference), and
+  `step()` eases warp near an atmosphere exactly the way it does for thrust and nodes
+  (`L.warpAtmo`, default 50×, inside `atm.top×4`).
+- **Two per-level knobs exist for the ion mission only** and default to the old
+  constants everywhere else: `thrustWarpMax` (a weeks-long burn cannot live under the
+  50× thrust clamp) and `burnDt` (the 0.35 s burning substep, raised to 30 s for a
+  prograde-locked whisper). `flyRecording` honours both — one clock, live and replayed.
+- **Readouts are computed live from the model, never scripted:** dynamic pressure
+  ½ρv² (max-Q), heating ½ρv³ as a % of the craft's `drag.heatMax`, gravity loss
+  ∫g·sinγ·dt while burning, drag loss ∫a_drag·dt.
+- **The launchpad's pad is a contact force with a frozen clock,** not a script: until
+  the first thrust is delivered, L18's `tick` pins the ship at the pad and holds
+  `S.t` at 0 — so liftoff IS t=0 and a recorded ascent re-flies from `setup()` alone
+  (flyRecording never runs `tick`, and never needs to). MET therefore starts at
+  liftoff, which is what MET means. The countdown's holds are real state checks
+  (attitude vertical at T−7, warp 1× at T−4); early ignition is an abort.
+- **The unlock chain walks graded levels:** winning a mission unlocks the next
+  non-free, non-sandbox `n` (identical to n+1 for M1–M13), so M14 unlocks M18 across
+  the free story levels. `SAVE.load` migrates the one value (`unlocked===15`) the old
+  arithmetic could have produced. A pre-P6 *finished* campaign honestly reopens at
+  the new Act IV opener (pinned in `test-journey.js`).
+- **The Energy Well replay's lock note names the air:** on a drag level the
+  engine-silent TOTAL mover is drag, so the note reads `STR.energyDrag`, not the
+  third-body line, and the replay card carries `STR.wellRepDrag` (pinned in
+  `test-atmo.js` §6). Designed missions pin `drag` OFF explicitly in `DSGN.build`
+  (`test-designer.js`), so no shared `?level=` proof can ever stop re-flying.
+- The five missions: **L18 At the Launchpad** (R-7/Sputnik, Act IV's opener — the
+  corridor between "too steep pays gravity" and "too shallow burns" proved at both
+  edges), **L19 The Long Way Round** (Sternfeld's bi-elliptic — beats Hohmann only
+  past the radius ratio ~11.94 that `test-atmo.js` §5 derives; the ★★★ line sits
+  between the two roads' measured prices), **L20 Free Fuel, Hot Air** (MRO
+  aerobraking at a Mars central — the engine bill is derived at ~1,100 m/s against
+  150 in the tanks; heating floor + MRO's walk-out are real), **L21 The Patient
+  Flame** (Dawn's ion spiral — LEO→GEO again at 10,000× less thrust and MORE Δv, the
+  Oberth toll), and **L22 Move a World** (DART — a μ=0 rail, segment-refined impact
+  detection because a warp substep can tunnel a point-sample straight through a
+  half-kilometre rock).
+
 ## Physics model & conventions
 
 - **Units:** km, s, km/s, km³/s². UI shows m/s for Δv (× 1000 at the display layer only).
@@ -994,6 +1053,12 @@ of); `sticky` ones latch (flybys); `needsPrev` makes them sequential. Win = all 
 once. `S.flags` is per-run scratch space used by ticks.
 
 ## ⚠️ Tuned constants — do not touch without re-simulating
+
+**Restated after P6, explicitly: none of these moved.** The Atmosphere slice shipped a
+drag model, a Mars central, five missions and two integrator knobs without touching a
+number in this table — `test-atmo.js` §1 proves it stronger than the table can say,
+requiring every pre-P6 level's integrated trajectory to be bit-identical with the
+model in the tree. `dev/tune.js` was never run.
 
 These were found by numerical search (`dev/tune.js`) and are **knife-edge sensitive**:
 
@@ -1174,18 +1239,31 @@ to put it on.
 | 14 Human Computer | 112 | 200 | 115 |
 | 16 The Comet | 0 | — | — | 
 | 17 The Invisible Planet | 0 | — | — | 
+| 18 At the Launchpad | 9,753 | 10,800 | 9,900 |
+| 19 The Long Way Round | 4,038 | 4,600 | 4,090 |
+| 20 Free Fuel, Hot Air | 17 | 150 | 40 |
+| 21 The Patient Flame | 4,588 | 5,000 | 4,700 |
+| 22 Move a World | 658 | 900 | 640 |
 
 (m/s. The scripted pilots are competent but not optimal; 3★ thresholds sit between
 optimal play and the script's performance. L16 and L17 are engine-less story levels,
 unscored — L16's pilot asserts one full revolution completes and closes on Δv 0; L17's
 runs the survey, catches the tug's reversal, sights the empty sky and reveals Neptune
-2.6° from its sight line, on Δv 0.)
+2.6° from its sight line, on Δv 0. The P6 pilots: L18's flies the level's own guidance
+program to a 191×304 orbit — 7,788 ideal + 1,255 gravity + 188 drag, max-Q 84 kPa;
+L19's flies the bi-elliptic high road, 96 m/s under its own Hohmann's 4,134; L20's
+sheds 45,000 km of apoapsis over 19 engine-silent passes against a derived 1,093 m/s
+engine bill; L21's holds one 26.6-day burn, 735 m/s over M05's chemical price — the
+Oberth toll, measured; L22's impacts at 682 m/s closing after a terminal-guidance
+endgame.)
 
 ## Roadmap / good next tasks
 
-- More missions: bi-elliptic transfer (teaches when Hohmann *isn't* cheapest),
-  Molniya-style ground-track flavor, asteroid intercept (DART), Starship HLS lunar landing
-  (needs a landing/terminal-descent mechanic — currently "surface = crash").
+- ~~More missions: bi-elliptic transfer (teaches when Hohmann *isn't* cheapest),
+  asteroid intercept (DART).~~ **Done** — P6 (L19, L22), plus the launchpad,
+  aerobraking and the ion spiral. Still open: Molniya-style ground-track flavor,
+  Starship HLS lunar landing (needs a landing/terminal-descent mechanic — currently
+  "surface = crash", though the pad-contact model in L18's tick is a starting point).
 - Multiple simultaneous maneuver nodes (the planner currently holds one — enough for
   every mission, but chained TLI+capture planning would want two).
 - ~~Mobile ergonomics: larger touch targets, two-finger rotate gesture.~~ **Done** — see Hands.

@@ -17,7 +17,7 @@ test that pins each), and the open debts. Debt numbering continues from Reach's 
 | P3 · Show In The Well + The Live Rival | **DELIVERED & MERGED** — branch `well-rival` @ `913fa95`, fast-forwarded to `main` on Charlie's instruction (4 Aug 2026), 19 suites re-verified green on merged `main`. SEE IT IN THE WELL on the result card (Earth-central engine missions; see §2.5 for the stated conventions) + the live rival marker during any ghost flight (closes R7; R8's briefing note closed with it). Two mutations caught (§2.8). Artifacts **not** republished. |
 | P4 · The Glass Diet | **DELIVERED & MERGED** — branch `glass-diet` @ `e19df91`, fast-forwarded to `main` on Charlie's instruction (4 Aug 2026), 19 suites re-verified green on merged `main`. R5 closed (··· sheet on coarse pointers, desktop untouched), R6 closed (`UI.barClear()` lifts the Horizon sim-note + Wanderer captions clear of the measured bar), R10 closed for the mission canvas (`#trkMirror` srOnly mirror; labs' numbers already had DOM twins — §2.11). R9 **decided by Charlie in-session: `--faint` raised to `#6b7f9e` (4.95:1), implemented** (§2.12). R11 still owed (needs human ears + a Mac). 19 suites green (extended: `test-mobile.js` §11, `test-access.js` §8), two mutations caught (§2.12). Artifacts not republished. |
 | P5 · The Workshop | **DELIVERED & MERGED** — branch `workshop` @ `e9d6e09` (built by Opus off `bc6a635`, before P4 landed), merged to `main` on Charlie's instruction (4 Aug 2026), **20 suites re-verified green on merged `main`** (`ls dev/test-*.js` = 20, counted; new: `test-designer.js`), four mutations run and all caught (§2.18). The mission designer, the solver in the loop, `?level=` sharing with the proof carried in the link. Its status sections were renumbered §2.13–§2.19 at merge (they were authored as §2.9–§2.15, colliding with P4's). **Browser walk OWED** (headless session) — see §2.19 and debt R18. Artifacts **not** republished. |
-| P6 · The Atmosphere | not started (absorbs Reach slice 7; adds At the Launchpad) |
+| P6 · The Atmosphere | **BUILT — branch `atmosphere` (worktree off `main` @ `8f376a0`), 5 Aug 2026.** The drag model (off by default, pinned bit-identical for every pre-P6 level), At the Launchpad, the bi-elliptic, Mars aerobraking, the ion spiral, DART — five graded missions, all wagered, all pilot-flown, with `test-atmo.js` (22 suites total, counted). Two mutations run and caught (§2.26). Browser walk OWED (headless session) — debt R20. **The publish gap REOPENS with this slice: one slice.** See §2.21–§2.27. NOT merged; awaiting Charlie's word. |
 | FW · First Words (field-report slice, 5 Aug 2026) | **DELIVERED & MERGED** — branch `first-words` @ `6840e2c`, fast-forwarded to `main` on Charlie's instruction (5 Aug 2026), 21 suites re-verified green. Charlie's second field report ("define terms before we use them") → debt R19, closed the Visibility way: audit, fix, pin. New suite `test-terms.js` (21 total) derives BOTH player paths from the shipped configs and asserts no term of art appears before its plain-language definition; the Workshop form gains a visible gloss strip + EXPLAIN wiring; Explain Mode is announced at the first flight, not Mission 01; Δv defines itself at the first priced briefing; MET finally gets an EXPLAIN entry. See §2.20. Two mutations caught. |
 
 **Baseline:** `main` carries P1–P5 merged, **20 suites green** (`ls dev/test-*.js` = 20,
@@ -389,6 +389,153 @@ honest limit, stated: canvas-drawn caption text is audited by hand (this slice f
 Wanderer's), not by the suite — the derivation covers authored config text, which is where
 the content lives.
 
+### 2.21 (P6) The insurance was built first, and it earned its keep twice
+
+The kickoff's central prescription — write the byte-identity harness against the untouched
+tree before a line of physics — was followed literally: `record-baseline.js` integrated
+every pre-P6 level 1,500 coasting + 200 thrusting substeps through the game's own
+`adaptDt`/`rk4` at `main` @ `8f376a0`, and `test-atmo.js` §1 requires those 220 floats to
+round-trip **bit for bit** (`String(x)` equality, not tolerance) with the model shipped.
+It passed trivially before the model, continuously during it, and twice it was the thing
+that mattered: (1) the drag-on-for-L10 mutation fails §1 naming the level and the exact
+float that moved; (2) a process incident mid-slice — a mutation revert via `git checkout`
+BEFORE the first commit, which wiped the game file's entire P6 diff — was recovered by
+replaying every edit from the session log, and §1 plus the full suite are what proved the
+recovery exact. The lesson is recorded as it was learned: **commit before running
+mutations, and revert them by re-applying the inverse edit, never by `git checkout` on an
+uncommitted tree.**
+
+### 2.22 (P6) One model, inside accelAt — and what the stiffness guard is actually for
+
+The drag force lives inside `accelAt`, keyed off `L.drag`, with `rk4` handing each stage
+its own stage velocity — so `step()`, `predict()`, `NODE.path`, `flyRecording` and every
+scripted pilot fly the same air and the replay contract holds with no second code path.
+The kickoff's "warp × drag" warning was handled in the two EXISTING mechanisms: a
+drag-guarded term in `adaptDt` (≤ ~⅓ scale height per step) and a warp ease in `step()`
+(`L.warpAtmo`, default 50×, inside `atm.top×4`) beside the thrust and node eases.
+
+A finding the plan could not have known, discovered by running the "guard removed"
+mutation and watching the suite PASS: **RK4 does not need the guard at aerobraking
+scales** — gravity's own r³ clock already gives ~15 s steps wherever Mars has air, and a
+full drag pass agrees with a 20×-finer reference to 0.02%. Where the guard is
+load-bearing is a **steep, fast entry at Earth**: a 12 s step crosses a dozen scale
+heights, and without the guard a 6 km/s descent mis-integrates by 52% in speed and HALF
+the peak heating — which would let a too-shallow ascent under-trip the burnup limit.
+§2's convergence check now pins the game's own step sizing against a 500×-finer
+reference, which is what turned the mutation from silently-passing to caught-by-name.
+
+### 2.23 (P6) The pad is a contact force with a frozen clock — the replay contract, kept
+
+The launchpad's hard problem was never the physics; it was the recorder. `flyRecording`
+re-flies a schedule from `setup()` alone and never runs a level's `tick` — so any
+pre-liftoff sitting-on-the-pad state that consumed clock would make a recorded ascent
+re-fly from a state the replay cannot reconstruct. The shipped answer: while no thrust
+has been delivered, L18's `tick` pins the ship at the pad AND resets `S.t` to 0, running
+the countdown on the substeps the pin then erases. The first delivered thrust is
+therefore t=0 at `setup()`'s own state — **liftoff IS the epoch**, which is also what
+MET means on every real mission. The countdown's holds are real state checks (attitude
+vertical at T−7, warp 1× at T−4 — both player skills the mission then requires), early
+ignition is an abort through the level's own `fail()`, and all of it is pinned in
+`test-atmo.js` §3 (including the pin + frozen clock directly).
+
+Grading is the lesson, as the plan demanded: the reference ascent flies the level's own
+`_guide` pitch program to a 191×304 km orbit on **9,753 m/s = 7,788 ideal + 1,255
+gravity + 188 drag (+ steering)**, the identity asserted within 12%; max-Q 84 kPa is
+computed live and `qPass` is a detected peak, not a script. The corridor is proved at
+both edges through the level's own fail(): a shallow profile burns up (`cooked` via
+½ρv³ > `drag.heatMax`), a steep one runs dry with its periapsis still in the air.
+
+### 2.24 (P6) Where the other four landed, and the numbers they measured
+
+- **L19 The Long Way Round**: §5 derives the critical ratio (**11.939**) by bisection on
+  vis-viva forms written in the test, confirms the level sits past it (ratio 20) and that
+  BELOW it the claim flips; then flies BOTH roads through the level's own objectives —
+  high road 4,038 m/s vs Hohmann 4,134, each within 2% of its paper value, with the ★★★
+  line (4,090) between them so the grade tells the roads apart. Both roads must land in
+  the target band, which forced one honest pilot lesson: burn AT the apsis (the
+  radial-velocity sign flip), because a burn 60 km short leaves a residual vr that
+  splits the apsides out of any reasonable band. The band was widened once (±850 →
+  ±1,300 km ≈ ±3.5 m/s of burn precision) for humans and finite burns alike.
+- **L20 Free Fuel, Hot Air**: Mars is a CENTRAL for the first time (`MARS_CENTRAL` —
+  `drawBody`'s existing 'mars' branch renders it; `predict()`'s ground floor was
+  generalized from `R_E` to any non-Sun central for it). The engine bill (~1,093 m/s)
+  vs the 150 m/s tank is derived from vis-viva in the test, not quoted. The reference
+  pilot sheds 45,000 km of apoapsis over **19 passes with exactly 0 m/s delivered
+  inside the air** (trims are flown at apoapsis and metered separately: 17 m/s total),
+  and the pass ladder produced a real discovery: the last rungs shed more than the
+  1,000 km target window, so the pilot — and now the player's tip — flies **MRO's
+  walk-out**, raising periapsis a few km as the apoapsis closes so the final passes
+  shed gently. The heating floor is real: periapsis 88 km burns up through the level's
+  own fail.
+- **L21 The Patient Flame**: the slice's only shared-physics knobs, `thrustWarpMax` and
+  `burnDt`, exist for this level and default to the old constants everywhere else
+  (§6 pins that exactly L21 carries them, and that `flyRecording` honours both — an
+  ion schedule re-flies on the clock it was flown on). The pilot holds one 26.6-day
+  prograde burn: **4,588 m/s vs Mission 05's 3,853** — the Oberth toll, measured, which
+  is the whole wager.
+- **L22 Move a World**: Didymos rides a μ=0 rail (a real 5e11 kg rock bends nothing at
+  flyby range; μ-less rails are already skipped by `accelAt`, `adaptDt` and the crash
+  loop). Impact is detected on the SEGMENT between substeps — closest approach of the
+  linear relative motion — because a warp substep jumps thousands of km and a
+  point-sample tunnels through a half-kilometre target. The pilot's terminal guidance
+  earned two honest corrections: time-to-go is the projection −(r·v)/|v|², not d/|v|
+  (the oblique-geometry bug), and the correction impulse must be throttled to
+  `m/tgo` — at full thrust the loop overshoots the deadband by ~1,500 km per substep
+  and chatters its tanks dry. Impact at 682 m/s closing, 658 m/s spent.
+
+### 2.25 (P6) Content decisions the plan left open
+
+- **The Journey grew five beats inside existing acts** (the plan's own out-of-scope note
+  permits exactly this): L18 after the Well in Act IV ("Act IV's opener" among
+  missions), L19 after the GEO Hohmann; L20/L21 after M12 and L22 after M13 in Act VI.
+  One clause of Act IV's chapter prose was updated ("up from the launchpad itself…") so
+  the prose and the beat list tell the same story.
+- **The unlock chain now walks graded levels** — winning a mission unlocks the next
+  non-free non-sandbox `n` (identical to n+1 for M1–M13), and `SAVE.load` migrates
+  `unlocked===15`, the only value the old arithmetic could have left a finished player
+  on. Consequence, decided deliberately and pinned in `test-journey.js`: **a pre-P6
+  "finished" campaign REOPENS at the new opener** — five real stops exist, and a stale
+  ★ CAMPAIGN COMPLETE would be the lie. The result screen's n+1 convenience gained one
+  guard (`nx.n<=unlocked` past the teens) so the Invisible Planet's result does not
+  hand out a locked door.
+- **The energyThird decision the kickoff demanded**: drag levels get a second string.
+  The well replay's lock note reads `STR.energyDrag` ("the atmosphere is taking the
+  energy") when `rep.L.drag`, and the replay card appends `STR.wellRepDrag`; the
+  third-body line is untouched for everyone else. Pinned in §6. (L20 is Mars-central so
+  the well button already excludes it; the string matters for L18.)
+- **First Words held**: `test-terms.js` gained the P6 vocabulary — drag, max-Q, gravity
+  turn, gravity loss, aerobraking, ion engine, bi-elliptic, and Oberth (whose glosses
+  turned out to already exist at both debuts: L9's brief and Act IV's chapter). L3's
+  fact line gained a four-word drag gloss (its cold-open debut); L18 carries
+  periapsis/apoapsis/prograde glosses because on the JOURNEY path it now precedes
+  M01/M02, the old definition sites. `gridPath` runs to 22. Two of the kickoff's listed
+  terms — "ballistic coefficient" and "terminal velocity" — never appear on a player
+  path (they live in the model, the README and the suite) and so are owed nothing;
+  recorded here rather than padded into content.
+- **Not done, deliberately**: no journal cards for the five missions (the 18-mind cast
+  is the campaign's, and P6 adds no new mind who isn't already in it — Oberth and
+  Tsiolkovsky are cards already; Sternfeld is honoured in L19's prose); sprites are
+  reused (`falcon1`, `chandra`, `cruise-stage` ×3 — decoration, not state).
+
+### 2.26 (P6) Mutations run and caught
+
+1. *Drag left on for an existing mission* (L10 Apollo 13 given `drag:{bc:40000,…}`):
+   `test-atmo.js` fails twice — §1 names L10 and the first float that moved
+   (`2129353.978… → 995429.929…`), §6's opt-in list reads `drag on: [10,18,20]`.
+2. *The stiffness guard removed from adaptDt*: first run of this mutation PASSED the
+   suite — the hole §2.22 describes — so the convergence check was added and the
+   mutation re-run: §2 now fails naming the divergence (a 6 km/s entry off by 52.2% in
+   speed, 49.4% in peak heating). A mutation that survives is a missing assertion;
+   this one paid for itself.
+
+### 2.27 (P6) What this slice owes: the browser walk (debt R20)
+
+No browser check happened — this session ran headless. Recorded as OWED per the
+kickoff, the way P3 and P5 did (§2.19): everything suite-provable is proven, and the
+things only eyes can judge are listed in R20 — the countdown/HUD choreography, the
+corridor flown by hand at both edges, the aerobrake passes at the eased warp, the ion
+spiral's wall-clock feel, DART's endgame, and the five new grid cards.
+
 ### 2.19 (P5) What this slice owes: the browser walk
 
 **No browser check happened.** This session ran headless with no Chrome extension, so the
@@ -442,6 +589,20 @@ Reach's §3 table remains in force; new:
 | A designed mission's `hud()` rows reach the phone strip with the desktop table's own text, and move with the sim | `test-designer.js` §8 |
 | `?run=` naming a sandbox number installs nothing; a designed mission's rival is always its own reference pilot | `test-designer.js` §6 |
 | The workshop's colour-coded states (`.dsRow.bad`, `#dsVerdict.ok/.no`) are claimed by `SIGNALS` with real cues | `test-designer.js` §7, `test-access.js` §2 |
+| **Every pre-P6 level integrates BIT-IDENTICALLY with the drag model in the tree** — 220 recorded floats, coast and thrust passes, string-equality not tolerance | `test-atmo.js` §1 |
+| The drag force is exactly 500·ρ·v²/β opposing velocity, zero above `atm.top`, and terminal velocity falls out of the constants | `test-atmo.js` §2 |
+| **The game's own step sizing through an atmosphere matches a 500×-finer reference** (steep 6 km/s entry: ±2% speed, ±15% peak heat) — the stiffness guard's job, by name | `test-atmo.js` §2 |
+| The launchpad's pad is a pin AND a frozen clock — liftoff is t=0, so a recorded ascent re-flies from `setup()` alone | `test-atmo.js` §3 |
+| The countdown's holds are real state checks; ignition against a hold is an abort | `test-atmo.js` §3 |
+| **The launch corridor is real at BOTH edges** — a shallow profile burns up, a steep one runs dry, each through the level's own fail() | `test-atmo.js` §3 |
+| The launch grade IS the lesson: price ≈ ideal + gravity loss + drag loss, all measured live | `test-atmo.js` §3, `test-play.js` |
+| **Aerobraking's engine bill (~1,100 m/s vs a 150 m/s tank) is derived from vis-viva**, the passes deliver zero engine Δv, and the heating floor burns a 88 km periapsis | `test-atmo.js` §4 |
+| **The bi-elliptic beats Hohmann only past the ratio the test derives (≈11.94)**; both roads fly to the band within 2% of vis-viva and the ★★★ line sits between them | `test-atmo.js` §5 |
+| `step()` and `flyRecording` share the drag-aware `adaptDt` call and the `L.burnDt` knob — one clock, live and replayed; exactly L18+L20 carry `drag`, exactly L21 carries the ion knobs | `test-atmo.js` §6 |
+| The well replay's lock note names the AIR on a drag level (`STR.energyDrag`), the third body otherwise | `test-atmo.js` §6 |
+| **A designed mission's drag is OFF, explicitly** — `DSGN.build` sets it, so no shared `?level=` proof can stop re-flying | `test-designer.js` §1 |
+| The unlock chain walks graded levels (M14 → M18 across the free story levels); `unlocked===15` migrates; a pre-P6 finished campaign REOPENS at the new opener | `test-journey.js` |
+| The P6 vocabulary (drag, max-Q, gravity turn, aerobraking, ion engine, bi-elliptic, Oberth…) is glossed at or before its debut on BOTH player paths | `test-terms.js` |
 
 ---
 
@@ -453,10 +614,10 @@ Reach's §3 table remains in force; new:
 | R17 | **L12 has no SEE IT IN THE WELL.** The one Sun-central engine mission is excluded by the meter's surface-anchored floor (§2.5). Bringing it in means a flight-scaled floor — a deliberate meter redesign, not plumbing. Worth doing only if a player actually asks where the button went. | `WELL`, `UI.buildReplay` | a later slice, or never |
 | R18 | **The Workshop has never been seen in a real browser.** P5 shipped a *form*, which is the thing a stub DOM judges worst, and the browser check on slices 3 and 5 each caught 2–3 defects no suite saw. The walk, in order: serve `python3 -m http.server 8731`; open the workshop from the title screen and from the mission grid; VERIFY the default mission and time how it feels (~40 ms headless, but a four-goal mission flies up to 16 profiles — if it reads as a freeze it needs a pending state); confirm the ✕ marks and the problem list are legible when several fields are wrong at once; **author a mission, copy its URL, open that URL in a fresh tab, and fly it to completion**, watching the reference-pilot ○ during the flight; then try to publish a mission that cannot be flown and confirm 🔗 LINK is dead; finally the same at 390 px in a same-origin iframe — the goal rows wrap, `<select>` and the number boxes clear 44 px, and `#dsProblems` does not push the foot off the card. `PLAN-STATUS-reach.md` §5's harness notes apply verbatim (`document.hidden`, frozen rAF, drive `frame(t)` by hand, iframe `border:none`). | the whole slice | next session with the Chrome extension |
 | R19 | ~~**Terms of art appear before they are defined** (field report, 5 Aug 2026).~~ **CLEARED same day** by First Words (branch `first-words`): the Workshop gloss strip + EXPLAIN wiring, the first-flight Explain hint, the Δv first-contact definitions, MET's entry, and `test-terms.js` pinning the rule on both derived player paths. Canvas captions stay hand-audited (§2.20). | everywhere text meets a player | ✅ done |
+| R20 | **P6 has never been seen in a real browser.** This session ran headless; everything suite-provable is proven and the rest is owed. The walk, in order (R16/R18's harness notes apply verbatim — `document.hidden`, frozen rAF, drive `frame(t)`, iframe `border:none`): serve `:8731`; open **L18** from the grid — watch the COUNT row hold at T−7 until the nose is vertical and at T−4 until warp is 1×, light the engine early once (expect the ABORT), then fly the ascent by hand: too shallow (burn up), too steep (dry tanks), then to orbit following GUIDE, watching MAX-Q/losses/HEATING tick and the toasts land; take SEE IT IN THE WELL and read the drag lock-note; open **L20**, lower Pe, watch a drag pass at the eased warp (is it visible? is the pass-1 toast right?), walk the corridor out; **L21** — does the 26-day spiral feel right at 50,000× and does SPIRAL COST passing 3,853 read as the lesson; **L22** — the CA-marker endgame at the warp eases, and the IMPACT toast; check the five new grid cards, each briefing/wager at 390 px, and the Journey rows for Acts IV/VI. | the whole slice | next session with the Chrome extension |
 
-**Publish gap: CLOSED 5 Aug 2026** — both artifacts republished from merged `main` @
-`6840e2c` on Charlie's instruction (P3+P4+P5+First Words all hosted), cross-links swapped
-per the README procedure and content-verified both directions via WebFetch (game: #dsGloss,
-the well button, #moreSheet, #trkMirror, hosted DOCS_URL; guide: #lagrange, #time-warp with
-the MET chip, backlink to the hosted game). **R16+R18's browser walk remains owed** — the
-publish is suite-verified (21 green), not yet eyeball-verified.
+**Publish gap: REOPENED by P6 (one slice)** — the hosted artifacts carry `main` @
+`6840e2c` (through First Words); P6 is built on branch `atmosphere`, unmerged. After
+Charlie's merge word: republish game + Field Guide per README (the guide grew
+`#atmosphere` and `#aerobraking` this slice), swap the cross-links, verify both
+directions. R16+R18+R20's browser walk remains owed alongside.
