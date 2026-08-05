@@ -83,6 +83,7 @@ node test-visibility.js   # panel collapse, Wanderer clear-span fit, recenter   
 node test-lagrange.js     # L1/L2/L3 re-derived, the saddle integrated, wiring   -> LAGRANGE: ALL PASS
 node test-designer.js     # the mission designer: the refusal, ?level=, sandbox -> DESIGNER: ALL PASS
 python3 build-field-guide.py && node test-explain.js  # Explain Mode + Field Guide -> EXPLAIN: ALL PASS
+node test-terms.js        # no term of art before its definition, on both player paths -> TERMS: ALL PASS
 ```
 
 `test-well.js` loads the *whole* `<script>` into a stubbed DOM + fake canvas and runs the

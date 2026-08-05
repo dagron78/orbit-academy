@@ -698,7 +698,7 @@
     <button class="kbtn" id="warpDn" aria-label="Slow time warp">−<small>,</small></button>
     <div class="warpx" data-explain="warp"><div class="lab" style="text-align:center">WARP</div><div id="warpVal">1×</div></div>
     <button class="kbtn" id="warpUp" aria-label="Speed up time warp">+<small>.</small></button>
-    <div id="met">T+ 00:00:00</div>
+    <div id="met" data-explain="met">T+ 00:00:00</div>
     <div class="warpx"><div class="lab" style="text-align:center">FOCUS</div><div id="focusVal">SHIP</div></div>
     <button class="kbtn" id="focusBtn" aria-label="Cycle camera focus" data-explain="focus">⌖<small>F</small></button>
     <button class="kbtn" id="recenterBtn" aria-label="Recenter camera on the focused body" style="display:none">RECENTER<small>SHIFT+F</small></button>
@@ -893,6 +893,12 @@
       <b>Nothing here can be shared until one completes it.</b> A mission nobody can fly is the
       one thing this workshop will not publish.</p>
     <div id="dsForm"></div>
+    <!-- First Words (debt R19): the form speaks the cockpit's vocabulary, so the vocabulary
+         is defined ON the form, before any field asks for it — not a hover away. -->
+    <p class="meta" id="dsGloss">The words, in plain terms — <b>APOAPSIS</b>: your orbit’s high
+      point · <b>PERIAPSIS</b>: its low point · <b>ECCENTRICITY</b>: how stretched the orbit is
+      (0 = a circle) · <b>Δv</b> (“delta-v”): change in velocity — fuel, measured as the total
+      speed it can still buy · <b>★ UNDER</b>: finish on less Δv than this for the stars.</p>
     <div class="foot" style="justify-content:flex-start;margin-top:10px">
       <button class="ghostbtn" id="dsAddBtn">+ ADD GOAL</button>
       <button class="ghostbtn" id="dsResetBtn">RESET</button>
@@ -1415,7 +1421,8 @@ const STR={
   sayPalette:'Palette {label}', sayMotion:'Motion {label}',
   sayApoapsis:'apoapsis', sayPeriapsis:'periapsis',
   // --- first-use hints ---
-  hintExplain:'press ? and every control and readout will explain itself',
+  hintExplain:'press ? and every control and readout — AP, PE, Δv, all of them — will explain itself',
+  hintDv:'Δv, “delta-v” — change in velocity: your fuel, measured as the total speed it can still buy you',
   hintKepler:'press K to shade the equal areas your orbit sweeps — Kepler’s second law, live',
   hintNode:'click your cyan path to place a maneuver node — plan the burn, then fly it',
   hintTwist:'on touch: drag to pan, pinch to zoom, and twist two fingers to turn the ship',
@@ -1511,6 +1518,8 @@ const EXPLAIN = {
                tip:'Fast-forwards the clock so long coasts don’t take real hours. It auto-slows near a burn so you keep control.' },
   focus:     { term:'Camera focus',      anchor:'focus',
                tip:'Chooses what the view is centred on — your ship, the planet, or a body you’re flying out to meet.' },
+  met:       { term:'MET — Mission Elapsed Time', anchor:'time-warp',
+               tip:'The clock since the mission began, in sim time — time warp speeds it, pausing stops it. Reads T+ hours:minutes:seconds.' },
   dv:        { term:'Delta-v (Δv)', anchor:'delta-v',
                tip:'Your fuel budget, measured as the total change in velocity you can still make. Every burn spends some.' },
   sharelink: { term:'Link to this',      anchor:'sharing',
@@ -1807,7 +1816,7 @@ const LEVELS=[
   tick(S){ if(warpVal()>=25) S.flags.warped=true; },
   fail(){ return null; },
   brief:{
-    phys:'Nine steps, ten minutes: camera, attitude, thrust, prograde lock, time warp — then the professional’s tool, the maneuver node: plan a burn on your path, see the orbit it buys, and fly the plan. Everything you need for the missions ahead. You start in a safe circular parking orbit 400 km up; nothing here can hurt you except your own creativity.',
+    phys:'Nine steps, ten minutes: camera, attitude, thrust, prograde lock, time warp — then the professional’s tool, the maneuver node: plan a burn on your path, see the orbit it buys, and fly the plan. Fuel here is counted as Δv — “delta-v”, change in velocity: the total speed your propellant can still buy. Everything you need for the missions ahead. You start in a safe circular parking orbit 400 km up; nothing here can hurt you except your own creativity.',
     hist:'Every astronaut starts in the simulator. NASA calls it proficiency training; pilots call it learning which way is up when there is no up.',
     tip:'Follow the amber prompt at the bottom of the screen — each step checks itself off the moment you perform it.'},
   fact:'Flight school complete. You now know more orbital mechanics than most action movies — Mission 01 awaits.'},
@@ -1832,7 +1841,7 @@ const LEVELS=[
     good:'Weightlessness is free fall, not freedom from gravity. At 187 km, g is still about 94% of its surface value — it fades with the square of distance, and 187 km is barely a step. Capsule and pilot simply fell together, so nothing pressed back. Every orbit in this academy is that same trick, sustained forever.',
     bad:'g at 187 km is still about 94% of surface strength. Shepard floated because the capsule and the man in it were FALLING together — nothing pressed back. Weightlessness is free fall. Keep that; it is the whole game.'},
   brief:{
-    phys:'Gravity never switches off. Fire your engine and you rise; cut it and Earth immediately starts reclaiming you — every trajectory you will ever fly is a negotiation with g = μ/r². Watch APOAPSIS in your telemetry: it is the highest point your current path will reach, and it moves live as you burn.',
+    phys:'Gravity never switches off. Fire your engine and you rise; cut it and Earth immediately starts reclaiming you — every trajectory you will ever fly is a negotiation with g = μ/r². Watch APOAPSIS in your telemetry — the highest point your current path will reach (around Earth the old word is apogee); it moves live as you burn.',
     hist:'May 5, 1961 — Alan Shepard rode Freedom 7 on a Mercury-Redstone booster to 187 km. No orbit, just up and back down: a 15-minute flight with five minutes of weightlessness, three weeks after Gagarin.',
     tip:'Point radial-out (straight away from Earth) and burn. Once projected apoapsis clears ~190 km, cut thrust and coast to the top.'},
   fact:'Shepard flew the whole mission in a capsule so cramped the astronauts joked you didn’t climb in — you put it on. He later walked on the Moon on Apollo 14, and hit two golf balls there.'},
@@ -2430,27 +2439,27 @@ const DSGN={
      at build time, and returns the closure the sim runs — objective tests run every physics
      substep (up to 3,500/frame at high warp), so nothing here may be built per call. */
   KINDS:{
-    ap:{n:1, sticky:true, lo:100, hi:250000, radial:true, pick:'wsGoalAp', word:'apoapsis altitude',
+    ap:{n:1, sticky:true, lo:100, hi:250000, radial:true, exp:'ap', pick:'wsGoalAp', word:'apoapsis altitude',
         def:1000, unit:'km',
         say:g=>STR.f('wsObjAp',{a:Math.round(g.a).toLocaleString('en-US')}),
         test:a=>S=>{ const o=elements(MU_E,S.x,S.y,S.vx,S.vy); return o.ra!==null&&o.ra-R_E>=a; },
         read:(S,g)=>{ const o=elements(MU_E,S.x,S.y,S.vx,S.vy);
           return 'AP '+(o.ra===null?'ESCAPE':fmtKm(o.ra-R_E))+' → '+fmtKm(g.a); }},
-    pe:{n:1, sticky:true, lo:100, hi:250000, radial:true, pick:'wsGoalPe', word:'periapsis altitude',
+    pe:{n:1, sticky:true, lo:100, hi:250000, radial:true, exp:'pe', pick:'wsGoalPe', word:'periapsis altitude',
         def:1000, unit:'km',
         say:g=>STR.f('wsObjPe',{a:Math.round(g.a).toLocaleString('en-US')}),
         test:a=>S=>{ const o=elements(MU_E,S.x,S.y,S.vx,S.vy); return o.rp-R_E>=a; },
         read:(S,g)=>{ const o=elements(MU_E,S.x,S.y,S.vx,S.vy);
           return 'PE '+fmtKm(o.rp-R_E)+' → '+fmtKm(g.a); }},
     // a band is a state you have to HOLD, so it is deliberately not sticky — you can drift out
-    band:{n:2, sticky:false, lo:100, hi:250000, radial:true, pick:'wsGoalBand', word:'band edge',
+    band:{n:2, sticky:false, lo:100, hi:250000, radial:true, exp:'alt', pick:'wsGoalBand', word:'band edge',
         def:380, def2:420, unit:'km',
         say:g=>STR.f('wsObjBand',{a:Math.round(g.a).toLocaleString('en-US'),
           b:Math.round(g.b).toLocaleString('en-US')}),
         test:(a,b)=>S=>{ const h=hyp(S.x,S.y)-R_E; return h>=a&&h<=b; },
         read:(S,g)=>fmtKm(hyp(S.x,S.y)-R_E)+' in '+Math.round(g.a).toLocaleString('en-US')+'–'+
           Math.round(g.b).toLocaleString('en-US')+' km'},
-    ecc:{n:1, sticky:false, lo:0.001, hi:0.6, dec:true, pick:'wsGoalEcc', word:'eccentricity',
+    ecc:{n:1, sticky:false, lo:0.001, hi:0.6, dec:true, exp:'ecc', pick:'wsGoalEcc', word:'eccentricity',
         def:0.02, unit:'',
         say:g=>STR.f('wsObjEcc',{a:g.a.toFixed(3)}),
         test:a=>S=>elements(MU_E,S.x,S.y,S.vx,S.vy).e<=a,
@@ -2866,9 +2875,12 @@ function startLevel(L){
      accident — the same rule every other tool in the game is held to. */
   if(coarsePointer())
     HINTS.show('twist',STR.hintTwist);
+  /* Explain Mode is the game's answer to "what does that readout mean" — so it is named at
+     the FIRST screen that shows a readout, not at Mission 01, three levels after the HUD's
+     abbreviations started appearing (First Words, debt R19). Still one-time. */
+  HINTS.show('explain',STR.hintExplain);
   // first-use nudges, one each, at the mission where the tool starts paying off
   if(!L.tut&&!L.free){
-    if(L.n===1) HINTS.show('explain',STR.hintExplain);
     if(L.n===3) HINTS.show('kepler',STR.hintKepler);
     if(L.n>=4&&!L.noPred&&HINTS.show('node',STR.hintNode))
       G.predPulse=performance.now()+7000;
@@ -4787,6 +4799,9 @@ const UI={
        the player commits — the URL itself is opaque about what it carries. */
     $('bfMeta').innerHTML=(L.dv?STR.f('dvBudget',{dv:L.dv.toLocaleString('en-US')}):STR.noEngine)+(L.free?'':STR.f('starsUnder',{dv:L.stars[0].toLocaleString('en-US')}))
       +(G.challenge&&G.challenge.n===L.n?'<br>'+STR.bfGhostNote:'');
+    // the game's central currency defines itself the FIRST time a briefing prices anything
+    // in it (First Words, debt R19) — one-time, like every hint
+    if(L.dv) HINTS.show('dv',STR.hintDv);
     this.showScreen('briefScreen');
     G.mode='brief';
   },
@@ -5188,12 +5203,14 @@ const WORK={
      off. Deliberately solvable, so a first-time author's first VERIFY says yes. */
   DEF:{name:'Low Lap', alt0:300, dv:1200, s3:600, s2:800,
     goals:[{k:'ap',a:1200},{k:'ecc',a:0.02}]},
+  /* `exp` keys the row's label into the EXPLAIN registry (First Words, debt R19): with
+     Explain Mode on, the form's own vocabulary explains itself like any cockpit readout. */
   FIELDS:[
     {f:'name', lab:()=>STR.wsFName, cls:'nm',  type:'text'},
-    {f:'alt0', lab:()=>STR.wsFAlt,  cls:'num', type:'number', unit:'km'},
-    {f:'dv',   lab:()=>STR.wsFDv,   cls:'num', type:'number', unit:'m/s'},
-    {f:'s3',   lab:()=>STR.wsFS3,   cls:'num', type:'number', unit:'m/s'},
-    {f:'s2',   lab:()=>STR.wsFS2,   cls:'num', type:'number', unit:'m/s'},
+    {f:'alt0', lab:()=>STR.wsFAlt,  cls:'num', type:'number', unit:'km',  exp:'alt'},
+    {f:'dv',   lab:()=>STR.wsFDv,   cls:'num', type:'number', unit:'m/s', exp:'dv'},
+    {f:'s3',   lab:()=>STR.wsFS3,   cls:'num', type:'number', unit:'m/s', exp:'dv'},
+    {f:'s2',   lab:()=>STR.wsFS2,   cls:'num', type:'number', unit:'m/s', exp:'dv'},
   ],
   init(){
     $('designBtn').onclick=()=>{ AUD.init(); AUD.click(); this.open('title'); };
@@ -5271,9 +5288,10 @@ const WORK={
     G.challenge=Object.assign({},L.proof,{ref:true});
   },
   /* ---- the view ---- */
-  field(f,labTxt,el,unit,cls){
+  field(f,labTxt,el,unit,cls,exp){
     const row=document.createElement('div'); row.className='dsRow';
     const lab=document.createElement('span'); lab.className='dsLab'; lab.textContent=labTxt;
+    if(exp&&lab.setAttribute) lab.setAttribute('data-explain',exp);
     row.appendChild(lab); row.appendChild(el);
     if(unit){ const u=document.createElement('span'); u.className='dsUnit'; u.textContent=unit;
       row.appendChild(u); }
@@ -5292,12 +5310,13 @@ const WORK={
     for(const F of this.FIELDS){
       const inp=this.input(F.type,F.cls,this.spec[F.f],F.lab(),v=>this.set(F.f,v));
       this.inputs[F.f]=inp;
-      form.appendChild(this.field(F.f,F.lab(),inp,F.unit));
+      form.appendChild(this.field(F.f,F.lab(),inp,F.unit,null,F.exp));
     }
     this.spec.goals.forEach((g,i)=>{
       const K=DSGN.KINDS[g.k]||DSGN.KINDS.ap, name=STR.f('wsFGoal',{n:i+1});
       const row=document.createElement('div'); row.className='dsRow';
       const lab=document.createElement('span'); lab.className='dsLab'; lab.textContent=name;
+      if(lab.setAttribute) lab.setAttribute('data-explain',K.exp||'ap');
       row.appendChild(lab);
       const sel=document.createElement('select');
       if(sel.setAttribute) sel.setAttribute('aria-label',name);
@@ -7304,7 +7323,7 @@ const WAND={
       g.fillStyle='rgba(128,149,179,0.4)'; g.fillText((((d%360)+360)%360)+'°',x,skyH-10); }
     g.textAlign='left';
     g.fillStyle='rgba(128,149,179,0.5)';
-    g.fillText('TRACK · ECLIPTIC LONGITUDE (MODEL ZERO) EASTWARD →',ML,trT-6);
+    g.fillText('TRACK · ECLIPTIC LONGITUDE — MARS’S PLACE ALONG THE SKY’S PATH (MODEL ZERO) · EASTWARD →',ML,trT-6);
     g.strokeStyle=PC.a('cyan',0.12); g.beginPath();
     g.moveTo(0,skyH+0.5); g.lineTo(W,skyH+0.5); g.stroke(); },
 

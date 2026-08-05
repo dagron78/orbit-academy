@@ -18,6 +18,7 @@ test that pins each), and the open debts. Debt numbering continues from Reach's 
 | P4 · The Glass Diet | **DELIVERED & MERGED** — branch `glass-diet` @ `e19df91`, fast-forwarded to `main` on Charlie's instruction (4 Aug 2026), 19 suites re-verified green on merged `main`. R5 closed (··· sheet on coarse pointers, desktop untouched), R6 closed (`UI.barClear()` lifts the Horizon sim-note + Wanderer captions clear of the measured bar), R10 closed for the mission canvas (`#trkMirror` srOnly mirror; labs' numbers already had DOM twins — §2.11). R9 **decided by Charlie in-session: `--faint` raised to `#6b7f9e` (4.95:1), implemented** (§2.12). R11 still owed (needs human ears + a Mac). 19 suites green (extended: `test-mobile.js` §11, `test-access.js` §8), two mutations caught (§2.12). Artifacts not republished. |
 | P5 · The Workshop | **DELIVERED & MERGED** — branch `workshop` @ `e9d6e09` (built by Opus off `bc6a635`, before P4 landed), merged to `main` on Charlie's instruction (4 Aug 2026), **20 suites re-verified green on merged `main`** (`ls dev/test-*.js` = 20, counted; new: `test-designer.js`), four mutations run and all caught (§2.18). The mission designer, the solver in the loop, `?level=` sharing with the proof carried in the link. Its status sections were renumbered §2.13–§2.19 at merge (they were authored as §2.9–§2.15, colliding with P4's). **Browser walk OWED** (headless session) — see §2.19 and debt R18. Artifacts **not** republished. |
 | P6 · The Atmosphere | not started (absorbs Reach slice 7; adds At the Launchpad) |
+| FW · First Words (field-report slice, 5 Aug 2026) | **BUILT** — branch `first-words`, NOT merged. Charlie's second field report ("define terms before we use them") → debt R19, closed the Visibility way: audit, fix, pin. New suite `test-terms.js` (21 total) derives BOTH player paths from the shipped configs and asserts no term of art appears before its plain-language definition; the Workshop form gains a visible gloss strip + EXPLAIN wiring; Explain Mode is announced at the first flight, not Mission 01; Δv defines itself at the first priced briefing; MET finally gets an EXPLAIN entry. See §2.20. Two mutations caught. |
 
 **Baseline:** `main` carries P1–P5 merged, **20 suites green** (`ls dev/test-*.js` = 20,
 counted not quoted, 4 Aug 2026; was `dcd8704`/18 at programme start). Reach closed with
@@ -352,6 +353,42 @@ explicit sandbox branch *before* the campaign one rather than relying on the fac
    fails three times — the link is live before anything is verified, survives an edit, and stays
    live on a mission no reference pilot completed.
 
+### 2.20 (FW) First Words: the rule is derived, and the audit mostly acquitted the content
+
+Charlie's 5 Aug field report — "we need to make sure to define terms before we use them" —
+became debt R19 and this slice. The finding worth recording: **the campaign's prose already
+held the rule almost everywhere** (M01 glosses apoapsis, M02 glosses prograde and periapsis,
+M05 defines the Hohmann transfer in its first sentence, Basics −1 introduces the Ap/Pe
+markers as "the highest and lowest points of the path"). What actually broke it:
+
+- **The Workshop form** (the newest surface, built headless) asked for apoapsis, periapsis,
+  eccentricity, Δv and star thresholds with no gloss and no Explain coverage. Fixed twice
+  over: a visible `#dsGloss` strip defines all four terms ON the form, and every field/goal
+  label now keys into the EXPLAIN registry (`FIELDS[].exp`, `KINDS[].exp` — a goal row's
+  key follows its kind).
+- **The teacher was announced too late.** Explain Mode — the game's own answer to "what
+  does that readout mean" — was hinted only at Mission 01, three levels after the HUD's
+  abbreviations start. The hint now fires at the FIRST level start of any kind. And Δv, the
+  game's central currency, now defines itself twice at first contact: a one-time hint at
+  the first briefing that prices anything in it, and a content gloss in Flight School's
+  brief (its content-path debut).
+- **Two small debts in passing:** MET had no EXPLAIN entry at all (added, anchored at
+  `time-warp`, wired on the clock); M01's "apogee" now names itself as the Earth-specific
+  word for apoapsis; the Wanderer's strip caption glosses ecliptic longitude in place.
+
+`test-terms.js` pins the rule the house way: both player paths (cold-open chain and the
+Journey's beat order) are DERIVED from `LEVELS`/`JOURNEY.ACTS`/the labs' lesson tables,
+each unit's text is everything a player reads there, and each term's first appearance must
+carry or be preceded by its gloss. The gloss patterns are the definitions the content
+actually ships — the first run flagged "retrograde" and "Hohmann" and both turned out to be
+the test's patterns being narrower than the game's real definitions ("against your
+direction of travel", "cheapest ellipse between two orbits"); the patterns were widened to
+the truth rather than the content padded. Mutations: stripping Flight School's Δv gloss
+fails both paths; regressing the Explain hint to the Mission-01 gate fails §2 twice. One
+honest limit, stated: canvas-drawn caption text is audited by hand (this slice fixed the
+Wanderer's), not by the suite — the derivation covers authored config text, which is where
+the content lives.
+
 ### 2.19 (P5) What this slice owes: the browser walk
 
 **No browser check happened.** This session ran headless with no Chrome extension, so the
@@ -415,6 +452,7 @@ Reach's §3 table remains in force; new:
 | — | Inherited open debts live in `PLAN-STATUS-reach.md` §4. **Cleared 4 Aug 2026: R7+R8 (P3), R5+R6+R10 (P4).** Still open there: R9 (decision presented, Charlie's pick), R11 (needs human ears), R16 (browser walk — now owes P3's well replay + rival AND P4's sheet + lifted captions). | — | per plan |
 | R17 | **L12 has no SEE IT IN THE WELL.** The one Sun-central engine mission is excluded by the meter's surface-anchored floor (§2.5). Bringing it in means a flight-scaled floor — a deliberate meter redesign, not plumbing. Worth doing only if a player actually asks where the button went. | `WELL`, `UI.buildReplay` | a later slice, or never |
 | R18 | **The Workshop has never been seen in a real browser.** P5 shipped a *form*, which is the thing a stub DOM judges worst, and the browser check on slices 3 and 5 each caught 2–3 defects no suite saw. The walk, in order: serve `python3 -m http.server 8731`; open the workshop from the title screen and from the mission grid; VERIFY the default mission and time how it feels (~40 ms headless, but a four-goal mission flies up to 16 profiles — if it reads as a freeze it needs a pending state); confirm the ✕ marks and the problem list are legible when several fields are wrong at once; **author a mission, copy its URL, open that URL in a fresh tab, and fly it to completion**, watching the reference-pilot ○ during the flight; then try to publish a mission that cannot be flown and confirm 🔗 LINK is dead; finally the same at 390 px in a same-origin iframe — the goal rows wrap, `<select>` and the number boxes clear 44 px, and `#dsProblems` does not push the foot off the card. `PLAN-STATUS-reach.md` §5's harness notes apply verbatim (`document.hidden`, frozen rAF, drive `frame(t)` by hand, iframe `border:none`). | the whole slice | next session with the Chrome extension |
+| R19 | ~~**Terms of art appear before they are defined** (field report, 5 Aug 2026).~~ **CLEARED same day** by First Words (branch `first-words`): the Workshop gloss strip + EXPLAIN wiring, the first-flight Explain hint, the Δv first-contact definitions, MET's entry, and `test-terms.js` pinning the rule on both derived player paths. Canvas captions stay hand-audited (§2.20). | everywhere text meets a player | ✅ done (pending merge) |
 
 **Publish gap: THREE slices** — P3 (`913fa95`), P4 (`e19df91`) and P5 (`e9d6e09`) are all
 merged on `main`; the hosted artifacts were last republished 4 Aug 2026 from `b53f24f`
