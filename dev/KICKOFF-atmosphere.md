@@ -22,18 +22,24 @@ atmospheric trajectory. Treat its confidence accordingly.
 > > and P5 did — do not fake it and do not block on it. Don't merge, push, or republish
 > > artifacts without asking me.
 
+> **Revised 5 Aug 2026** by the session that ran P3, P4 and First Words and merged everything:
+> the baseline below is now exact, and the section **"What landed after this draft"** lists the
+> contracts that did not exist when P5's runner wrote this. The original spec stands.
+
 ## Baseline
 
-**`main` is where you start** — but check what is on it first, because P5 was delivered and may
-or may not have been merged by the time you read this.
+**`main` is where you start.** As of 5 Aug 2026 the tip is `2020e55`: Payoff P1–P5 and the
+First Words slice are ALL merged, **21 suites green**, and both hosted artifacts were
+republished from `6840e2c` — the publish gap is closed, so this slice reopens it and its
+status entry should say so.
 
 ```bash
-git log --oneline -5                     # what is actually at the tip
+git log --oneline -5                     # expect 2020e55 at/near the tip
 git status --short                       # expect clean
 cd dev && python3 extract-core.py
 for t in test-*.js; do echo "== $t"; node $t | tail -1; done   # every one ends ": ALL PASS"
 python3 build-field-guide.py && node test-explain.js
-ls test-*.js | wc -l                     # 19 on main before P5, 20 with it — COUNT, never quote
+ls test-*.js | wc -l                     # 21 as of First Words — COUNT, never quote
 ```
 
 Read first, in this order: `README.md` (**⚠ Tuned constants** — the table this slice most
@@ -80,6 +86,52 @@ The knife-edge levels are the ones to watch: L10 Apollo 13 (post-flyby periapsis
 *thousands* of km per m/s), L11 Slingshot (+2 m/s at perigee = lunar impact, +4 = escape), L12
 Mars (±0.5° of lead ≈ ±400,000 km at Mars). A drag term that is 1e-18 instead of exactly zero
 will show up there first and nowhere else.
+
+## What landed after this draft was written (all of it binds)
+
+P4 (The Glass Diet) and the First Words slice merged after P5's runner wrote this kickoff.
+Four of their contracts reach directly into a physics-and-content slice:
+
+- **No term of art before its definition** (`test-terms.js`, debt R19's pin). P6 introduces
+  the campaign's largest batch of new vocabulary in one slice — drag, ballistic coefficient,
+  dynamic pressure / max-Q, gravity turn, gravity losses, aerobraking, bi-elliptic, ion
+  engine, terminal velocity. The rule: each term's FIRST appearance on a player path carries
+  or is preceded by its plain-language gloss. The Journey path derives itself from
+  `JOURNEY.ACTS`, so a new Act IV beat is swept automatically — but the suite's `gridPath`
+  is an explicit `n` list and its `TERMS` table is curated: **add your new level numbers to
+  `gridPath` and your new terms (with the gloss patterns your content actually ships) to
+  `TERMS`, or the rule silently doesn't cover you.** Precedent for gloss style: M02's
+  "prograde burn (along your velocity)", M05's "the cheapest road between two circular
+  orbits".
+- **Every graded or STORY mission is automatically owed a wager** (`test-play.js`'s derived
+  coverage rule, P2). Your new missions owe predict-first cards the day they enter `LEVELS`
+  — the suite will name them if you forget. The counter-intuitive cores are obvious ones:
+  too steep pays gravity, too shallow burns; the bi-elliptic beats Hohmann only past a
+  ratio; aerobraking's fuel is free but the corridor is not.
+- **New HUD rows need `EXPLAIN` entries, and entries need Field Guide sections**
+  (`build-field-guide.py` fails the build on a missing anchor; `test-explain.js` pins the
+  registry↔guide↔HTML agreement). MAX-Q, GRAVITY LOSS, DRAG LOSS, HEATING all want entries;
+  plan on a new guide section (e.g. `atmosphere`) with the prose to anchor them.
+- **The P4 surfaces:** any new canvas text near the bottom edge reads `UI.barClear()`, not a
+  constant (R6's gate); any new trajectory annotation should feed `#trkMirror` the way
+  Ap/Pe/CA/ENTRY/the rival do (`MIRROR.update` — one writer, HUD cadence); on coarse
+  pointers the secondary controls live behind the ··· sheet (`GLASS`), so R5 is *closed* —
+  the "still open" note further down is stale — and a countdown panel still must not grow
+  the bar.
+
+And one interaction the draft could not have seen, which needs a stated decision rather
+than an accident: **drag does work, and the Energy Well replay currently explains
+non-conservative TOTAL movement as "a third body is doing the work"** (`STR.energyThird`,
+P3's convention 3 in `PLAN-STATUS-payoff.md` §2.5). A launch or aerobraking mission is
+Earth-central with an engine, so SEE IT IN THE WELL will offer itself, `WELL.buildReplay`
+will re-fly through your drag model, and the lock note will lie. Decide — either the note
+learns to name drag (a second string keyed off the level having an atmosphere), or drag
+levels are excluded from the well button like L12, with the reason stated — and pin it in
+`test-well.js` either way.
+
+Status entry sections start at **"2.21 (P6)"**; new debts start at **R20**. The open-debt
+picture as of this revision: R11 (VoiceOver, needs Charlie + a Mac), R16+R18 (the browser
+walk, needs a session with the Chrome extension), R17 (L12's well button, parked).
 
 ## Constraints
 
@@ -137,8 +189,10 @@ will show up there first and nowhere else.
   silently drops the next rule** (§2.14, guarded by `test-mobile.js` §8).
 - **Colour tokens go through `PAL`/`PC`, never as literals** (README §Design system);
   `test-access.js` §1b greps both directions.
-- **The bottom bar is already ~190 px of a 730 px phone viewport** (debt R5, still open). A
-  countdown panel that adds a bar control is in the wrong place.
+- **The bottom bar earns its space now** (debt R5 was closed by P4's ··· sheet — on glass the
+  secondary controls fold behind one disclosure). A countdown panel that adds a bar control
+  is still in the wrong place; it is a screen-or-pod question, and the pods are measured by
+  `UI.fitHud()`, so anything positioned near them reads the measurement.
 - **The browser harness, before you lose an hour to it** (§2.22 of the Reach status doc): the
   automated tab reports `document.hidden`, so rAF is frozen (0 frames) and OS-level keys only
   land immediately after a click that raises the window. Drive `frame(t)` with a synthetic
@@ -151,8 +205,9 @@ will show up there first and nowhere else.
 - `dev/test-atmo.js` → `ATMO: ALL PASS`, leading with the byte-identity section above.
 - `dev/test-play.js` extended with a scripted pilot per new level, and the README's per-mission
   benchmark table extended with their measured Δv.
-- **All suites green** — `ls dev/test-*.js`, counted (20 on a `main` that has P5, plus yours =
-  21).
+- **All suites green** — `ls dev/test-*.js`, counted (21 on today's `main`, plus yours = 22) —
+  including `test-terms.js` with your levels in its `gridPath` and your vocabulary in `TERMS`,
+  and the wager coverage rule satisfied for every new graded/STORY mission.
 - `README.md` updated (a section per new mechanic; the ⚠ table restated as *unchanged*, which is
   a claim worth making explicitly after a physics slice).
 - `PLAN-STATUS-payoff.md` appended, sections numbered "2.x (P6)": decisions, new contracts and
@@ -162,9 +217,14 @@ will show up there first and nowhere else.
 - **A browser check that is genuinely a check** — fly the launch by hand to orbit, then fly it
   too shallow and too steep and confirm both corridor edges are real. If you are headless,
   record it as OWED the way `PLAN-STATUS-payoff.md` §2.15 does, and add it to the debt table.
-- The next kickoff. After P6 the plan's six slices are done, so the honest next document is
-  either a P0 publish-gate checklist or a retrospective naming what is left: debts R5, R6, R9
-  (Charlie's decision), R10, R11, R16, R17, R18 and whatever P4 has not cleared.
+- The next document. After P6 the plan's six slices are done — the campaign, both upgrade
+  programmes, and two field-report slices, all shipped. The honest next document is not a
+  kickoff but a **closeout**: the P0 publish-gate checklist run one final time (republish +
+  the R16/R18 browser walk that is still owed), and a short retrospective naming what
+  deliberately remains — R11 (VoiceOver, Charlie's ears), R17 (L12's well button, parked),
+  and whatever P6 itself leaves. If a third programme ever exists, its plan should be argued
+  from a fresh product review the way `PLAN-payoff.md` was, not sketched in a kickoff's
+  final bullet.
 
 ## What P5 learned that is worth carrying into P6
 
