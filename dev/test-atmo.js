@@ -132,6 +132,38 @@ console.log('\n--- 2. terminal velocity falls out of the constants, and the inte
   chk('above atm.top the model is EXACTLY zero, not merely small',
     C.dragAccel(lv, 0, R_E + EARTH_CENTRAL.atm.top + 0.001, 8, 0) === null);
 }
+{
+  /* CONVERGENCE — what adaptDt's drag-aware stiffness term is FOR. A steep, fast entry
+     crosses a scale height in well under a second; gravity's clock alone (~12 s steps
+     near LEO) tunnels through the density gradient and mis-integrates the descent by
+     ~50% in speed and HALF the peak heating (measured with the term removed) — which
+     would let a too-shallow ascent through dense air under-trip the burnup limit. The
+     game's own step sizing must agree with a 500×-finer reference. */
+  const lv18 = L(18);
+  function entry(dtCap) {
+    const g = -30 * Math.PI / 180;
+    const S = { t: 0, x: 0, y: R_E + 130, vx: -6 * Math.cos(g), vy: 6 * Math.sin(g) };
+    let peakHeat = 0;
+    for (let i = 0; i < 400000; i++) {
+      const dt = Math.min(adaptDt(lv18, S.x, S.y, S.t, undefined, S.vx, S.vy), dtCap);
+      const ns = rk4(lv18, [S.x, S.y, S.vx, S.vy], S.t, dt, null);
+      S.x = ns[0]; S.y = ns[1]; S.vx = ns[2]; S.vy = ns[3]; S.t += dt;
+      const h = hyp(S.x, S.y) - R_E, v = hyp(S.vx, S.vy);
+      const atm = C.EARTH_CENTRAL.atm;
+      const rho = h < atm.top ? atm.rho0 * Math.exp(-Math.max(h, 0) / atm.H) : 0;
+      peakHeat = Math.max(peakHeat, 5e8 * rho * v * v * v);
+      if (h < 10 || !isFinite(S.x)) return { v, peakHeat };
+    }
+    return { v: hyp(S.vx, S.vy), peakHeat };
+  }
+  const fine = entry(0.02), game = entry(1e9);
+  const vErr = Math.abs(game.v - fine.v) / fine.v;
+  const hErr = Math.abs(game.peakHeat - fine.peakHeat) / fine.peakHeat;
+  chk('a steep 6 km/s entry integrated on the game\'s own clock matches a 500×-finer reference (±2% v, ±15% peak heat)',
+    isFinite(game.v) && vErr < 0.02 && hErr < 0.15,
+    'v@10km ' + (game.v * 1000).toFixed(0) + ' vs ' + (fine.v * 1000).toFixed(0) +
+    ' m/s (' + (vErr * 100).toFixed(2) + '%), peak heat off by ' + (hErr * 100).toFixed(1) + '%');
+}
 
 /* ============ §3 · the launch corridor is real at BOTH edges ============ */
 console.log('\n--- 3. At the Launchpad: the reference ascent, and both corridor edges ---');
