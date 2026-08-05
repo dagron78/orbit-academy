@@ -33,14 +33,14 @@ lead angles, and transfer times match textbook values.
     cross-links in publish copies only): in the game copy, point `const DOCS_URL` at the
     hosted Field Guide URL; in the guide copy, point the header `.backlink` href at the
     hosted game URL. Publish the guide first if its URL ever changes. Both hosted copies
-    republished **4 Aug 2026 from merged `main` at `b53f24f`** — the whole Reach programme
-    (deep links + embed + cold open · phone layout + touch · flight recorder + ghosts +
-    run URLs · accessibility + palettes + string extraction), the Visibility slice
-    (collapsible panels, span-fitted Wanderer, camera recenter), and Payoff P1+P2 (the
-    Field Guide's #lagrange section + Explain wiring, and a predict-first wager on every
-    graded/story mission). Verified after publish: hosted game carries the collapse
-    buttons, a P2 wager, and DOCS_URL pointing at the hosted guide; hosted guide carries
-    #lagrange and links back to the game.
+    republished **5 Aug 2026 from merged `main` at `6840e2c`** — everything through the
+    completed Payoff programme's P3–P5 plus First Words: the well replay (SEE IT IN THE
+    WELL) and the live rival, the glass diet (··· sheet on touch, the marker mirror, the
+    raised --faint), the Workshop with proof-carrying ?level= sharing, and the First Words
+    glosses + test-terms rule. Verified after publish: hosted game carries #dsGloss, the
+    well button, #moreSheet, #trkMirror, and DOCS_URL pointing at the hosted guide; hosted
+    guide carries #lagrange, #time-warp (with the MET chip) and links back to the game.
+    Previously republished **4 Aug 2026 from `b53f24f`** — Reach + Visibility + Payoff P1+P2.
     Previously republished **26 Jul 2026 from merged `main` at `022f72c`** — everything below plus the
     D1 fix (the Kepler sketch's first slice after a reset is no longer ~2% light).
     Previously republished 24 Jul 2026 from `7168f63` — the **complete campaign**
