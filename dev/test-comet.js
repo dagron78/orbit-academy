@@ -188,7 +188,7 @@ const CM = PL.find(l => l.n === 16);
 // ---- placement + shape ----
 chk('L16 exists, is a free story beat, and never renumbered a mission',
   !!CM && CM.free === true && PL.filter(l => l.n >= 1 && l.n <= 14).length === 14 &&
-  PL[PL.length - 1].n === 17 && PL[PL.length - 2] === CM && PL.find(l => l.n === 15).name === 'Free Flight');
+  PL[PL.indexOf(CM) + 1].n === 17 && PL.find(l => l.n === 15).name === 'Free Flight');
 chk('it is sun-central, engine-less, and has no third bodies',
   CM.central.name === 'SUN' && CM.rails.length === 0 && CM.dv === 0 && CM.accel === 0);
 chk('its perihelion clears the sun-min fail bound with room to spare',

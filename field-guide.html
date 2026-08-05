@@ -103,6 +103,7 @@ footer .fk{font-family:var(--mono); font-size:9.5px; letter-spacing:.2em; text-t
     <li><a href="#energy">Orbital energy</a></li>
     <li><a href="#delta-v">Delta-v: your fuel budget</a></li>
     <li><a href="#rocket-equation">The rocket equation (why &Delta;v is precious)</a></li>
+    <li><a href="#atmosphere">The atmosphere: drag, max-Q &amp; the gravity turn</a></li>
     <li><a href="#thrust">Thrust &amp; fine control</a></li>
     <li><a href="#prograde-retrograde">Prograde &amp; retrograde</a></li>
     <li><a href="#maneuver-node">Maneuver nodes: plan the burn, then fly it</a></li>
@@ -115,6 +116,7 @@ footer .fk{font-family:var(--mono); font-size:9.5px; letter-spacing:.2em; text-t
     <li><a href="#lead-angle">Lead angle</a></li>
     <li><a href="#rendezvous">Rendezvous</a></li>
     <li><a href="#reentry">Re-entry corridor</a></li>
+    <li><a href="#aerobraking">Aerobraking: braking bought with heat</a></li>
   </ol>
 </nav>
 
@@ -206,7 +208,7 @@ footer .fk{font-family:var(--mono); font-size:9.5px; letter-spacing:.2em; text-t
   </section>
   <section id="delta-v">
     <h2>Delta-v: your fuel budget</h2>
-    <p class="incockpit"><span class="ck">In the cockpit</span><span class="chip">Delta-v (Δv)</span></p>
+    <p class="incockpit"><span class="ck">In the cockpit</span><span class="chip">Delta-v (Δv)</span><span class="chip">Spiral cost</span><span class="chip">The chemical benchmark</span></p>
     <p>Delta-v (Δv, “change in velocity”) is the currency of spaceflight. It is the total change in velocity your remaining fuel can still produce, and every manoeuvre is priced in it. The <span class="tt">Δv REMAINING</span> bar is your wallet; when it hits zero you are a passenger, wherever you happen to be.</p>
     <p>Crucially, Δv is independent of direction and of how you spend it — 100 m/s is 100 m/s whether you burn it all at once or in a dozen little taps. That lets you plan a mission as a budget: a <b>Hohmann transfer</b>, the cheapest way between two circular orbits, is two burns — one to raise the far side, one to circularise when you arrive — and you can add up their costs before you light the engine.</p>
     <p>Spend it wisely. Real missions are shaped by their Δv budget more than by anything else, and so are the missions here: reaching geostationary orbit costs about 3,900 m/s, while a well-timed slingshot can turn just a few m/s into an escape.</p>
@@ -217,6 +219,14 @@ footer .fk{font-family:var(--mono); font-size:9.5px; letter-spacing:.2em; text-t
     <p>In 1903 — the year of the Wright Flyer — a deaf, self-taught Russian schoolteacher named Konstantin Tsiolkovsky published the master equation of spaceflight. It answers one question: given a rocket, how much <a href="#delta-v">&Delta;v</a> can it produce? The answer depends on just two things: how fast the engine throws exhaust backwards, and what <em>fraction</em> of the rocket is fuel.</p>
     <p>The cruelty is in the word fraction. Every kilogram of fuel must itself be accelerated by the fuel behind it, so the fuel needed grows <b>exponentially</b> with the &Delta;v you want. Doubling your &Delta;v does not double the fuel — it roughly squares the rocket. That is why a 111-metre Saturn V, more than 90% propellant by weight, delivered a capsule the size of a small camper van to the Moon.</p>
     <p>It is also why rockets shed <b>stages</b>: dropping an empty tank means the remaining fuel no longer pays to carry it. And it is why every mission in this academy grades you on &Delta;v spent — in the real world those "a few hundred m/s saved" are the difference between a payload and a paperweight. Tsiolkovsky wrote it plainly: Earth is the cradle of humanity, but one cannot live in a cradle forever.</p>
+  </section>
+  <section id="atmosphere">
+    <h2>The atmosphere: drag, max-Q &amp; the gravity turn</h2>
+    <p class="incockpit"><span class="ck">In the cockpit</span><span class="chip">The countdown</span><span class="chip">Pitch (the gravity turn)</span><span class="chip">Dynamic pressure (max-Q)</span><span class="chip">Gravity loss</span><span class="chip">Drag loss</span><span class="chip">Aerodynamic heating</span></p>
+    <p>Every world with air wraps its gravity well in a toll booth. The game models it the way textbooks do: density starts at the surface value and <b>halves roughly every 5 km of height</b> (an exponential with a 7.2 km scale height for Earth), until at about 140 km it is gone entirely — which is why a 200 km orbit does not quietly decay, and why "getting out of the air" is a real, reachable finish line.</p>
+    <p>Moving through air costs energy as <b>drag</b> — the friction of the air, pushing straight against your velocity. Its strength is <b>½ρv²</b>: density times speed <em>squared</em>. That product is called <b>dynamic pressure</b>, written Q, and on the way to orbit it rises (speed growing) and then falls (air thinning faster). The peak is <b>max-Q</b> — the hardest the sky will ever push on your vehicle, the number launch control calls out on every real ascent. In the launch mission it is computed live from the model, never scripted: fly a different profile and you get a different max-Q.</p>
+    <p>The atmosphere is why no rocket flies Newton's cannonball sideways off the tower — at sea level, orbital speed would meet a dynamic pressure no machine survives — and why none climbs straight up either: every second spent pointed vertically hands gravity about 10 m/s of your burn for nothing. Those two taxes have names, and the launch mission meters both live: <b>gravity loss</b> (Δv spent holding yourself up) and <b>drag loss</b> (Δv the air takes). The road between them is the <b>gravity turn</b>: rise through the thick air, tip the nose a few degrees, and let gravity itself bend the path toward the horizon as the air thins — so the fast part of the flight happens where the air is not.</p>
+    <p>The corridor is real at both edges. Too shallow — chasing speed while the air is still thick — and <b>heating</b>, which scales as density times speed <em>cubed</em>, crosses what the craft survives. Too steep, and gravity loss quietly drains the tanks short of orbit. That is why the pad-to-orbit price runs ~9,700 m/s in the launch mission's craft against the 7,788 m/s of pure sideways speed a 200 km orbit actually holds — the difference is the toll booth, itemised on your telemetry.</p>
   </section>
   <section id="thrust">
     <h2>Thrust &amp; fine control</h2>
@@ -255,7 +265,7 @@ footer .fk{font-family:var(--mono); font-size:9.5px; letter-spacing:.2em; text-t
   </section>
   <section id="time-warp">
     <h2>Time warp</h2>
-    <p class="incockpit"><span class="ck">In the cockpit</span><span class="chip">Time warp</span><span class="chip">MET — Mission Elapsed Time</span></p>
+    <p class="incockpit"><span class="ck">In the cockpit</span><span class="chip">Time warp</span><span class="chip">MET — Mission Elapsed Time</span><span class="chip">Thrust time</span></p>
     <p>Orbits run on real clocks. A coast to the Moon is days; a Mars transfer is months. <span class="tt">WARP</span> fast-forwards time by a chosen multiple so those coasts take seconds, without altering the physics one bit — the same trajectory is simply computed faster.</p>
     <p>It steps up and down a fixed ladder, and each mission caps how high it will go. Two safety rails keep you out of trouble: warp <b>auto-slows near a burn</b> so you never fire the engine at a speed you cannot steer, and you can drop straight back to 1× at any time to take manual control.</p>
   </section>
@@ -281,14 +291,14 @@ footer .fk{font-family:var(--mono); font-size:9.5px; letter-spacing:.2em; text-t
   </section>
   <section id="lead-angle">
     <h2>Lead angle</h2>
-    <p class="incockpit"><span class="ck">In the cockpit</span><span class="chip">Moon lead angle</span><span class="chip">Mars lead angle</span></p>
+    <p class="incockpit"><span class="ck">In the cockpit</span><span class="chip">Moon lead angle</span><span class="chip">Mars lead angle</span><span class="chip">Didymos distance</span><span class="chip">Didymos lead angle</span></p>
     <p>You never aim a transfer at where the Moon or Mars is now — by the time you coast out there, it has moved on. You aim for where it <em>will be</em>. The <b>lead angle</b> is how far ahead of you the target sits along its orbit at the moment you depart, and hitting the right one is the whole trick of an interplanetary shot.</p>
     <p>The margins are unforgiving because the distances are enormous. On the Mars transfer, half a degree of lead at departure is roughly 400,000 km of miss at arrival — more than the Earth-to-Moon distance. That is what the closest-approach marker and fine trims are for: small corrections mid-coast, watching <span class="tt">MARS DIST</span> close.</p>
     <p>The 26-month wait between Mars windows is not a scheduling quirk — it is how often Earth laps Mars, the very same interval that produces <a href="#retrograde">retrograde motion</a>.</p>
   </section>
   <section id="rendezvous">
     <h2>Rendezvous</h2>
-    <p class="incockpit"><span class="ck">In the cockpit</span><span class="chip">Target distance</span><span class="chip">Relative velocity</span><span class="chip">Phase angle</span></p>
+    <p class="incockpit"><span class="ck">In the cockpit</span><span class="chip">Target distance</span><span class="chip">Relative velocity</span><span class="chip">Phase angle</span><span class="chip">Closing speed</span></p>
     <p>Meeting another craft in orbit is less about chasing and more about timing. Three readouts run the show: <span class="tt">TGT DIST</span> (how far apart you are), <span class="tt">REL VEL</span> (how fast you are closing, seen from the target), and <span class="tt">PHASE</span> (the angle between you around the planet).</p>
     <p>Here is the catch that trips up everyone: <b>to catch something ahead of you, you slow down</b>. Burning retrograde drops you into a lower, <a href="#period">shorter-period</a> orbit that laps faster, so you gain on the target from below and rise to meet it. Speeding up does the opposite and sends you falling behind. Chasing directly just pushes the encounter out of reach.</p>
     <p>The last hundred metres are pure patience. Kill your relative velocity with gentle <a href="#thrust">fine-control</a> taps until <span class="tt">REL VEL</span> is almost nothing — a dock is a rendezvous where the closing speed reached zero at zero distance.</p>
@@ -298,6 +308,14 @@ footer .fk{font-family:var(--mono); font-size:9.5px; letter-spacing:.2em; text-t
     <p class="incockpit"><span class="ck">In the cockpit</span><span class="chip">Entry periapsis</span></p>
     <p>Coming home means dropping your <a href="#apsides">periapsis</a> into the atmosphere on purpose. But there is a corridor, and it is narrow: aim <b>too shallow</b> and you skip off the top like a stone on a pond; aim <b>too steep</b> and you arrive too fast and too low and burn up. <span class="tt">ENTRY PE</span> is where that low point currently sits against the atmosphere.</p>
     <p>The deorbit burn itself is small — on the order of a hundred m/s — but its <em>timing</em> decides where on the planet you come down, half a world away. Trim it with <a href="#thrust">fine control</a>, put your entry point in the corridor, and let the atmosphere do the rest of the braking that fuel would otherwise have to.</p>
+  </section>
+  <section id="aerobraking">
+    <h2>Aerobraking: braking bought with heat</h2>
+    <p class="incockpit"><span class="ck">In the cockpit</span><span class="chip">Drag passes</span><span class="chip">Engine spent</span></p>
+    <p>Re-entry's trick — let the air do the braking — works even when you have no intention of landing. Arrive at a world with air in a long capture ellipse, lower your <a href="#apsides">periapsis</a> into the top of its atmosphere, and every pass through that thin air shaves speed off the fast end of your orbit — which pulls the <em>far</em> end down, pass after pass, with the engine silent. That is <b>aerobraking</b>: converting orbital energy into heat instead of spending propellant to remove it.</p>
+    <p>The economics are absurd in the best way. Circularizing the aerobraking mission's 45,000 km capture orbit on thrust alone would cost about 1,100 m/s; the tanks hold 150. The air pays the difference — Mars Reconnaissance Orbiter banked roughly 600 kg of propellant this way in 2006, over 445 passes and five patient months.</p>
+    <p>What is not free is the <b>corridor</b>. Heating scales as density times speed <em>cubed</em>, so a few kilometres of periapsis separate "free braking" from "spacecraft-shaped meteor": too high and nothing happens, too low and <span class="tt">HEATING</span> crosses what the craft survives. And the corridor needs <em>maintenance</em>: drag spread around each pass slowly drags the periapsis itself down, and the last passes of a shrinking orbit bite harder than the first — so the endgame is flown by walking the periapsis back <em>up</em> a few kilometres to land the apoapsis in its target window instead of overshooting into the floor.</p>
+    <p>Real crews fly exactly this arithmetic. MRO's navigators checked a Mars weather report before every pass, because a dust storm can double the density at 105 km overnight — the corridor is a living thing. Yours, at least, holds still.</p>
   </section>
 </main>
 

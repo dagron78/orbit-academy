@@ -91,15 +91,15 @@ chk('Act III: The Comet (slice 4) then The Invisible Planet (slice 5) — both r
   beatsOf('clockwork').length === 2 && lvSeq('clockwork') === '16,17' &&
   beatsOf('clockwork')[1].kind === 'level' &&
   LEVELS.find(l => l.n === 17).name === 'The Invisible Planet');
-chk('Act IV: Energy Well first, then M1–7, M14 after M7, then M8–10',
-  beatsOf('engineers')[0].kind === 'well' && lvSeq('engineers') === '1,2,3,4,5,6,7,14,8,9,10');
+chk('Act IV: Energy Well first, the Launchpad opener (P6), M1–5, the bi-elliptic, M6–7, M14 after M7, then M8–10',
+  beatsOf('engineers')[0].kind === 'well' && lvSeq('engineers') === '18,1,2,3,4,5,19,6,7,14,8,9,10');
 const segs = beatsOf('crack');
 chk('Act V: the Event Horizon Lab as three contiguous story stops covering all 7 lessons',
   segs.length === 3 && segs.every(b => b.kind === 'hole' && b.lesson !== undefined && b.until !== undefined && !b.eht) &&
   segs[0].lesson === 0 && segs.every((b, i) => i === 0 || b.lesson === segs[i - 1].until) &&
   segs[2].until === HOLE.LESSONS.length - 1);
-chk('Act VI: M11–13, EHT reprise (eht-flagged hole lesson), then the real Epilogue beat (slice 6)',
-  lvSeq('modern') === '11,12,13' &&
+chk('Act VI: M11–12, aerobraking + the ion spiral (P6), M13, DART (P6), EHT reprise, then the real Epilogue beat',
+  lvSeq('modern') === '11,12,20,21,13,22' &&
   beatsOf('modern').some(b => b.kind === 'hole' && b.eht) &&
   beatsOf('modern')[beatsOf('modern').length - 1].kind === 'epilogue');
 
@@ -201,7 +201,8 @@ chk('journey-early M14 win records stars but does not blow the unlock chain open
   (SAVE.data.stars.l14 || 0) > 0 && SAVE.data.unlocked === 8);
 SAVE.data.unlocked = 14; // grid state after winning M13
 startLevel(LEVELS.find(l => l.n === 14)); endLevel(true);
-chk('in-order M14 win still advances the chain', SAVE.data.unlocked === 15);
+chk('in-order M14 win advances the chain to the NEXT GRADED mission — 18, across the free story levels (P6)',
+  SAVE.data.unlocked === 18);
 
 // --- free play must not regress ---
 P.els.jnyGridBtn.onclick();
@@ -260,10 +261,21 @@ chk('the 🍎 basics button starts Act I — The Wanderer — for a brand-new pl
   R.G.mode === 'wander');
 
 /* ---------------- everything done (incl. the Epilogue) → journey complete state ---------------- */
+/* A campaign finished BEFORE P6 shipped is finished no longer — five new stops exist,
+   and the honest state is a reopened Journey, not a stale COMPLETE banner. Pinned first;
+   the complete-state checks below then use a save that really has flown everything. */
+{
+  const OLDDONE = { unlocked: 15, stars: {}, done: {}, wellDone: true, holeDone: true, wanderDone: true, epilogueSeen: true, ehtSeen: true };
+  for (let n = 1; n <= 14; n++) OLDDONE.stars['l' + n] = 3;
+  for (const n of [-4, -3, -2, -1, 0, 16, 17]) OLDDONE.done['l' + n] = true;
+  const Y = boot(OLDDONE);
+  chk('a pre-P6 "finished" campaign REOPENS at the new Act IV opener, and unlocked migrates 15→18',
+    Y.JOURNEY.nextUp() !== null && Y.JOURNEY.nextUp().n === 18 && Y.SAVE.data.unlocked === 18);
+}
 // deliberately a PRE-ehtSeen save (the reprise used to share holeDone): a finished
 // campaign must migrate finished, not reopen at the EHT beat
-const ALLDONE = { unlocked: 15, stars: {}, done: {}, wellDone: true, holeDone: true, wanderDone: true, epilogueSeen: true };
-for (let n = 1; n <= 14; n++) ALLDONE.stars['l' + n] = 3;
+const ALLDONE = { unlocked: 23, stars: {}, done: {}, wellDone: true, holeDone: true, wanderDone: true, epilogueSeen: true };
+for (const n of [1,2,3,4,5,6,7,8,9,10,11,12,13,14,18,19,20,21,22]) ALLDONE.stars['l' + n] = 3;
 for (const n of [-4, -3, -2, -1, 0, 16, 17]) ALLDONE.done['l' + n] = true;   // 16 The Comet, 17 The Invisible Planet
 const Z = boot(ALLDONE);
 chk('pre-ehtSeen finished campaign migrates finished (ehtSeen granted at load)',

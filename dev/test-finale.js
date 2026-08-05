@@ -156,10 +156,11 @@ chk('the campaign plays through to completion from a fresh save',
 chk('the last stop flown was the Epilogue', last && last.kind === 'epilogue');
 chk('every non-coming beat is done at the end',
   Q.JOURNEY.flat().filter(b => b.kind !== 'coming').every(b => Q.JOURNEY.isDone(b)));
-// 28 beats, 28 distinct stops: Act V is three holeMax segments, and the Act VI EHT
-// reprise has its own ehtSeen — NEXT STOP visits every one of them.
-chk('the walk took 28 steps — every beat is a distinct stop (3 Act V segments + the reprise)',
-  steps === 28 && walked.filter(k => k === 'hole').length === 4,
+// every beat is a distinct stop: Act V is three holeMax segments, the Act VI EHT
+// reprise has its own ehtSeen — NEXT STOP visits every one, and the count is DERIVED
+// from the act table (33 as of P6), never quoted.
+chk('the walk visited every beat exactly once — 3 Act V segments + the reprise included',
+  steps === Q.JOURNEY.flat().length && walked.filter(k => k === 'hole').length === 4,
   steps + ' steps: ' + walked.join(' '));
 chk('every act got its completion mark along the way',
   Object.keys(Q.SAVE.data.acts).length === 6);
@@ -170,8 +171,9 @@ chk('the completed Journey reads campaign-complete and celebrates',
 // the campaign completes on beats, not cards — the walk skips intermediate lab lessons, so
 // it collects the mission + last-lesson minds (not every card; that is test-journal's job).
 Q.JOURNEY.openEpilogue();
+const NB = Q.JOURNEY.flat().length;
 chk('the epilogue reflects the campaign it just closed (all stops flown, minds counted)',
-  /^28 \/ 28 stops flown$/.test(Q.els.epiStops.textContent) &&
+  new RegExp('^' + NB + ' / ' + NB + ' stops flown$').test(Q.els.epiStops.textContent) &&
   Object.keys(Q.JRNL.got()).length > 0, Q.els.epiStops.textContent + ' · ' + Q.els.epiMinds.textContent);
 
 /* ================= 3. debt D2 — the result NEXT respects the Journey ================= */

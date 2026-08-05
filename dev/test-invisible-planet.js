@@ -214,7 +214,7 @@ const IP = PL.find(l => l.n === 17);
 
 // ---- placement + shape ----
 chk('L17 exists, is a free story beat appended after The Comet, and renumbered nothing',
-  !!IP && IP.free === true && IP.n === 17 && PL[PL.length - 1] === IP &&
+  !!IP && IP.free === true && IP.n === 17 && PL[PL.indexOf(IP) - 1].n === 16 &&
   PL.filter(l => l.n >= 1 && l.n <= 14).length === 14 && PL.find(l => l.n === 16).name === 'The Comet');
 chk('it is sun-central, engine-less, with exactly one (hidden) rails body',
   IP.central.name === 'SUN' && IP.dv === 0 && IP.accel === 0 && IP.rails.length === 1 && IP.rails[0].key === 'neptune');
@@ -294,7 +294,7 @@ chk('a free-level win leaves the mission unlock chain alone', SAVE.data.unlocked
 UI.showResult();
 chk('the result card names where the planet was found',
   /NEPTUNE FOUND AT/.test(P.els.resultStats.innerHTML) && /ECLIPTIC/.test(P.els.resultStats.innerHTML));
-chk('the NEXT button hides itself — the Journey sequences the campaign, not n+1',
+chk('the NEXT button hides itself — n+1 is now a LOCKED graded mission (P6), and the grid does not hand out locked doors',
   P.els.rsNextBtn.style.display === 'none');
 
 // ---- restart re-hides the planet (a fresh boot proves setup() resets it) ----

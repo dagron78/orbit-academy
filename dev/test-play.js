@@ -371,6 +371,212 @@ function report(name, ok, dv, budget, s3) {
   report('17 The Invisible Planet', ok, S.dvUsed, lv.dv, 0);
 })();
 
+// ---- L18 At the Launchpad (P6): countdown, pad pin, gravity turn through drag, graded ----
+// The pilot flies the level's own guidance program (L._guide) and runs the level's own
+// tick every substep — the countdown, the pad contact, and the loss/heat bookkeeping all
+// live there. test-atmo.js proves the corridor's two edges; this pilot is the benchmark.
+(function () { const lv = L(18);
+  const st = lv.setup();
+  const S = { t: 0, x: st.x, y: st.y, vx: st.vx, vy: st.vy, att: st.att, lock: null,
+    dvLeft: lv.dv / 1000, dvUsed: 0, flags: {} };
+  const done = lv.objectives.map(() => false);
+  const up = () => Math.atan2(S.y, S.x);
+  let phase = 'pad', win = false;
+  for (let i = 0; i < 300000 && !win; i++) {
+    const h = hyp(S.x, S.y) - R_E;
+    const o = el(S);
+    let thrust = false;
+    if (phase === 'pad') { S.att = up(); if ((S.flags.cd !== undefined ? S.flags.cd : 10) <= 0.05) phase = 'burn'; }
+    else if (phase === 'burn') {
+      const th = lv._guide(Math.max(h, 0)) * Math.PI / 180;
+      S.att = th >= 89.9 * Math.PI / 180 && hyp(S.vx, S.vy) > 1 ? Math.atan2(S.vy, S.vx) : up() + th;
+      thrust = true;
+      if (o.ra !== null && o.ra - R_E >= 205) phase = 'coast';
+    } else if (phase === 'coast') { if (h >= (o.ra - R_E) - 3) phase = 'circ'; }
+    else if (phase === 'circ') { S.att = Math.atan2(S.vy, S.vx); thrust = true; }
+    const eff = phase === 'circ' ? lv.accel * 0.25 : lv.accel;
+    const dt = Math.min(adaptDt(lv, S.x, S.y, S.t, undefined, S.vx, S.vy), thrust ? 0.35 : 5);
+    let tv = null;
+    if (thrust && S.dvLeft > 0) { tv = [Math.cos(S.att) * eff, Math.sin(S.att) * eff];
+      const u = Math.min(eff * dt, S.dvLeft); S.dvLeft -= u; S.dvUsed += u; }
+    const ns = rk4(lv, [S.x, S.y, S.vx, S.vy], S.t, dt, tv);
+    S.x = ns[0]; S.y = ns[1]; S.vx = ns[2]; S.vy = ns[3]; S.t += dt;
+    lv.tick(S, lv, done);
+    lv.objectives.forEach((ob, j) => { if (ob.needsPrev && !done[j - 1]) return;
+      const r = ob.test(S, lv); if (r) done[j] = true; else if (!ob.sticky) done[j] = false; });
+    if (done.every(Boolean)) win = true;
+    if (lv.fail(S, lv)) break;
+  }
+  console.log(`   L18 detail: gravity loss ${Math.round((S.flags.gloss || 0) * 1000)}, drag loss ` +
+    `${Math.round((S.flags.dloss || 0) * 1000)}, max-Q ${((S.flags.qPk || 0) / 1000).toFixed(1)} kPa — vs 7,788 ideal`);
+  report('18 Launchpad', win && S.dvUsed * 1000 <= lv.dv, S.dvUsed, lv.dv, lv.stars[0]);
+})();
+
+// ---- L19 The Long Way Round (P6): the bi-elliptic high road, graded ----
+(function () { const lv = L(19), S = mkSim(lv);
+  S.dvLeft = lv.dv / 1000;
+  const done = lv.objectives.map(() => false);
+  const r2 = 20 * (R_E + 300), rb = 350000;
+  const vr = () => (S.x * S.vx + S.y * S.vy) / hyp(S.x, S.y);
+  const stepB = (ang, eff, cap) => {
+    const dt = Math.min(adaptDt(lv, S.x, S.y, S.t), ang === null ? (cap || 1e18) : 0.35);
+    const tv = ang === null ? null : [Math.cos(ang) * eff, Math.sin(ang) * eff];
+    if (tv) S.dvUsed += eff * dt;
+    const ns = rk4(lv, [S.x, S.y, S.vx, S.vy], S.t, dt, tv);
+    S.x = ns[0]; S.y = ns[1]; S.vx = ns[2]; S.vy = ns[3]; S.t += dt;
+  };
+  while (el(S).ra === null || el(S).ra < rb - 2500) stepB(proA(S), lv.accel);
+  while (el(S).ra < rb - 40) stepB(proA(S), lv.accel * 0.1);
+  while (vr() > -1e-9) stepB(null, 0, 400);                       // exact apoapsis
+  while (el(S).rp < r2 - 20) stepB(proA(S), lv.accel * 0.25);
+  while (-vr() > -1e-9) stepB(null, 0, 400);                      // exact periapsis
+  while (el(S).ra > r2 + 850) stepB(retA(S), lv.accel * 0.25);
+  for (let i = 0; i < 4000 && !done.every(Boolean); i++) {
+    lv.objectives.forEach((ob, j) => { if (ob.needsPrev && !done[j - 1]) return;
+      const r = ob.test(S, lv); if (r) done[j] = true; else if (!ob.sticky) done[j] = false; });
+    if (!done.every(Boolean)) stepB(null, 0, 60);
+  }
+  console.log(`   L19 detail: high road ${Math.round(S.dvUsed * 1000)} m/s vs Hohmann's 4,134 — Sternfeld wins past ratio 11.94`);
+  report('19 Bi-elliptic', done.every(Boolean) && S.dvUsed * 1000 <= lv.dv, S.dvUsed, lv.dv, lv.stars[0]);
+})();
+
+// ---- L20 Free Fuel, Hot Air (P6): aerobraking at Mars, graded ----
+(function () { const lv = L(20), MU = C.MU_MARS, RM = C.R_MARS;
+  const st = lv.setup();
+  const S = { t: 0, x: st.x, y: st.y, vx: st.vx, vy: st.vy, att: 0, lock: null,
+    dvLeft: lv.dv / 1000, dvUsed: 0, flags: {} };
+  const done = lv.objectives.map(() => false);
+  const rel = () => elements(MU, S.x, S.y, S.vx, S.vy);
+  let mode = 'lower', trimTo = 0, passPk = 0, prevVr = 0, win = false;
+  for (let i = 0; i < 600000 && !win; i++) {
+    const o = rel();
+    const vr = (S.x * S.vx + S.y * S.vy) / hyp(S.x, S.y);
+    const atAp = prevVr > 0 && vr <= 0;
+    let thrust = false, fine = false;
+    if (mode === 'lower') {
+      if (o.rp - RM <= 105) mode = 'passes';
+      else { S.att = Math.atan2(-S.vy, -S.vx); thrust = true; fine = true; }
+    }
+    if (mode === 'passes') {
+      if (S.flags.heat > passPk) passPk = S.flags.heat || 0;
+      if (atAp) {
+        if (o.ra !== null && o.ra - RM <= 990) mode = 'raise';
+        else { const want = (o.ra - RM > 4000) ? 105 : (o.ra - RM > 2000) ? 112 : 118;
+          if (o.rp - RM < want - 1 || passPk > 0.78 * lv.drag.heatMax) { mode = 'trim'; trimTo = Math.max(want, o.rp - RM + 4); } }
+        passPk = 0;
+      }
+    }
+    if (mode === 'trim') { if (o.rp - RM >= trimTo) mode = 'passes';
+      else { S.att = Math.atan2(S.vy, S.vx); thrust = true; fine = true; } }
+    if (mode === 'raise') { if (o.rp - RM >= 136) mode = 'hold';
+      else { S.att = Math.atan2(S.vy, S.vx); thrust = true; } }
+    prevVr = vr;
+    const eff = lv.accel * (fine ? 0.1 : 1);
+    const dt = Math.min(adaptDt(lv, S.x, S.y, S.t, undefined, S.vx, S.vy), thrust ? 0.35 : 1e9);
+    let tv = null;
+    if (thrust && S.dvLeft > 0) { tv = [Math.cos(S.att) * eff, Math.sin(S.att) * eff];
+      const u = Math.min(eff * dt, S.dvLeft); S.dvLeft -= u; S.dvUsed += u; }
+    const ns = rk4(lv, [S.x, S.y, S.vx, S.vy], S.t, dt, tv);
+    S.x = ns[0]; S.y = ns[1]; S.vx = ns[2]; S.vy = ns[3]; S.t += dt;
+    lv.tick(S, lv, done);
+    lv.objectives.forEach((ob, j) => { if (ob.needsPrev && !done[j - 1]) return;
+      const r = ob.test(S, lv); if (r) done[j] = true; else if (!ob.sticky) done[j] = false; });
+    if (done.every(Boolean)) win = true;
+    if (lv.fail(S, lv)) break;
+    if (S.t > 6e6) break;
+  }
+  console.log(`   L20 detail: ${S.flags.passes || 0} engine-silent drag passes vs a derived 1,093 m/s engine bill`);
+  report('20 Aerobraking', win && S.dvUsed * 1000 <= lv.dv, S.dvUsed, lv.dv, lv.stars[0]);
+})();
+
+// ---- L21 The Patient Flame (P6): the ion spiral, graded ----
+(function () { const lv = L(21), S = mkSim(lv);
+  S.dvLeft = lv.dv / 1000;
+  const done = lv.objectives.map(() => false);
+  let win = false;
+  for (let i = 0; i < 400000 && !win; i++) {
+    const o = el(S);
+    const burn = o.rp - R_E < 34786;                              // one continuous prograde whisper
+    const dt = Math.min(adaptDt(lv, S.x, S.y, S.t), burn ? lv.burnDt : 60);
+    let tv = null;
+    if (burn && S.dvLeft > 0) { const a = proA(S);
+      tv = [Math.cos(a) * lv.accel, Math.sin(a) * lv.accel];
+      const u = Math.min(lv.accel * dt, S.dvLeft); S.dvLeft -= u; S.dvUsed += u; }
+    const ns = rk4(lv, [S.x, S.y, S.vx, S.vy], S.t, dt, tv);
+    S.x = ns[0]; S.y = ns[1]; S.vx = ns[2]; S.vy = ns[3]; S.t += dt;
+    lv.tick(S, lv, done);
+    lv.objectives.forEach((ob, j) => { if (ob.needsPrev && !done[j - 1]) return;
+      const r = ob.test(S, lv); if (r) done[j] = true; else if (!ob.sticky) done[j] = false; });
+    if (done.every(Boolean)) win = true;
+  }
+  console.log(`   L21 detail: ${(S.flags.burnT / 86400).toFixed(1)} days of continuous thrust — ` +
+    `${Math.round(S.dvUsed * 1000)} m/s vs M05's 3,853 chemical (the Oberth toll)`);
+  report('21 Ion spiral', win && S.dvUsed * 1000 <= lv.dv && S.dvUsed > 3.853, S.dvUsed, lv.dv, lv.stars[0]);
+})();
+
+// ---- L22 Move a World (P6): DART — window sweep, then a terminal-guidance endgame ----
+(function () { const lv = L(22);
+  const rock = lv.rails[1];
+  const lead = s => { const [bx, by] = railPos(rock, s.t); return normDeg((Math.atan2(by, bx) - Math.atan2(s.y, s.x)) / DEG); };
+  function attempt(anchor, terminal) {
+    const st = lv.setup();
+    const S = { t: 0, x: st.x, y: st.y, vx: st.vx, vy: st.vy, att: 0, lock: null,
+      dvLeft: lv.dv / 1000, dvUsed: 0, flags: {} };
+    let phase = 'wait';
+    for (let i = 0; i < 500000; i++) {
+      const [bx, by] = railPos(rock, S.t), [bvx, bvy] = railVel(rock, S.t);
+      const rx = S.x - bx, ry = S.y - by, rvx = S.vx - bvx, rvy = S.vy - bvy;
+      const d = hyp(rx, ry), rv = hyp(rvx, rvy);
+      let ang = null, eff = lv.accel;
+      if (phase === 'wait') { if (lead(S) <= anchor) phase = 'burn'; }
+      else if (phase === 'burn') {
+        const o = elements(C.MU_S, S.x, S.y, S.vx, S.vy);
+        if (o.ra !== null && o.ra >= 1.08 * 1.496e8) phase = 'coast'; else ang = proA(S);
+      } else if (phase === 'coast' && terminal && rv > 1e-6) {
+        /* Terminal guidance — DART's own job. Only inside the window where straight-line
+           extrapolation of the relative motion is honest: over more than ~3 days the Sun's
+           differential pull curves the geometry and the "miss vector" is a phantom. */
+        const tgo = -(rx * rvx + ry * rvy) / (rv * rv);   // time to the closest approach
+        if (tgo > 90 && tgo < 2.5e5) {
+          const mx = rx + rvx * tgo, my = ry + rvy * tgo; // the miss vector, ⊥ to v_rel
+          const m = hyp(mx, my);
+          const dvNeed = m / tgo;                          // lateral Δv that nulls it exactly
+          // throttle to the need: a full-thrust substep overshoots a small miss by
+          // hundreds of km at long range and the loop chatters its tanks dry
+          if (dvNeed > 2e-5) { ang = Math.atan2(-my, -mx); eff = Math.min(lv.accel, dvNeed / 0.35); }
+        }
+      }
+      const dtCap = d < 1e4 ? 1 : d < 1e5 ? 5 : d < 3e6 ? 60 : 20000;
+      const dt = Math.min(adaptDt(lv, S.x, S.y, S.t), ang !== null ? 0.35 : dtCap);
+      let tv = null;
+      if (ang !== null && S.dvLeft > 0) { tv = [Math.cos(ang) * eff, Math.sin(ang) * eff];
+        const u = Math.min(eff * dt, S.dvLeft); S.dvLeft -= u; S.dvUsed += u; }
+      const ns = rk4(lv, [S.x, S.y, S.vx, S.vy], S.t, dt, tv);
+      S.x = ns[0]; S.y = ns[1]; S.vx = ns[2]; S.vy = ns[3]; S.t += dt;
+      lv.tick(S, lv, []);                            // the level's own segment CA detector
+      if (S.flags.hit) return { S, hit: true };
+      if (S.flags.minD !== undefined && S.flags.minD < 3e5 && S.flags.d > S.flags.minD * 4 && S.flags.d > 5e4)
+        return { S, hit: false };                    // flew past — read the miss and stop
+      if (S.t > 3.2e7) return { S, hit: false };
+    }
+    return { S, hit: false };
+  }
+  // window sweep, coarse → fine (the CA marker + FINE trims of live play, as arithmetic)…
+  let best = null;
+  const sweep = list => { for (const a of list) {
+    const r = attempt(a, false);
+    if (!best || (r.S.flags.minD || 1e18) < (best.minD || 1e18)) best = { a, minD: r.S.flags.minD || 1e18 };
+  } };
+  sweep([10.6, 10.2, 9.8, 9.4]);
+  sweep([-0.15, -0.1, -0.05, 0.05, 0.1, 0.15].map(d => best.a + d));
+  sweep([-0.02, -0.01, 0.01, 0.02].map(d => best.a + d));
+  // …then the real run: same window, terminal guidance live for the last few days
+  const fin = attempt(best.a, true);
+  console.log(`   L22 detail: window sweep best ${Math.round(best.minD).toLocaleString('en-US')} km at lead ${best.a}°; ` +
+    `with terminal guidance: ${fin.hit ? 'IMPACT at ' + (fin.S.flags.hitV * 1000).toFixed(0) + ' m/s' : 'miss ' + (fin.S.flags.minD || 0).toFixed(1) + ' km'}`);
+  report('22 DART', fin.hit && fin.S.dvUsed * 1000 <= lv.dv, fin.S.dvUsed, lv.dv, lv.stars[0]);
+})();
+
 // ---- The Wager (Payoff P2): every real mission commits the player before the sky answers.
 // The rule is derived from the configs, not quoted: a level owes a wager iff it is a
 // graded mission or a story level — not a tutorial, not the free-flight sandbox.

@@ -116,7 +116,7 @@ function lessonUnits(tag, LESSONS) {
 }
 // The cold open: START FLYING -> Basics -4..-1 -> Flight School -> the grid chain.
 const gridPath = [];
-for (const n of [-4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17])
+for (const n of [-4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 22])
   gridPath.push(levelUnit(LEVELS.find(l => l.n === n)));
 // The Journey: acts in order — chapter prose first, then each beat's own text.
 const jnyPath = [];
@@ -153,6 +153,16 @@ const TERMS = [
   { t: 'epicycle',    re: /epicycle/i,        gloss: /circle (riding )?(up)?on (a|another) circle|circle upon circle/i },
   { t: 'retrograde',  re: /retrograde/i,      gloss: /backwards?|reverse|westward|opposite|against your direction/i },
   { t: 'ecliptic',    re: /ecliptic/i,        gloss: /sky.?s path|path (of|across) the sky|sun.?s (yearly )?path/i },
+  // ---- P6 vocabulary (the campaign's largest single batch — the kickoff's own warning) ----
+  { t: 'drag',        re: /atmospheric drag|drag (loss|losses|pass|passes|model)|drag steals/i,
+                      gloss: /friction|steals energy|air has taken|push(ing)? (straight )?against/i },
+  { t: 'max-Q',       re: /max-?q|dynamic pressure/i, gloss: /density × speed|½ρv²/i },
+  { t: 'gravity turn',re: /gravity turn(?!s? you)/i, gloss: /lets? gravity bend|gravity itself bend/i },
+  { t: 'gravity loss',re: /gravity loss/i,    gloss: /gravity quietly takes|spent (fighting|holding)|pointed up/i },
+  { t: 'aerobraking', re: /aerobrak/i,        gloss: /braking bought with heat|air do the braking|converts? .{0,20}energy into heat/i },
+  { t: 'ion engine',  re: /ion (engine|drive|propulsion)/i, gloss: /weight of a sheet of paper|whisper|thousandths of a gravity/i },
+  { t: 'bi-elliptic', re: /bi-elliptic/i,     gloss: /three burns|out far beyond the target/i },
+  { t: 'Oberth',      re: /Oberth/,           gloss: /moves? fastest|buys most|deep in the well/i },
 ];
 for (const [pathName, units] of [['cold open', gridPath], ['journey', jnyPath]]) {
   for (const T of TERMS) {

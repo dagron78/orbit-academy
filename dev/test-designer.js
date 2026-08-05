@@ -530,6 +530,11 @@ console.log('\n--- 5. the wire format: a level and its proof travel together or 
   chk('accept() re-flies the proof and hands back a compiled, verified mission',
     !!L && L.mu === P.MU_E && L.ref === SOLVED.dv && !!L.proof,
     L ? 'ref ' + L.ref + ' m/s, n=' + L.n : 'refused');
+  /* P6: EARTH_CENTRAL now carries atmosphere constants and accelAt keys drag off L.drag —
+     a designed mission's drag must be OFF, explicitly, or every already-shared ?level=
+     proof over a low start orbit stops re-flying the day someone "helpfully" turns it on. */
+  chk('a designed mission\'s drag is off — DSGN.build sets it so, explicitly (P6)',
+    !!L && L.drag === undefined && Object.prototype.hasOwnProperty.call(L, 'drag'));
   chk('...and the reference cost it reports is measured, not carried in the link',
     !DEFWIRE.includes(String(SOLVED.dv)) || L.ref === SOLVED.dv);
 

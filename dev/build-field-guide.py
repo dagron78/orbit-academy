@@ -300,6 +300,36 @@ SECTIONS = [
    "between a payload and a paperweight. Tsiolkovsky wrote it plainly: Earth is the cradle of "
    "humanity, but one cannot live in a cradle forever.",
  ]},
+{"id":"atmosphere", "title":"The atmosphere: drag, max-Q &amp; the gravity turn",
+ "body":[
+   "Every world with air wraps its gravity well in a toll booth. The game models it the way "
+   "textbooks do: density starts at the surface value and <b>halves roughly every 5 km of "
+   "height</b> (an exponential with a 7.2 km scale height for Earth), until at about 140 km "
+   "it is gone entirely — which is why a 200 km orbit does not quietly decay, and why "
+   "\"getting out of the air\" is a real, reachable finish line.",
+   "Moving through air costs energy as <b>drag</b> — the friction of the air, pushing "
+   "straight against your velocity. Its strength is <b>½ρv²</b>: density times speed "
+   "<em>squared</em>. That product is called <b>dynamic pressure</b>, written Q, and on the "
+   "way to orbit it rises (speed growing) and then falls (air thinning faster). The peak is "
+   "<b>max-Q</b> — the hardest the sky will ever push on your vehicle, the number launch "
+   "control calls out on every real ascent. In the launch mission it is computed live from "
+   "the model, never scripted: fly a different profile and you get a different max-Q.",
+   "The atmosphere is why no rocket flies Newton's cannonball sideways off the tower — at "
+   "sea level, orbital speed would meet a dynamic pressure no machine survives — and why "
+   "none climbs straight up either: every second spent pointed vertically hands gravity "
+   "about 10 m/s of your burn for nothing. Those two taxes have names, and the launch "
+   "mission meters both live: <b>gravity loss</b> (Δv spent holding yourself up) and "
+   "<b>drag loss</b> (Δv the air takes). The road between them is the <b>gravity turn</b>: "
+   "rise through the thick air, tip the nose a few degrees, and let gravity itself bend the "
+   "path toward the horizon as the air thins — so the fast part of the flight happens where "
+   "the air is not.",
+   "The corridor is real at both edges. Too shallow — chasing speed while the air is still "
+   "thick — and <b>heating</b>, which scales as density times speed <em>cubed</em>, crosses "
+   "what the craft survives. Too steep, and gravity loss quietly drains the tanks short of "
+   "orbit. That is why the pad-to-orbit price runs ~9,700 m/s in the launch mission's craft "
+   "against the 7,788 m/s of pure sideways speed a 200 km orbit actually holds — the "
+   "difference is the toll booth, itemised on your telemetry.",
+ ]},
 {"id":"thrust", "title":"Thrust &amp; fine control",
  "body":[
    "<span class=\"tt\">THRUST</span> fires the engine along the way the ship is pointing, "
@@ -481,6 +511,31 @@ SECTIONS = [
    "where on the planet you come down, half a world away. Trim it with "
    "<a href=\"#thrust\">fine control</a>, put your entry point in the corridor, and let the "
    "atmosphere do the rest of the braking that fuel would otherwise have to.",
+ ]},
+{"id":"aerobraking", "title":"Aerobraking: braking bought with heat",
+ "body":[
+   "Re-entry's trick — let the air do the braking — works even when you have no intention of "
+   "landing. Arrive at a world with air in a long capture ellipse, lower your "
+   "<a href=\"#apsides\">periapsis</a> into the top of its atmosphere, and every pass through "
+   "that thin air shaves speed off the fast end of your orbit — which pulls the "
+   "<em>far</em> end down, pass after pass, with the engine silent. That is "
+   "<b>aerobraking</b>: converting orbital energy into heat instead of spending propellant "
+   "to remove it.",
+   "The economics are absurd in the best way. Circularizing the aerobraking mission's "
+   "45,000 km capture orbit on thrust alone would cost about 1,100 m/s; the tanks hold 150. "
+   "The air pays the difference — Mars Reconnaissance Orbiter banked roughly 600 kg of "
+   "propellant this way in 2006, over 445 passes and five patient months.",
+   "What is not free is the <b>corridor</b>. Heating scales as density times speed "
+   "<em>cubed</em>, so a few kilometres of periapsis separate \"free braking\" from "
+   "\"spacecraft-shaped meteor\": too high and nothing happens, too low and "
+   "<span class=\"tt\">HEATING</span> crosses what the craft survives. And the corridor "
+   "needs <em>maintenance</em>: drag spread around each pass slowly drags the periapsis "
+   "itself down, and the last passes of a shrinking orbit bite harder than the first — so "
+   "the endgame is flown by walking the periapsis back <em>up</em> a few kilometres to land "
+   "the apoapsis in its target window instead of overshooting into the floor.",
+   "Real crews fly exactly this arithmetic. MRO's navigators checked a Mars weather report "
+   "before every pass, because a dust storm can double the density at 105 km overnight — "
+   "the corridor is a living thing. Yours, at least, holds still.",
  ]},
 ]
 

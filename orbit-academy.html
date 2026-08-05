@@ -1157,7 +1157,10 @@ const SAVE={data:{unlocked:1,stars:{},best:{},runs:{},muted:false,explain:false,
     holeMax:-1,acts:{},palette:'std',motion:'auto',ui:{},sandbox:{}},
   load(){ try{ const s=localStorage.getItem('orbit-academy-v1'); if(s){ const d=JSON.parse(s); Object.assign(this.data,d);
     // pre-ehtSeen saves: the EHT reprise used to share holeDone, so a finished campaign stays finished
-    if(d.epilogueSeen&&d.ehtSeen===undefined) this.data.ehtSeen=true; } }catch(e){} },
+    if(d.epilogueSeen&&d.ehtSeen===undefined) this.data.ehtSeen=true;
+    // pre-P6 saves: under the old chain arithmetic, unlocked=15 could only mean "M14 won"
+    // (15/16/17 are free and never wrote it) — such a player has earned the P6 missions
+    if(d.unlocked===15) this.data.unlocked=18; } }catch(e){} },
   store(){ try{ localStorage.setItem('orbit-academy-v1',JSON.stringify(this.data)); }catch(e){} }};
 SAVE.load();
 
@@ -1374,6 +1377,7 @@ const STR={
   // --- flight events ---
   warpLimited:'Time warp limited to {warp}× while burning',
   warpEasing:'Warp easing for the maneuver node',
+  warpAtmo:'Atmosphere below — time warp eased so the air stays flyable',
   propellantOut:'Propellant depleted — coasting on physics alone',
   camera:'Camera: {name}',
   recentered:'⌖ Camera recentered on {name}',
@@ -1442,10 +1446,16 @@ const STR={
   wellRepThird:'One more honest wrinkle: the <b>{name}</b> also pulled on you. This funnel is '+
     'Earth’s two-body well, so where TOTAL moves with <i>no</i> burn, that is a third '+
     'body doing work the funnel cannot draw.',
+  /* P6: on a drag level the engine-silent mover is the AIR, not a third body — the lock
+     note must not lie about which (the §2.5-of-Payoff convention, extended to drag). */
+  wellRepDrag:'One more honest wrinkle: this mission flew through an <b>atmosphere</b>. '+
+    'Where TOTAL <i>falls</i> with no burn, that is drag handing your energy to the air — '+
+    'the funnel cannot draw the air, but the meter shows the theft.',
   wellRepHint:'follow the cyan TOTAL line in the ENERGY METER — it steps up at each burn and holds through every coast.',
   wellRepMeterSub:'your flight’s energies, live from the replay',
   wellRepDone:'REPLAY COMPLETE — ↺ flies it again · EXIT returns to your result.',
   energyThird:'◐ TOTAL moving with no burn — a third body is doing the work',
+  energyDrag:'◐ TOTAL moving with no burn — the atmosphere is taking the energy',
   /* --- the workshop: the mission designer (Payoff P5) --- */
   wsFName:'MISSION NAME', wsFAlt:'START ALTITUDE', wsFDv:'Δv BUDGET',
   wsFS3:'★★★ UNDER', wsFS2:'★★ UNDER', wsFGoal:'GOAL {n}',
@@ -1578,6 +1588,35 @@ const EXPLAIN = {
                tip:'How far you sit from the Earth–Moon L1 balance point. L1 is a saddle, not a bowl: an uncorrected drift grows on its own, so kill it while it is small.' },
   hold:      { term:'Station hold',      anchor:'lagrange', row:'HOLD',
                tip:'How long you have held continuously inside the 2,500 km station box around L1. Wander out and the clock starts over.' },
+  // ---- P6 · the atmosphere ----
+  count:     { term:'The countdown',     anchor:'atmosphere', row:'COUNT',
+               tip:'The count holds until the rocket is really ready — nose vertical, clocks at 1×. The holds are state checks, not ceremony; at zero, ignition is yours.' },
+  pitch:     { term:'Pitch (the gravity turn)', anchor:'atmosphere', row:'PITCH',
+               tip:'Degrees from straight up, beside the guidance program’s suggestion. Rise through the thick air, tip a little, and let gravity bend the path over as it thins.' },
+  maxq:      { term:'Dynamic pressure (max-Q)', anchor:'atmosphere', row:'MAX-Q',
+               tip:'The air’s push against your speed — ½ρv², density times speed squared. It peaks (max-Q) where speed has grown but the air is still thick; past the peak the sky thins faster than you accelerate.' },
+  gravloss:  { term:'Gravity loss',      anchor:'atmosphere', row:'GRAVITY LOSS',
+               tip:'Δv spent fighting gravity instead of building sideways speed — about 10 m/s for every second spent pointed up. Pitch over sooner and it shrinks; too soon and the air bites.' },
+  dragloss:  { term:'Drag loss',         anchor:'atmosphere', row:'DRAG LOSS',
+               tip:'Δv the air has taken. It grows with speed through thick air — which is why rockets climb first and chase speed later.' },
+  heating:   { term:'Aerodynamic heating', anchor:'atmosphere', row:'HEATING',
+               tip:'How hard the air is heating your skin, as a share of what this craft survives — density times speed CUBED. 100% is the corridor’s edge, on the way up or the way down.' },
+  dragpasses:{ term:'Drag passes',       anchor:'aerobraking', row:'DRAG PASSES',
+               tip:'How many times you have skimmed the top of the air. Each pass converts a slice of orbital energy into heat and pulls the far side of the orbit down — braking without burning.' },
+  engspent:  { term:'Engine spent',      anchor:'aerobraking', row:'ENGINE SPENT',
+               tip:'What the engine has contributed — periapsis trims only. The braking itself is the air’s work, which is the whole point of aerobraking.' },
+  spiralcost:{ term:'Spiral cost',       anchor:'delta-v', row:'SPIRAL COST',
+               tip:'Total Δv the spiral has spent so far. It will pass Mission 05’s chemical price on the way to GEO — the slow road pays the Oberth toll, and buys it back tenfold in propellant mass.' },
+  m05paid:   { term:'The chemical benchmark', anchor:'delta-v', row:'MISSION 05 PAID',
+               tip:'What the same journey cost Mission 05 with two chemical kicks. Your spiral will spend more Δv than this — watch it happen, then read why on the wager card.' },
+  thrusttime:{ term:'Thrust time',       anchor:'time-warp', row:'THRUST TIME',
+               tip:'How long the ion engine has been firing, in sim time. Ion missions measure burns in weeks, not seconds; patience is the propellant.' },
+  didydist:  { term:'Didymos distance',  anchor:'lead-angle', row:'DIDYMOS DIST',
+               tip:'Straight-line distance to the asteroid. Geometry closes most of it; the aim closes the last half-kilometre.' },
+  didylead:  { term:'Didymos lead angle', anchor:'lead-angle', row:'DIDYMOS LEAD',
+               tip:'How far ahead of you the rock sits along its orbit. Fire at the right lead and two journeys arrive at the same empty point — with you inside it.' },
+  closing:   { term:'Closing speed',     anchor:'rendezvous', row:'CLOSING',
+               tip:'Your speed relative to the target. A rendezvous wants it near zero; a kinetic impactor wants every metre per second of it.' },
 };
 // label -> key, built from the registry so the HUD row builder stays in sync automatically.
 const EXPLAIN_ROW = {};
@@ -1591,7 +1630,26 @@ const DOCS_URL = 'field-guide.html';
 function railPos(b,t){ const th=b.theta0+b.omega*t; return [b.orbitR*Math.cos(th), b.orbitR*Math.sin(th)]; }
 function railVel(b,t){ const th=b.theta0+b.omega*t, s=b.orbitR*b.omega; return [-s*Math.sin(th), s*Math.cos(th)]; }
 
-function accelAt(L,x,y,t,thrust){ // thrust: [ax,ay] or null
+/* THE ATMOSPHERE (Payoff P6). One drag model: exponential density ρ(h)=ρ₀·e^(−h/H),
+   per-body constants on the central body's `atm` {rho0 kg/m³, H km, top km}, per-craft
+   ballistic coefficient β = m/(C_d·A) on the level's `drag.bc` (kg/m²). The magnitude is
+   the textbook a = ρv²/(2β); in this file's km/s units that is 500·ρ·v²/β, opposing the
+   velocity. OFF unless the level carries `drag` — every existing mission integrates
+   BIT-FOR-BIT as before, pinned by test-atmo.js §1. It lives inside accelAt so every
+   consumer — step(), predict(), flyRecording, the maneuver-node planner, the scripted
+   pilots — flies the same air; rk4 hands each stage its own stage velocity. The
+   atmosphere is static (no rotation credit — the model limit is stated in the levels
+   that use it). Below h=0 the density holds at ρ₀ rather than growing without bound:
+   the pad and a splashdown both sit AT the surface, not under an exponential blowup. */
+function dragAccel(L,x,y,vx,vy){
+  const atm=L.central.atm;
+  const h=hyp(x,y)-L.central.R;
+  if(h>atm.top) return null;
+  const v=hyp(vx,vy); if(!(v>1e-9)) return null;
+  const k=500*atm.rho0*Math.exp(-Math.max(h,0)/atm.H)*v/L.drag.bc;
+  return [-k*vx,-k*vy];
+}
+function accelAt(L,x,y,t,thrust,vx,vy){ // thrust: [ax,ay] or null; vx/vy: stage velocity (drag levels)
   const r3=Math.pow(x*x+y*y,1.5);
   let ax=-L.mu*x/r3, ay=-L.mu*y/r3;
   for(const b of L.rails){ if(!b.mu) continue;
@@ -1601,9 +1659,10 @@ function accelAt(L,x,y,t,thrust){ // thrust: [ax,ay] or null
     ax+=b.mu*(dx/d3-bx/b3); ay+=b.mu*(dy/d3-by/b3);
   }
   if(thrust){ ax+=thrust[0]; ay+=thrust[1]; }
+  if(L.drag&&vx!==undefined){ const d=dragAccel(L,x,y,vx,vy); if(d){ ax+=d[0]; ay+=d[1]; } }
   return [ax,ay];
 }
-function adaptDt(L,x,y,t,C){
+function adaptDt(L,x,y,t,C,vx,vy){
   C=C||0.015;
   let m=Math.sqrt(Math.pow(hyp(x,y),3)/L.mu);
   for(const b of L.rails){ if(!b.mu) continue;
@@ -1611,17 +1670,28 @@ function adaptDt(L,x,y,t,C){
     const d=Math.max(hyp(bx-x,by-y),1);
     m=Math.min(m,Math.sqrt(d*d*d/b.mu));
   }
+  /* Drag in dense air is stiff on gravity's clock: this term keeps a substep from
+     crossing more than ~a third of a scale height, so the exponential is resolved.
+     Guarded by L.drag — the no-drag path is untouched (test-atmo.js §1). Callers that
+     do not pass a velocity get the escape-speed worst case, never a longer step. */
+  if(L.drag){
+    const h=hyp(x,y)-L.central.R;
+    if(h<L.central.atm.top+L.central.atm.H){
+      const v=vx!==undefined?Math.max(hyp(vx,vy),0.02):Math.sqrt(2*L.mu/hyp(x,y));
+      m=Math.min(m,0.35*L.central.atm.H/v/C);
+    }
+  }
   return clamp(C*m,0.05,60000);
 }
 function rk4(L,s,t,dt,thrust){
   const [x,y,vx,vy]=s;
-  const a1=accelAt(L,x,y,t,thrust);
-  const a2=accelAt(L,x+vx*dt/2,y+vy*dt/2,t+dt/2,thrust);
+  const a1=accelAt(L,x,y,t,thrust,vx,vy);
   const v2x=vx+a1[0]*dt/2, v2y=vy+a1[1]*dt/2;
-  const a3=accelAt(L,x+v2x*dt/2,y+v2y*dt/2,t+dt/2,thrust);
+  const a2=accelAt(L,x+vx*dt/2,y+vy*dt/2,t+dt/2,thrust,v2x,v2y);
   const v3x=vx+a2[0]*dt/2, v3y=vy+a2[1]*dt/2;
-  const a4=accelAt(L,x+v3x*dt,y+v3y*dt,t+dt,thrust);
+  const a3=accelAt(L,x+v2x*dt/2,y+v2y*dt/2,t+dt/2,thrust,v3x,v3y);
   const v4x=vx+a3[0]*dt, v4y=vy+a3[1]*dt;
+  const a4=accelAt(L,x+v3x*dt,y+v3y*dt,t+dt,thrust,v4x,v4y);
   return [ x+dt/6*(vx+2*v2x+2*v3x+v4x), y+dt/6*(vy+2*v2y+2*v3y+v4y),
            vx+dt/6*(a1[0]+2*a2[0]+2*a3[0]+a4[0]), vy+dt/6*(a1[1]+2*a2[1]+2*a3[1]+a4[1]) ];
 }
@@ -1654,8 +1724,21 @@ function relTo(L,S,b){ // rel state to rails body b (or central if null)
 /* ============================== LEVEL DATA ============================== */
 function moonRail(thetaDeg){ return {key:'moon',name:'MOON',mu:MU_M,R:R_M,crash:2,orbitR:R_MOON_ORB,
   omega:Math.sqrt((MU_E+MU_M)/Math.pow(R_MOON_ORB,3)),theta0:thetaDeg*DEG,soi:66100,draw:'moon'}; }
-const EARTH_CENTRAL={name:'EARTH',mu:MU_E,R:R_E,atmo:100,draw:'earth'};
+/* `atm` (P6) is the drag model's per-body half: sea-level density ρ₀ (kg/m³), scale
+   height H (km), and `top`, above which the model is exactly zero — so a 200 km orbit
+   does not secretly decay and the objective a mission grades on stays reachable. The
+   single-exponential (H = 7.2 km, the isothermal textbook value) is the stated model
+   (README §The Atmosphere): honest to ~a factor of 2 through the dense layers, and cut
+   off before the thermosphere where it isn't.
+   `atmo` (unchanged) is the painter's halo radius; the two serve different masters. */
+const EARTH_CENTRAL={name:'EARTH',mu:MU_E,R:R_E,atmo:100,draw:'earth',
+  atm:{rho0:1.225,H:7.2,top:140}};
 const SUN_CENTRAL={name:'SUN',mu:MU_S,R:R_SUN,draw:'sun'};
+/* Mars as a CENTRAL body (P6 aerobraking) — same real μ/R the L12 rail carries, plus its
+   thin CO₂ atmosphere: ρ₀ ≈ 0.020 kg/m³ (1% of Earth's), H ≈ 11.1 km. drawBody's 'mars'
+   branch renders it; nothing else in the render path knows centrals from rails. */
+const MARS_CENTRAL={name:'MARS',mu:MU_MARS,R:R_MARS,draw:'mars',
+  atm:{rho0:0.020,H:11.1,top:125}};
 
 function circ(rOrbit){ return Math.sqrt(MU_E/rOrbit); }
 
@@ -1890,7 +1973,7 @@ const LEVELS=[
     phys:'WHERE you burn matters as much as how hard. A burn changes your orbit everywhere except the point where you fire it — so burning at apoapsis raises the opposite side, the periapsis. To circularize: coast to the top of your ellipse, then burn prograde gently until the low side comes up to meet you.',
     hist:'Assembled across more than 40 launches since 1998, the International Space Station holds a nearly circular orbit around 420 km, completing a lap of Earth every 92½ minutes.',
     tip:'Time-warp to apoapsis (the green Ap marker), then feather short prograde burns until periapsis joins apoapsis inside the target band. FINE mode helps.'},
-  fact:'The ISS loses about 2 km of altitude a month to whisper-thin atmospheric drag, and must regularly re-boost — the same physics that ended Skylab in 1979.'},
+  fact:'The ISS loses about 2 km of altitude a month to whisper-thin atmospheric drag — friction with the last traces of air — and must regularly re-boost: the same physics that ended Skylab in 1979.'},
 
 { n:4, name:'The Great Ellipse', patch:'🔭', tag:'CHANDRA · NASA · 1999',
   ship:'chandra',
@@ -2392,6 +2475,352 @@ const LEVELS=[
   fact:'There it was, within a degree of where the residual said it had to be — Neptune, 30 AU out, a world nobody had ever seen, found first with a pen and then with a telescope. Le Verrier never touched the eyepiece; he trusted the arithmetic. Adams had the answer too, and history now names them together. The error in the orbit was not a flaw in the law — it was the law, telling you where to look.',
   resultStat:(S,L)=>{ const np=railPos(L.rails[0],S.t);
     return ['NEPTUNE FOUND AT',(((Math.atan2(np[1],np[0])/Math.PI*180)%360+360)%360).toFixed(0)+'° ECLIPTIC']; }},
+
+/* ==== PAYOFF P6 · THE ATMOSPHERE — five graded missions, appended after the story
+   levels because missions 1–14 never move. The drag model itself lives in PHYSICS
+   (dragAccel, keyed off L.drag); these are the levels that turn it on. The unlock
+   chain now walks GRADED levels (endLevel finds the next non-free n), so M14 unlocks
+   M18 across the free story levels; SAVE.load migrates the one save value (15) that
+   the old arithmetic could have left. ==== */
+
+/* ---- Act IV's opener: the newcomer's question, answered honestly at last. A pad
+   start with the drag model ON. THE PAD IS A CONTACT FORCE, NOT A SCRIPT: while the
+   rocket has not yet burned, tick() holds it at the pad AND holds the clock at zero —
+   so the first delivered thrust is t=0 at setup()'s own state, and a recorded ascent
+   re-flies from setup() alone exactly as the replay contract requires (flyRecording
+   never runs tick, and never needs to). MET therefore starts at liftoff, which is
+   what MET means everywhere rockets fly. The countdown's holds are real state
+   checks — attitude vertical, warp at 1× — not theater; max-Q is ½ρv² computed live
+   from the model, never a scripted callout. */
+{ n:18, name:'At the Launchpad', patch:'🗼', tag:'R-7 · SPUTNIK 1 · USSR · 1957',
+  ship:'falcon1',
+  central:EARTH_CENTRAL, rails:[], burnupAlt:-1, maxR:5e5,
+  drag:{bc:40000,heatMax:1.5e9},
+  dv:10800, stars:[9900,10400], accel:0.02, warpMax:25, zoom0:0.5, focus0:'ship',
+  predHorizon:2500, predEvery:150, predFloor:2,
+  rings:[{r:R_E+200,w:20,label:'TARGET 190–210 km'}],
+  setup(){ return {x:0,y:R_E,vx:0,vy:0,att:Math.PI/2-0.35}; },
+  // the guidance computer's pitch program: degrees from vertical as a function of height.
+  // The reference ascent in test-atmo.js flies exactly this curve and reaches orbit.
+  _guide(h){ return 90*Math.min(1,Math.pow(Math.max(h,0)/100,0.6)); },
+  objectives:[
+   {label:'A clean count, then liftoff — hold W at zero', sticky:true,
+    test:(S)=>!!S.flags.lift},
+   {label:'Climb out of the air — 140 km, max-Q behind you', sticky:true, needsPrev:true,
+    test:(S,L)=>hyp(S.x,S.y)-R_E>=L.central.atm.top},
+   {label:'A lasting orbit: periapsis above 190 km, apoapsis under 600', needsPrev:true,
+    test:(S)=>{const o=elements(MU_E,S.x,S.y,S.vx,S.vy);
+      return o.e<1&&o.rp-R_E>=190&&o.ra!==null&&o.ra-R_E<=600;}}],
+  tick(S,L){
+    const up=Math.atan2(S.y,S.x);
+    if(!S.flags.lift){
+      // ON THE PAD. The countdown runs on the substeps the pin then erases, so the
+      // mission clock stays at T-0 until the engine actually lights.
+      const dtc=S.t;
+      if(S.dvUsed>0){
+        if((S.flags.cd===undefined?10:S.flags.cd)>0.05){ S.flags.early=true; return; }
+        S.flags.lift=true;
+        UI.toast('LIFTOFF. Straight up through the thick air — the guide column says when to bend.','good');
+        return;                       // this substep already flew free from the pad state
+      }
+      let cd=S.flags.cd===undefined?10:S.flags.cd;
+      let dA=S.att-up; dA=Math.atan2(Math.sin(dA),Math.cos(dA));
+      const aimOK=Math.abs(dA)<0.07, warpOK=warpVal()<=1;
+      S.flags.hold = (cd<=7&&!aimOK)?'aim' : (cd<=4&&!warpOK)?'warp' : null;
+      if(!S.flags.hold) cd=Math.max(0,cd-dtc);
+      S.flags.cd=cd;
+      S.x=0; S.y=R_E; S.vx=0; S.vy=0; S.t=0;
+      return;
+    }
+    // ASCENT BOOKKEEPING — a handful of multiplies per substep, no allocation.
+    const dt=S.t-(S.flags.pt||0); S.flags.pt=S.t;
+    const v=hyp(S.vx,S.vy), r=hyp(S.x,S.y), h=r-R_E, atm=L.central.atm;
+    const rho=h<atm.top?atm.rho0*Math.exp(-Math.max(h,0)/atm.H):0;
+    const q=5e5*rho*v*v;                       // dynamic pressure, Pa (½ρv², SI)
+    S.flags.q=q;
+    if(q>(S.flags.qPk||0)) S.flags.qPk=q;
+    else if(!S.flags.qPass&&v>0.4&&q<S.flags.qPk*0.8) S.flags.qPass=true;
+    const heat=5e8*rho*v*v*v;                  // heating proxy ½ρv³, W/m²
+    S.flags.heat=heat;
+    if(heat>L.drag.heatMax) S.flags.cooked=true;
+    const ddv=S.dvUsed-(S.flags.pdv||0); S.flags.pdv=S.dvUsed;
+    if(ddv>0){                                 // gravity loss: ∫ g·sinγ dt while burning
+      const sinG=v>1e-6?((S.x*S.vx+S.y*S.vy)/r)/v:1;
+      S.flags.gloss=(S.flags.gloss||0)+L.mu/(r*r)*Math.max(sinG,0)*dt;
+    }
+    const dAcc=dragAccel(L,S.x,S.y,S.vx,S.vy); // drag loss: ∫ a_drag dt, burning or not
+    if(dAcc) S.flags.dloss=(S.flags.dloss||0)+hyp(dAcc[0],dAcc[1])*dt;
+    if(S.flags.qPass&&!S.flags.qMsg){ S.flags.qMsg=true;
+      UI.toast('MAX-Q passed at '+Math.round(S.flags.qPk/1000)+' kPa — the air now thins faster than you accelerate. Keep bending toward the horizon.','good'); }
+    if(h>atm.top&&!S.flags.airMsg){ S.flags.airMsg=true;
+      UI.toast('Out of the air at 140 km. Drag is done; gravity is not — build sideways speed until PERIAPSIS clears 190 km.','good'); }
+  },
+  hud(S,L){
+    const up=Math.atan2(S.y,S.x), h=Math.max(hyp(S.x,S.y)-R_E,0);
+    let dA=S.att-up; dA=Math.atan2(Math.sin(dA),Math.cos(dA));
+    const rows=[];
+    if(!S.flags.lift){
+      const cd=S.flags.cd===undefined?10:S.flags.cd;
+      rows.push(['COUNT',S.flags.hold==='aim'?'⏸ HOLD — AIM STRAIGHT UP (A/D)':
+        S.flags.hold==='warp'?'⏸ HOLD — WARP TO 1× (,)':
+        cd<=0.05?'🟢 GO — HOLD W':'▶ T−'+String(Math.ceil(cd)).padStart(2,'0')]);
+    } else rows.push(['COUNT',S.flags.qPass?'🔥 MAX-Q PASSED':'🔥 ASCENT']);
+    rows.push(['PITCH',Math.round(Math.abs(dA)/DEG)+'° · GUIDE '+Math.round(L._guide(h))+'°']);
+    rows.push(['MAX-Q',((S.flags.q||0)/1000).toFixed(1)+' kPa'+
+      (S.flags.qPk?' · PEAK '+(S.flags.qPk/1000).toFixed(0):'')]);
+    rows.push(['GRAVITY LOSS',Math.round((S.flags.gloss||0)*1000)+' m/s']);
+    rows.push(['DRAG LOSS',Math.round((S.flags.dloss||0)*1000)+' m/s']);
+    rows.push(['HEATING',Math.min(999,Math.round((S.flags.heat||0)/L.drag.heatMax*100))+'% OF LIMIT']);
+    return rows;
+  },
+  fail(S,L){
+    if(S.flags.early) return 'ABORT — ignition with the count holding. The holds are not ceremony: a rocket committed at the wrong second cannot uncommit. R for a fresh count.';
+    if(S.flags.cooked) return 'Burned up at '+Math.round(hyp(S.x,S.y)-R_E)+' km — too fast while the air was still thick. That is the shallow edge of the corridor: climb longer before you chase speed, and watch HEATING.';
+    if(S.flags.lift&&S.t>10&&hyp(S.x,S.y)-R_E<0.05) return 'Down on the ground '+Math.round(S.t)+' seconds in. Sideways speed is what keeps you up — follow the GUIDE pitch and do not stop burning until periapsis clears 190 km.';
+    if(S.flags.lift&&S.dvLeft<=0){ const o=elements(MU_E,S.x,S.y,S.vx,S.vy);
+      // dry with the low point still inside the air = doomed, however high you are now
+      if(o.rp-R_E<L.central.atm.top)
+        return 'Dry tanks, short of orbit — gravity collected the whole way up. Too steep pays gravity: bend toward the horizon earlier (the GUIDE column is the corridor\'s centre) and let the planet\'s curve do the lifting.'; }
+    return null;
+  },
+  predict:{
+    q:'Newton\'s cannonball says the cheapest orbit is fired SIDEWAYS. You are on a pad, under an atmosphere, pointed straight up. The cheapest road to orbit is…',
+    choices:[
+     {t:'Sideways off the tower, like the cannonball — height is a distraction'},
+     {t:'Straight up until space, then turn — keep the fast part out of the air'},
+     {t:'Up through the thick air, then bend over gradually — the corridor between fire and falling',ok:true}],
+    good:'The gravity turn. Sideways at sea level, the air at ½ρv² would tear you apart before 2 km/s; straight up pays gravity ~10 m/s for every second spent climbing and leaves you at zero sideways speed. So every rocket since 1957 rises, tips a few degrees, and lets gravity bend the path over as the air thins — watch GRAVITY LOSS and DRAG LOSS price the two mistakes live.',
+    bad:'The cannonball fires sideways in a VACUUM. Under an atmosphere, sideways at sea level meets ½ρv² head-on and burns; straight up pays gravity ~10 m/s per second and arrives with no sideways speed at all. The corridor between them is the gravity turn: rise through the thick air, then bend gradually as it thins. GRAVITY LOSS and DRAG LOSS price both mistakes live as you fly.'},
+  brief:{
+    phys:'Orbit needs about 7.8 km/s of SIDEWAYS speed — yet no rocket ever leaves the pad sideways, and none goes straight up for long. The reason is the air: drag steals energy as ½ρv² (density × speed², the dynamic pressure), and density falls by half every 5 km up — so you climb first, THEN chase speed. But every second spent pointed up, gravity quietly takes ~10 m/s off your burn: the gravity loss. The pad-to-orbit price in this craft runs 9,700+ m/s against the 7.8 ideal, and the difference is those two thieves, both on your telemetry, live. Fly the corridor between them — too steep pays gravity, too shallow burns — and finish by lifting your PERIAPSIS, the low point of your path, above 190 km, with APOAPSIS, the high point, held under 600.',
+    hist:'October 4, 1957 — an R-7 rocket left Baikonur carrying Sputnik 1, and the space age began with the first gravity turn ever flown to orbit. The R-7 was a converted ICBM standing 34 m tall; its pitch program — rise, tip, let gravity bend the path — is the same one every orbital rocket has flown since.',
+    tip:'Aim straight up (A/D) to clear the T−7 hold, warp to 1× for the T−4 hold, then HOLD W at zero and do not let go. Follow the GUIDE column: tip over with A to match it as you climb, then lock prograde (Q) — thrust along your direction of travel — past ~60° and burn until PERIAPSIS clears 190 km. Circularize with what is left.'},
+  fact:'Sputnik 1 was a 58 cm polished sphere that did nothing but beep — and the beep was enough. Its R-7 booster put roughly 9.5 km/s of effort into 7.8 km/s of orbit; the difference went to gravity and the air, exactly as your telemetry priced it. The sphere burned up after three months; the road it opened has never closed.',
+  resultStat:(S)=>['PRICE VS IDEAL',Math.round(S.dvUsed*1000).toLocaleString('en-US')+' vs '+
+    Math.round(Math.sqrt(MU_E/(R_E+200))*1000).toLocaleString('en-US')+' m/s SIDEWAYS']},
+
+/* ---- Act IV, after the GEO Hohmann: when the cheapest road ISN'T the Hohmann. Two
+   circular orbits twenty radii apart; past a radius ratio of ~11.94 (test-atmo.js §5
+   DERIVES it from vis-viva rather than quoting it) three burns via a far-higher
+   apoapsis beat the two-burn transfer. No drag, no rails — a pure vis-viva lesson.
+   The grade tells the roads apart: the ★★★ line sits between the bi-elliptic's price
+   and the Hohmann's, so the plain Hohmann completes the mission at ★★. */
+{ n:19, name:'The Long Way Round', patch:'🛣️', tag:'STERNFELD · BI-ELLIPTIC · 1934',
+  ship:'chandra',
+  central:EARTH_CENTRAL, rails:[], maxR:5e5,
+  dv:4600, stars:[4090,4200], accel:0.02, warpMax:250000, zoom0:0.0011, focus0:'earthc',
+  predHorizon:1400000, predEvery:250,
+  rings:[{r:133420,w:2600,label:'TARGET · 20 R₁'},
+         {r:350000,w:2000,label:'THE HIGH ROAD · 350,000 km'}],
+  setup(){ const r=R_E+300; return {x:0,y:r,vx:-circ(r),vy:0,att:null,lock:'pro'}; },
+  objectives:[
+   {label:'Send your apoapsis past 127,000 km — by either road', sticky:true,
+    test:(S)=>{const o=elements(MU_E,S.x,S.y,S.vx,S.vy); return o.ra!==null&&o.ra>=133420;}},
+   {label:'Circularize on the target: periapsis and apoapsis within the 20 R₁ band', needsPrev:true,
+    test:(S)=>{const o=elements(MU_E,S.x,S.y,S.vx,S.vy);
+      return o.e<1&&o.rp>=132120&&o.ra!==null&&o.ra<=134720;}}],
+  hud(S,L){ const o=elements(MU_E,S.x,S.y,S.vx,S.vy);
+    return [['SPENT',Math.round(S.dvUsed*1000)+' m/s'],
+            ['HOHMANN PAYS','4,134 m/s'],
+            ['HIGH ROAD PAYS','~4,040 m/s']]; },
+  fail(S,L){ return null; },
+  predict:{
+    q:'Two circular orbits, twenty radii apart. Mission 05 taught the two-burn Hohmann. The CHEAPEST road here is…',
+    choices:[
+     {t:'The Hohmann, as always — one ellipse that kisses both circles'},
+     {t:'THREE burns, flying out to 350,000 km first — 2.6× beyond the target',ok:true},
+     {t:'Many small raises, spiralling out circle by circle'}],
+    good:'Past a radius ratio of about 12, the long way round is the cheap way. Pushing your apoapsis from 127,000 km out to 350,000 costs almost nothing — you are nearly unbound already — and the reward is arriving at the target from ABOVE, where matching its speed takes a whisper. Sternfeld proved it with arithmetic in 1934; your Δv counter will prove it again today.',
+    bad:'Below a radius ratio of ~12 the Hohmann wins, and the spiral always loses. But THIS transfer is ratio 20 — and there, three burns beat two: apoapsis from 127,000 to 350,000 km costs almost nothing (you are nearly unbound), and falling back onto the target from above means matching its speed costs a whisper. The high road saves ~90 m/s. Fly it and watch the counter.'},
+  brief:{
+    phys:'The Hohmann transfer — the cheapest ellipse between two orbits — has a limit. When the target circle is more than ~11.9 times the radius of the start, a stranger road wins: burn OUT far beyond the target, make a tiny second burn at that enormous apoapsis to raise your periapsis onto the target circle, then fall back and trim off the excess. It wins because the top of a huge ellipse is nearly free to move, and because arriving from high above means arriving SLOW. Three burns, more patience, less propellant: the bi-elliptic transfer.',
+    hist:'Ary Sternfeld, a Polish-born engineer working in Paris, showed in 1934 that the "obvious" two-burn transfer is not always the cheapest — past a critical ratio, going conspicuously the wrong way first saves propellant. The result was pure arithmetic, decades ahead of any rocket that could use it.',
+    tip:'The high road: prograde to push AP to ~350,000 km (about 3,100 m/s), coast the four days to the top, a small prograde burn (~590 m/s) lifts PE to the 133,420 km ring, then at the target a retro trim (~350 m/s) circularizes. Impatient? Fly the plain Hohmann — it completes the mission for about 95 m/s more, and two stars.'},
+  fact:'Sternfeld got little attention in Paris; he moved to the USSR in 1935 and his books trained a generation. The word "cosmonautics" is his — he coined it in the title of a 1933 manuscript, and lived to see Gagarin fly under the name he invented.',
+  resultStat:(S)=>['THE ROAD YOU CHOSE',Math.round(S.dvUsed*1000).toLocaleString('en-US')+' m/s · HOHMANN 4,134']},
+
+/* ---- Act VI: aerobraking. Mars as a CENTRAL body for the first time (MARS_CENTRAL —
+   real μ/R, thin CO₂ air), the drag model doing useful work instead of taking a toll.
+   The engine CANNOT do this mission: circularizing 45,000→1,000 km costs ~1.1 km/s at
+   periapsis and the tanks hold 150 m/s — test-atmo.js derives that from vis-viva rather
+   than trusting this comment. The corridor is the heating limit: skim at ~105 km and
+   the passes are free; dip below ~96 and ½ρv³ crosses what the craft survives. */
+{ n:20, name:'Free Fuel, Hot Air', patch:'♨️', tag:'MRO AEROBRAKING · NASA · 2006',
+  ship:'cruise-stage',
+  central:MARS_CENTRAL, rails:[], maxR:6e5,
+  drag:{bc:30,heatMax:1.5e5},
+  dv:150, stars:[40,80], accel:0.005, warpMax:250000, zoom0:0.008, focus0:'earthc',
+  predHorizon:140000, predEvery:250,
+  rings:[{r:R_MARS+320,w:60,label:'SCIENCE ORBIT BAND'}],
+  setup(){ const ra=R_MARS+45000, rp=R_MARS+300, a=(ra+rp)/2;
+    return {x:0,y:ra,vx:-Math.sqrt(MU_MARS*(2/ra-1/a)),vy:0,att:null}; },
+  objectives:[
+   {label:'Dip in: lower periapsis inside the air (under 125 km) — mind HEATING', sticky:true,
+    test:(S)=>{const o=elements(MU_MARS,S.x,S.y,S.vx,S.vy); return o.e<1&&o.rp-R_MARS<125;}},
+   {label:'Let the air do the braking: apoapsis under 1,000 km, engine silent through every pass',
+    sticky:true, needsPrev:true,
+    test:(S)=>{const o=elements(MU_MARS,S.x,S.y,S.vx,S.vy); return o.e<1&&o.ra!==null&&o.ra-R_MARS<=1000;}},
+   {label:'Climb out: periapsis back above 135 km — the orbit stops decaying', needsPrev:true,
+    test:(S)=>{const o=elements(MU_MARS,S.x,S.y,S.vx,S.vy);
+      return o.e<1&&o.rp-R_MARS>=135&&o.ra!==null&&o.ra-R_MARS<=1100;}}],
+  tick(S,L){
+    const dt=S.t-(S.flags.pt||0); S.flags.pt=S.t;
+    const v=hyp(S.vx,S.vy), r=hyp(S.x,S.y), h=r-R_MARS, atm=L.central.atm;
+    const rho=h<atm.top?atm.rho0*Math.exp(-Math.max(h,0)/atm.H):0;
+    const heat=5e8*rho*v*v*v;
+    S.flags.heat=heat; if(heat>(S.flags.heatPk||0)) S.flags.heatPk=heat;
+    if(heat>L.drag.heatMax) S.flags.cooked=true;
+    // count passes on the way OUT of the air, and note the apoapsis each one buys
+    const inAir=h<atm.top;
+    if(S.flags.inAir&&!inAir){ S.flags.passes=(S.flags.passes||0)+1;
+      const o=elements(MU_MARS,S.x,S.y,S.vx,S.vy);
+      if(o.ra!==null&&S.flags.apLast!==undefined&&(S.flags.apLast-o.ra)>500&&!S.flags.passMsg&&S.flags.passes===1){
+        S.flags.passMsg=true;
+        UI.toast('Pass 1 complete — apoapsis down '+fmtKm(S.flags.apLast-o.ra)+', propellant spent: 0. That is the trade.','good'); }
+      if(o.ra!==null) S.flags.apLast=o.ra; }
+    else if(!S.flags.inAir&&inAir&&S.flags.apLast===undefined){
+      const o=elements(MU_MARS,S.x,S.y,S.vx,S.vy); if(o.ra!==null) S.flags.apLast=o.ra; }
+    S.flags.inAir=inAir;
+  },
+  hud(S,L){
+    return [['HEATING',Math.min(999,Math.round((S.flags.heat||0)/L.drag.heatMax*100))+'% OF LIMIT'],
+            ['DRAG PASSES',String(S.flags.passes||0)],
+            ['ENGINE SPENT',Math.round(S.dvUsed*1000)+' m/s of '+L.dv]];
+  },
+  fail(S,L){
+    if(S.flags.cooked) return 'Burned up at '+Math.round(hyp(S.x,S.y)-R_MARS)+' km — the corridor has a floor. ½ρv³ crossed what the spacecraft survives; next time keep HEATING under 100% and shed the orbit over more passes.';
+    if(hyp(S.x,S.y)-R_MARS<1) return 'Impact — periapsis went below the surface. Aerobraking skims the TOP of the air; trim periapsis in metres, not kilometres.';
+    if(S.dvLeft<=0) return 'Tanks dry. The engine was never going to circularize this orbit — 150 m/s against an 1,100 m/s job. Restart, and let the AIR do the braking: only trim periapsis with the engine.';
+    return null;
+  },
+  predict:{
+    q:'Your capture orbit is 300 × 45,000 km. A low science orbit costs ~1,100 m/s of braking — and your tanks hold 150. The way down is…',
+    choices:[
+     {t:'There is no way down — someone in mission planning is fired'},
+     {t:'Skim the top of the atmosphere each periapsis and let drag pay the bill, pass after pass',ok:true},
+     {t:'Thrust harder at apoapsis, where fuel is cheapest'}],
+    good:'Aerobraking: dip periapsis into the thin upper air, and every pass through it shaves the far side of the orbit — braking bought with heat instead of propellant. The fuel is free; the corridor is not. Too high and nothing happens; too low and ½ρv³ — density times speed CUBED — exceeds what the spacecraft survives. MRO rode that corridor for 445 passes.',
+    bad:'No burn at apoapsis can help — braking is needed, and the tanks hold an eighth of the bill. The answer is the air: dip periapsis into the top of the atmosphere and every pass shaves the far side of the orbit for free. The corridor is the price — too low, and density × speed³ crosses what the craft survives. Watch HEATING; MRO did this 445 times.'},
+  brief:{
+    phys:'Drag was the launchpad\'s enemy; here it is the propulsion. Lower your periapsis into the top of Mars\'s air (under 125 km) and each pass converts orbital energy into heat — the apoapsis falls with the engine silent. The corridor is thermal: heating goes as density times speed CUBED, so a few kilometres of periapsis separate "free braking" from "spacecraft-shaped meteor". Shed the 45,000 km apoapsis to under 1,000, then raise periapsis back out of the air to stop the clock.',
+    hist:'March–August 2006: Mars Reconnaissance Orbiter arrived in a 426 × 45,000 km capture orbit with nearly dry tanks — by design. Over 445 carefully-corridored drag passes it walked its apoapsis down to a two-hour science orbit, trading five months of patience for roughly 600 kg of propellant it never had to launch.',
+    tip:'FINE retro-burn at apoapsis until PE reads ~105 km, then warp and watch: the air brakes at every periapsis (warp eases in the passes). HEATING near 100%? Raise PE a touch at the next apoapsis. As AP closes on a few thousand km, walk PE up a few km so the last passes shed gently — overshoot the window and you are a meteor. Under 1,000 km, prograde-burn at apoapsis until PE clears 135.'},
+  fact:'MRO\'s aerobraking saved about 600 kg of propellant — mass that launched as cameras and radar instead of fuel. Every pass was flown against a daily Mars weather report, because a dust storm can double the density at 105 km overnight. The orbiter is still working today, and it photographed every landing since.',
+  resultStat:(S)=>['BRAKING BOUGHT BY AIR',String(S.flags.passes||0)+' PASSES · '+Math.round(S.dvUsed*1000)+' m/s OF ENGINE']},
+
+/* ---- Act VI: the ion spiral. Mission 05's road — LEO to GEO — flown again on an
+   engine ten thousand times weaker, and costing MORE Δv, which is the lesson. Two
+   per-level knobs exist for exactly this level and default to the old constants
+   everywhere else: `thrustWarpMax` (an ion burn lasts weeks — clamping warp to 50×
+   would make the mission a day of wall clock) and `burnDt` (the 0.35 s burning
+   substep exists for hand-flown chemical burns; a prograde-locked whisper is smooth
+   over 30 s, and flyRecording honours the same knob so the replay contract holds). */
+{ n:21, name:'The Patient Flame', patch:'🕯️', tag:'DAWN · ION PROPULSION · NASA · 2007',
+  ship:'cruise-stage',
+  central:EARTH_CENTRAL, rails:[], maxR:5e5,
+  dv:5000, stars:[4700,4850], accel:2e-6, thrustWarpMax:50000, burnDt:30,
+  warpMax:50000, zoom0:0.0085, focus0:'earthc',
+  predHorizon:110000, predEvery:250,
+  rings:[{r:42164,w:600,label:'GEO 35,786 km'}],
+  setup(){ const r=R_E+400; return {x:0,y:r,vx:-circ(r),vy:0,att:null,lock:'pro'}; },
+  objectives:[
+   {label:'Spiral out: apoapsis to GEO height (35,786 km)', sticky:true,
+    test:(S)=>{const o=elements(MU_E,S.x,S.y,S.vx,S.vy); return o.ra!==null&&o.ra-R_E>=35786;}},
+   {label:'Close the circle: periapsis up to 34,786 km, apoapsis within 36,786', needsPrev:true,
+    test:(S)=>{const o=elements(MU_E,S.x,S.y,S.vx,S.vy);
+      return o.e<1&&o.rp-R_E>=34786&&o.ra!==null&&o.ra-R_E<=36786;}}],
+  tick(S,L){ const dt=S.t-(S.flags.pt||0); S.flags.pt=S.t;
+    const d=S.dvUsed-(S.flags.pdv||0); S.flags.pdv=S.dvUsed;
+    if(d>0) S.flags.burnT=(S.flags.burnT||0)+dt;
+    if(!S.flags.spiralMsg&&S.dvUsed>0.4){ S.flags.spiralMsg=true;
+      UI.toast('No kicks, no coasts — the orbit is unwinding outward as one continuous spiral. This is what thrust-for-months looks like.','good'); } },
+  hud(S,L){ return [
+    ['SPIRAL COST',Math.round(S.dvUsed*1000).toLocaleString('en-US')+' m/s'],
+    ['MISSION 05 PAID','3,853 m/s CHEMICAL'],
+    ['THRUST TIME',fmtDur(S.flags.burnT||0)]]; },
+  fail(S,L){ if(S.dvLeft<=0){ const o=elements(MU_E,S.x,S.y,S.vx,S.vy);
+      if(o.rp-R_E<34786) return 'Tanks dry short of the circle. A spiral cannot pause — every moment of coasting is a moment the whisper is not working. Lock prograde, hold W, and let the weeks pass at full warp.'; }
+    return null; },
+  predict:{
+    q:'Mission 05 reached GEO for 3,853 m/s of chemical fire. Your ion drive is 10,000× weaker but sips its propellant. The Δv TOTAL this road costs is…',
+    choices:[
+     {t:'Less — a gentle engine wastes nothing'},
+     {t:'About the same — the destination sets the price'},
+     {t:'MORE — around 4,600 m/s. The slow road pays a toll the Hohmann never sees',ok:true}],
+    good:'The Oberth toll. A chemical kick spends its Δv deep in the well, where speed is cheap energy; a whisper spread around the whole orbit buys energy at retail everywhere. So the spiral costs ~4,600 m/s against the Hohmann\'s 3,853 — and real missions fly it anyway, because an ion engine delivers each m/s for a tenth of the propellant MASS. Δv is not fuel; it is a price in speed, and engines differ in what a unit of it weighs.',
+    bad:'It costs MORE — about 4,600 m/s against Mission 05\'s 3,853. A chemical kick exploits the Oberth effect, spending Δv deep in the well where it buys the most energy; a whisper spread evenly around the orbit gets no such discount. Ion missions fly the dearer road happily: each m/s costs a tenth of the propellant MASS. Watch SPIRAL COST tick past the chemical price on your way out.'},
+  brief:{
+    phys:'An ion engine pushes with the weight of a sheet of paper — thousandths of a gravity — and holds it for months. There is no burn arc to time: you lock prograde, switch on, and the orbit unwinds outward in one long spiral. The price is strange: MORE total Δv than Mission 05\'s two chemical kicks (the Oberth effect rewards spending speed deep in the well, and a spiral never does), yet far LESS propellant, because an ion drive wrings ten times the speed from every kilogram. Watch the two counters and hold your nerve — patience is the propellant here.',
+    hist:'Launched in 2007, NASA\'s Dawn rode a trio of ion engines to the asteroid belt, orbited giant Vesta, then left and orbited dwarf planet Ceres — the only spacecraft ever to orbit two extraterrestrial worlds. Its engines burned for 5.9 years of the 11-year mission, a patient flame no chemical rocket could match.',
+    tip:'Lock prograde (Q), hold W, and push warp to the top — the ion clamp allows 50,000× where chemical burns cap at 50. The spiral takes weeks of sim time: watch AP climb, and when it clears 35,786 km keep thrusting until the circle closes in the GEO band. One continuous burn does it.'},
+  fact:'Dawn\'s engines produced 90 millinewtons — the weight of a sheet of paper — yet delivered 11.5 km/s over the mission, the largest Δv any spacecraft engine has ever produced. Zero to sixty took four days. The secret is exhaust ten times faster than chemical flame: every kilogram of xenon buys ten times the speed.',
+  resultStat:(S)=>['THE OBERTH TOLL',Math.round(S.dvUsed*1000).toLocaleString('en-US')+' vs 3,853 m/s CHEMICAL']},
+
+/* ---- Act VI's last mission, and the list's 2020s ending: DART. The target rides a
+   rail with mu:0 (a half-kilometre rock bends no trajectories at flyby range — and a
+   mu-less rail is skipped by accelAt, adaptDt and the crash loop alike). The impact
+   is detected on the SEGMENT between substeps (closest approach of the linear
+   relative motion), because at interplanetary warp a substep can jump thousands of
+   kilometres and a point-sample would tunnel straight through the rock. */
+{ n:22, name:'Move a World', patch:'🎯', tag:'DART · NASA · 2022',
+  ship:'cruise-stage',
+  central:SUN_CENTRAL, maxR:6.5e8, sunMin:0.25*AU,
+  rails:[
+    {key:'earth',name:'EARTH',mu:0,R:R_E,orbitR:AU,omega:Math.sqrt(MU_S/Math.pow(AU,3)),theta0:0,soi:0,draw:'earthDot'},
+    {key:'didy',name:'DIDYMOS',mu:0,R:0.4,orbitR:1.08*AU,
+     omega:Math.sqrt(MU_S/Math.pow(1.08*AU,3)),theta0:12*DEG,soi:0,draw:'moon',target:true}],
+  dv:900, stars:[640,750], accel:0.06, warpMax:1000000, zoom0:3.1e-6, focus0:'sunc',
+  predHorizon:2.2e7, predEvery:250, predC:0.02, caBodies:['didy'], caShow:3e7,
+  setup(){ return {x:AU,y:0,vx:0,vy:Math.sqrt(MU_S/AU),att:null,lock:'pro'}; },
+  objectives:[
+   {label:'Strike the asteroid — closest approach under half a kilometre', sticky:true,
+    test:(S)=>!!S.flags.hit}],
+  tick(S,L){ const b=L.rails[1],[bx,by]=railPos(b,S.t),[bvx,bvy]=railVel(b,S.t);
+    const rx=S.x-bx, ry=S.y-by, rvx=S.vx-bvx, rvy=S.vy-bvy;
+    const d=hyp(rx,ry);
+    // segment-refined closest approach: min |r_prev + v·s| over the substep just flown
+    if(S.flags.prx!==undefined){
+      const dx=rx-S.flags.prx, dy=ry-S.flags.pry;
+      const len2=dx*dx+dy*dy;
+      let s=len2>0?-(S.flags.prx*dx+S.flags.pry*dy)/len2:0; s=clamp(s,0,1);
+      const mx=S.flags.prx+dx*s, my=S.flags.pry+dy*s;
+      const dSeg=hyp(mx,my);
+      if(dSeg<(S.flags.minD===undefined?1e18:S.flags.minD)) S.flags.minD=dSeg;
+      if(dSeg<0.5&&!S.flags.hit){ S.flags.hit=true; S.flags.hitV=hyp(rvx,rvy);
+        UI.toast('IMPACT at '+fmtV(S.flags.hitV)+' — kinetic deflection delivered.','good'); }
+    }
+    S.flags.prx=rx; S.flags.pry=ry; S.flags.closing=hyp(rvx,rvy); S.flags.d=d;
+    // ease the interplanetary warp as the rock closes, so the endgame is flyable
+    if(!S.flags.hit&&d<5e5&&warpVal()>2500){ while(warpVal()>2500&&G.warpIdx>0)G.warpIdx--; UI.syncWarp();
+      if(!S.flags.easeMsg){S.flags.easeMsg=true;UI.toast('Terminal approach — warp easing. Fine-trim onto the CA marker.','warn');} }
+    if(!S.flags.hit&&d<8e3&&warpVal()>50){ while(warpVal()>50&&G.warpIdx>0)G.warpIdx--; UI.syncWarp(); }
+    // one launch-window nudge, L12's pattern
+    if(S.dvUsed<0.05&&!S.flags.winMsg){
+      const lead=normDeg((Math.atan2(by,bx)-Math.atan2(S.y,S.x))/DEG);
+      if(lead>8&&lead<12&&warpVal()>2500){ S.flags.winMsg=true;
+        UI.toast('Intercept window — Didymos leads by '+lead.toFixed(0)+'°. Burn prograde ~570 m/s and put the CA marker on the rock.','warn'); } } },
+  hud(S,L){ const b=L.rails[1],[bx,by]=railPos(b,S.t);
+    return [['DIDYMOS DIST',fmtKm(S.flags.d!==undefined?S.flags.d:hyp(bx-S.x,by-S.y))],
+            ['DIDYMOS LEAD',normDeg((Math.atan2(by,bx)-Math.atan2(S.y,S.x))/DEG).toFixed(1)+'°'],
+            ['CLOSING',fmtV(S.flags.closing||0)]]; },
+  fail(S,L){ if(hyp(S.x,S.y)<L.sunMin) return 'Too close to the Sun — systems cooked. The rock is OUTWARD: burn prograde at the window and ride the ellipse up.';
+    if(S.flags.minD!==undefined&&S.flags.minD>0.5&&S.flags.minD<3e5&&S.flags.d>S.flags.minD*3&&S.flags.d>5e4)
+      return 'Closest approach '+fmtKm(S.flags.minD)+' — a miss. At these speeds you do not steer at the rock, you steer the CA marker onto it: trim early, in single m/s, and let the geometry close.';
+    return null; },
+  predict:{
+    q:'A half-kilometre asteroid is headed for Earth — in some future century\'s sky. The planetary-defense play is…',
+    choices:[
+     {t:'Break it apart — no rock, no problem'},
+     {t:'A bullet\'s nudge, YEARS early — millimetres per second now beat kilometres of dodge later',ok:true},
+     {t:'There is none; orbits are destiny'}],
+    good:'Momentum, patience, and arithmetic. DART hit Dimorphos at 6.1 km/s and changed the moonlet\'s speed by a few MILLIMETRES per second — yet that shortened its orbit by 32 minutes, measured from Earth. Spread a millimetre per second over a decade of orbit and the miss distance grows by thousands of kilometres. Shattering a rock just makes a shotgun blast on the same trajectory; a nudge, early, moves the whole appointment.',
+    bad:'Hollywood breaks the rock; physics prefers not to — fragments keep the same appointment, as a shotgun blast. The real play is a kinetic nudge as EARLY as possible: DART\'s 6.1 km/s impact changed Dimorphos\'s speed by mere millimetres per second, which was enough to shorten its orbit by a measured 32 minutes. Small change, long lever: a mm/s across a decade is thousands of kilometres of miss.'},
+  brief:{
+    phys:'Your target is a rock 780 metres wide, 12 million kilometres of curved space away, moving at 28 km/s — and you must HIT it. This is Mission 12\'s window flown to a point instead of a planet: burn prograde when Didymos leads by ~10°, then steer the closest-approach marker, not the rock (at closing speeds near a kilometre per second, the marker is the truth and your eyes are a lie). Half a kilometre counts as a hit. The impact is the easy part; the aim is the mission.',
+    hist:'September 26, 2022 — NASA\'s DART spacecraft flew itself into Dimorphos, the small moon of asteroid Didymos, at 6.1 km/s, on camera, to its last frame. The world\'s first planetary-defense test changed the moonlet\'s 11.9-hour orbit by 32 minutes — humanity\'s first deliberate re-arrangement of the heavens.',
+    tip:'Warp until DIDYMOS LEAD reads ≈10°, lock prograde and burn ~570 m/s until the CA marker touches the rock\'s orbit ring. Then trim in single m/s — every trim moves the CA marker thousands of km. Warp eases on final; hold your aim and let it close.'},
+  fact:'DART\'s final image, streamed live, cut off mid-frame at impact — mission success, delivered as a signal drop. The 32-minute change it bought was 25× the mission\'s success threshold. Total cost: about the same as a Hollywood asteroid movie, for a real answer to the dinosaurs\' problem.',
+  resultStat:(S)=>['IMPACT SPEED',fmtV(S.flags.hitV||0)+' · MISS DIST '+fmtKm(S.flags.minD||0)]},
 ];
 
 /* ============================== THE WORKSHOP ==============================
@@ -2564,6 +2993,12 @@ const DSGN={
        never passes through. An undefined mu makes accelAt return NaN — a trajectory that is
        silently wrong rather than an error. Assigned here; asserted by the suite. */
     L.mu=L.central.mu;
+    /* P6: a designed mission's drag is OFF, permanently and explicitly. accelAt keys drag
+       off L.drag, and EARTH_CENTRAL now carries atmosphere constants — if a designed level
+       ever grew a drag flag, every already-shared ?level= proof over a low start orbit
+       would stop re-flying, which is the replay contract broken retroactively. Pinned by
+       test-designer.js §1. */
+    L.drag=undefined;
     return L;
   },
 
@@ -2914,9 +3349,24 @@ function step(realDt){
   const demoWarp=G.demo?400:0;
   let warp=demoWarp||warpVal();
   const thr=INPUT.thrust&&!G.demo&&S.dvLeft>0;
-  if(thr&&warp>THRUST_WARP_MAX){
-    while(warpVal()>THRUST_WARP_MAX&&G.warpIdx>0)G.warpIdx--;
+  /* An ion engine burns for weeks: a level may raise the thrust-warp ceiling
+     (L.thrustWarpMax) and the burning substep size (L.burnDt) together — every
+     existing level keeps 50× and 0.35 s, and flyRecording honours both the same way. */
+  const thrWarpMax=L.thrustWarpMax||THRUST_WARP_MAX;
+  if(thr&&warp>thrWarpMax){
+    while(warpVal()>thrWarpMax&&G.warpIdx>0)G.warpIdx--;
     warp=warpVal(); UI.toast(STR.f('warpLimited',{warp:warp}),'warn'); UI.syncWarp();
+  }
+  /* THE ATMOSPHERE (P6): dense air is stiff, and a drag pass at 250,000× would be over
+     between two frames. Near an atmosphere the clock eases the way it already does for
+     thrust and for a pending node — the same mechanism, not a second one. */
+  if(G.L.drag&&!G.demo){
+    const hAtm=hyp(S.x,S.y)-L.central.R;
+    if(hAtm<L.central.atm.top*4){
+      const cap=L.warpAtmo||50;
+      if(warp>cap){ while(warpVal()>cap&&G.warpIdx>0)G.warpIdx--;
+        warp=warpVal(); UI.toast(STR.warpAtmo,'warn'); UI.syncWarp(); }
+    }
   }
   // ease warp down on approach to a maneuver node so it can't be overshot
   if(G.node&&!G.demo&&S.t<G.node.t){
@@ -2938,10 +3388,10 @@ function step(realDt){
         S.att=S.lock==='pro'?va:va+Math.PI;
       }
     }
-    let dt=Math.min(adaptDt(L,S.x,S.y,S.t),remain);
+    let dt=Math.min(adaptDt(L,S.x,S.y,S.t,undefined,S.vx,S.vy),remain);
     let tv=null;
     if(thr&&S.dvLeft>0){
-      dt=Math.min(dt,0.35);
+      dt=Math.min(dt,L.burnDt||0.35);
       tv=thrustVec(S,L,eff);
       const used=Math.min(eff*dt,S.dvLeft);
       S.dvLeft-=used; S.dvUsed+=used;
@@ -3041,8 +3491,15 @@ function endLevel(win,msg,boom){
     SAVE.data.stars[id]=Math.max(SAVE.data.stars[id]||0,stars);
     SAVE.data.best[id]=Math.min(SAVE.data.best[id]||1e12,used);
     // the Journey can launch a mission ahead of the grid's unlock chain (M14 sits
-    // after M07 in story order) — an out-of-order win must not blow the chain open
-    if(L.n<=SAVE.data.unlocked) SAVE.data.unlocked=Math.max(SAVE.data.unlocked,L.n+1);
+    // after M07 in story order) — an out-of-order win must not blow the chain open.
+    // P6: the chain walks GRADED levels — winning a mission unlocks the NEXT graded
+    // mission, skipping the free story levels between M14 and M18 (for M1–M13 the
+    // next graded n IS n+1, so nothing before P6 moved).
+    if(L.n<=SAVE.data.unlocked){
+      let nx=null;
+      for(const x of LEVELS){ if(!x.free&&!x.sandbox&&x.n>L.n&&(nx===null||x.n<nx)) nx=x.n; }
+      SAVE.data.unlocked=Math.max(SAVE.data.unlocked,nx!==null?nx:L.n+1);
+    }
     SAVE.store();
     G.over.stars=stars;
   }
@@ -3084,11 +3541,14 @@ function predict(){
   let steps=0;
   let prevAlt=null;
   while(t<tEnd&&steps<1600){
-    const dt=clamp(adaptDt(L,s[0],s[1],t,C),0.05,90000);
+    const dt=clamp(adaptDt(L,s[0],s[1],t,C,s[2],s[3]),0.05,90000);
     s=rk4(L,s,t,dt,null); t+=dt; steps++;
     P.pts.push(s[0],s[1]); P.ts.push(t); P.vs.push(s[2],s[3]);
     const rC=hyp(s[0],s[1]);
-    if(rC<R_E+(L.predFloor!==undefined?L.predFloor:40)&&L.central===EARTH_CENTRAL){ if(L.entryAlt&&!P.entry) P.entry=[s[0],s[1]]; break; }
+    // the line stops at the ground of ANY central with a surface (P6 made Mars a central);
+    // the ENTRY ✕ stays an Earth device, exactly as before
+    if(rC<L.central.R+(L.predFloor!==undefined?L.predFloor:40)&&L.central!==SUN_CENTRAL){
+      if(L.entryAlt&&!P.entry&&L.central===EARTH_CENTRAL) P.entry=[s[0],s[1]]; break; }
     if(L.entryAlt&&!P.entry){
       const alt=rC-R_E;
       if(prevAlt!==null&&prevAlt>=L.entryAlt&&alt<L.entryAlt) P.entry=[s[0],s[1]];
@@ -3190,11 +3650,11 @@ const NODE={
     const C=(L.predC||0.03), tEnd=n.t+L.predHorizon;
     const dom=dominant(L,G.S);
     while(t<tEnd&&steps<1500){
-      const dt=clamp(adaptDt(L,s[0],s[1],t,C),0.05,90000);
+      const dt=clamp(adaptDt(L,s[0],s[1],t,C,s[2],s[3]),0.05,90000);
       s=rk4(L,s,t,dt,null); t+=dt; steps++;
       pts.push(s[0],s[1]);
       const rC=hyp(s[0],s[1]);
-      if(rC<R_E+(L.predFloor!==undefined?L.predFloor:40)&&L.central===EARTH_CENTRAL) break;
+      if(rC<L.central.R+(L.predFloor!==undefined?L.predFloor:40)&&L.central!==SUN_CENTRAL) break;
       if(rC>L.maxR*1.15) break;
       let rr; if(dom){ const [bx,by]=railPos(dom,t); rr=hyp(s[0]-bx,s[1]-by); } else rr=rC;
       if(prevR!==null){ const dr=rr-prevR;
@@ -3304,11 +3764,12 @@ function flyRecording(L,rec,onStep,budget){
   while(S.t<tEnd-1e-9&&steps<cap&&isFinite(S.x)){
     while(si<segs.length&&segs[si].t1<=S.t) si++;
     const seg=(si<segs.length&&segs[si].t0<=S.t)?segs[si]:null;
-    let dt=Math.min(adaptDt(L,S.x,S.y,S.t),tEnd-S.t);
+    let dt=Math.min(adaptDt(L,S.x,S.y,S.t,undefined,S.vx,S.vy),tEnd-S.t);
     let tv=null;
     if(seg&&S.dvLeft>0){
       // never integrate past the end of a burn: the schedule's edges are the whole point
-      dt=Math.min(dt,0.35,seg.t1-S.t);
+      // (L.burnDt mirrors step() — an ion schedule re-flies on the clock it was flown on)
+      dt=Math.min(dt,L.burnDt||0.35,seg.t1-S.t);
       S.lock=seg.lock;
       if(seg.lock==='pro'||seg.lock==='retro'){
         const va=Math.atan2(S.vy,S.vx); S.att=seg.lock==='pro'?va:va+Math.PI;
@@ -4298,12 +4759,13 @@ const JOURNEY={
      {kind:'level',n:17},
     ]},
    {key:'engineers',roman:'IV',title:'THE ENGINEERS',era:'1903 – 1972',
-    chapter:'The theory was three centuries old before anyone could act on it. A self-taught Russian schoolteacher, Konstantin Tsiolkovsky, wrote down the rocket equation in 1903 — the brutal arithmetic of climbing out of Earth’s energy well. Hermann Oberth showed a burn buys most where you move fastest. Walter Hohmann, a city architect, computed the cheapest ellipse between two orbits in 1925. Yuri Kondratyuk sketched lunar-orbit rendezvous in 1919, fifty years before Apollo flew his route. And when flight finally came, every trajectory was a prediction first: Katherine Johnson computed re-entry arithmetic that John Glenn trusted over the machines. This act is the flying — from Freedom 7’s first arc, through station-keeping and the great transfer ellipses, to the Moon and the long way home. Start in the Energy Well Lab: the well is what all of it costs.',
+    chapter:'The theory was three centuries old before anyone could act on it. A self-taught Russian schoolteacher, Konstantin Tsiolkovsky, wrote down the rocket equation in 1903 — the brutal arithmetic of climbing out of Earth’s energy well. Hermann Oberth showed a burn buys most where you move fastest. Walter Hohmann, a city architect, computed the cheapest ellipse between two orbits in 1925. Yuri Kondratyuk sketched lunar-orbit rendezvous in 1919, fifty years before Apollo flew his route. And when flight finally came, every trajectory was a prediction first: Katherine Johnson computed re-entry arithmetic that John Glenn trusted over the machines. This act is the flying — up from the launchpad itself, through Freedom 7’s arc, station-keeping and the great transfer ellipses, to the Moon and the long way home. Start in the Energy Well Lab: the well is what all of it costs.',
     beats:[
      {kind:'well',patch:'◍',label:'The Energy Well',sub:'TEACHING LAB · 10 LESSONS'},
+     {kind:'level',n:18},
      {kind:'level',n:1},{kind:'level',n:2},{kind:'level',n:3},{kind:'level',n:4},
-     {kind:'level',n:5},{kind:'level',n:6},{kind:'level',n:7},{kind:'level',n:14},
-     {kind:'level',n:8},{kind:'level',n:9},{kind:'level',n:10},
+     {kind:'level',n:5},{kind:'level',n:19},{kind:'level',n:6},{kind:'level',n:7},
+     {kind:'level',n:14},{kind:'level',n:8},{kind:'level',n:9},{kind:'level',n:10},
     ]},
    {key:'crack',roman:'V',title:'THE CRACK',era:'1859 – 1919',
     chapter:'Le Verrier tried his Neptune trick twice. Mercury’s closest point creeps around the Sun a whisker faster than Newton’s law allows — 43 arcseconds a century, by the modern count — so in 1859 he predicted another unseen planet, Vulcan, sunward of Mercury. Astronomers hunted it for decades. It does not exist. The error was in the law itself. In 1915 Albert Einstein rebuilt gravity from the ground up: mass doesn’t pull, it curves — things fall along the shape of spacetime. His equations produced Mercury’s missing arcseconds on the first try; he said the result gave him heart palpitations. Within months Karl Schwarzschild, calculating between artillery duties on the Russian front, solved the new equations exactly — and found a radius from which nothing returns. This act takes you there: the one well with no far side.',
@@ -4318,7 +4780,8 @@ const JOURNEY={
    {key:'modern',roman:'VI',title:'THE MODERN SKY',era:'1977 – NOW',
     chapter:'Everything the story predicted is now equipment. In 1977 the Voyagers left on a once-in-175-years alignment, stealing speed from planet after planet — a slingshot is just falling, aimed well. Rovers ride the Mars window Hohmann drew. Telescopes park on the balance points Euler and Lagrange found in empty theory. And in 2019 the Event Horizon Telescope stitched dishes across the whole planet into one instrument and photographed the shadow of a black hole — Schwarzschild’s wartime mathematics, in a picture. The story is not finished. Gravitational waves were finally heard in 2015. Galaxies rotate off-prediction, and we call the error dark matter without yet knowing whether it is someone’s Neptune or someone’s 43 arcseconds. That open question is the whole method. Fly the modern sky — the Journal you’ve been filling is the reading list.',
     beats:[
-     {kind:'level',n:11},{kind:'level',n:12},{kind:'level',n:13},
+     {kind:'level',n:11},{kind:'level',n:12},{kind:'level',n:20},{kind:'level',n:21},
+     {kind:'level',n:13},{kind:'level',n:22},
      {kind:'hole',lesson:2,eht:true,patch:'📷',label:'The Picture of a Shadow',sub:'EVENT HORIZON LAB · THE EHT LESSON'},
      {kind:'epilogue',patch:'∞',label:'Epilogue — The Open Questions',sub:'THE STORY CONTINUES'},
     ]},
@@ -4832,7 +5295,9 @@ const UI={
         $('rsNextBtn').dataset.journey=jb?'1':'';
       } else {
         const nx=LEVELS.find(l=>l.n===L.n+1);
-        $('rsNextBtn').style.display=(nx&&(L.n<12||!nx.free))?'inline-block':'none';
+        // past the campaign's teens the n+1 convenience only offers a GRADED mission the
+        // grid has actually unlocked (P6 put missions after the free story levels)
+        $('rsNextBtn').style.display=(nx&&(L.n<12||(!nx.free&&nx.n<=SAVE.data.unlocked)))?'inline-block':'none';
         $('rsNextBtn').textContent=nx&&nx.n===0?'FLIGHT SCHOOL':(nx&&nx.n<0?'NEXT LESSON':'NEXT MISSION');
         $('rsNextBtn').dataset.journey='';
       }
@@ -6042,7 +6507,8 @@ const WELL={
     const third=L.rails.filter(b=>b.mu).map(b=>b.name).join(' + ');
     $('wLessonBody').innerHTML=STR.f('wellRepBody',{n:rec.segs.length,
       dv:(rec.dv!==undefined&&rec.dv!==null?rec.dv:0).toLocaleString('en-US')})
-      +(third?'<br><br>'+STR.f('wellRepThird',{name:third}):'');
+      +(third?'<br><br>'+STR.f('wellRepThird',{name:third}):'')
+      +(L.drag?'<br><br>'+STR.wellRepDrag:'');
     $('wLessonHint').innerHTML='<b>WATCH — </b>'+STR.wellRepHint;
     $('wActBar').innerHTML='';
     $('wPredict').classList.remove('on');
@@ -6507,7 +6973,8 @@ const WELL={
     const note=$('wLockNote');
     // in a replay, TOTAL moving with no engine lit is a third body's work — say so,
     // rather than crediting an engine that is not burning (convention 3)
-    if(this.rep&&!this.thrust&&Math.abs(dE)>1e-4){ note.className=dE>0?'rising':'falling'; note.textContent=STR.energyThird; }
+    if(this.rep&&!this.thrust&&Math.abs(dE)>1e-4){ note.className=dE>0?'rising':'falling';
+      note.textContent=this.rep.L.drag?STR.energyDrag:STR.energyThird; }   // P6: name the air, not a phantom third body
     else if(this.thrust>0||dE>1e-4){ note.className='rising'; note.textContent=STR.energyRising; }
     else if(this.thrust<0||dE<-1e-4){ note.className='falling'; note.textContent=STR.energyFalling; }
     else { note.className=''; note.textContent=STR.energyLocked; }
