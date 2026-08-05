@@ -81,6 +81,7 @@ node test-mobile.js       # phone layout, the telemetry strip, two-finger rotate
 node test-replay.js       # the flight recorder: record, re-fly, share, ?run=    -> REPLAY: ALL PASS
 node test-visibility.js   # panel collapse, Wanderer clear-span fit, recenter    -> VISIBILITY: ALL PASS
 node test-lagrange.js     # L1/L2/L3 re-derived, the saddle integrated, wiring   -> LAGRANGE: ALL PASS
+node test-designer.js     # the mission designer: the refusal, ?level=, sandbox -> DESIGNER: ALL PASS
 python3 build-field-guide.py && node test-explain.js  # Explain Mode + Field Guide -> EXPLAIN: ALL PASS
 ```
 
@@ -97,7 +98,7 @@ extracted script is the quick syntax gate.
 
 ---
 
-## File map (`orbit-academy.html`, ~5,170 lines)
+## File map (`orbit-academy.html`, ~7,490 lines)
 
 One file: CSS → DOM skeleton → one `<script>`. The script is organized by banner
 comments (these are also the anchors `extract-core.py` depends on — don't rename
@@ -107,12 +108,13 @@ comments (these are also the anchors `extract-core.py` depends on — don't rena
 |---|---|
 | `CONSTANTS` | μ values (km³/s²), radii, warp ladder, formatters (`fmtKm/fmtV/fmtDur/fmtMET`) |
 | `AUDIO` | Lazy WebAudio: noise-loop thrust, blips, win/fail cues |
-| `SAVE` | `localStorage` key `orbit-academy-v1`: `{unlocked, stars{}, best{}, runs{}, muted, explain, kepler, palette, motion, journal{}, hints{}, done{}, wellDone, holeDone, wanderDone, ehtSeen, epilogueSeen, holeMax, acts{}}` — `load()` migrates pre-`ehtSeen` finished campaigns (grants `ehtSeen` when `epilogueSeen` is set); `holeMax` is the highest Horizon-lab lesson reached (−1 default, drives Act V's segments); `acts{}` marks celebrated act completions (complete acts are seeded silently at script end for older saves) |
+| `SAVE` | `localStorage` key `orbit-academy-v1`: `{unlocked, stars{}, best{}, runs{}, muted, explain, kepler, palette, motion, journal{}, hints{}, done{}, wellDone, holeDone, wanderDone, ehtSeen, epilogueSeen, holeMax, acts{}, ui{}, sandbox{}}` — `sandbox{}` is the designer's own scoreboard and nothing in the campaign reads it (see The Workshop) — `load()` migrates pre-`ehtSeen` finished campaigns (grants `ehtSeen` when `epilogueSeen` is set); `holeMax` is the highest Horizon-lab lesson reached (−1 default, drives Act V's segments); `acts{}` marks celebrated act completions (complete acts are seeded silently at script end for older saves) |
 | `PALETTE` | `PAL` (three palettes, one writer of `:root`), `PC` (what the canvas reads), `MOTION` (the one reduced-motion question), and `lang` |
 | `SIGNALS` | the register of every colour-coded state and its non-colour cue, plus `press()` — see Accessibility |
 | `STRINGS` | `STR` (the chrome, with `{name}` templates) and `STRINGS` (all nine homes of user-facing text) |
 | `PHYSICS` | `railPos/railVel`, `accelAt`, `adaptDt`, `rk4`, `elements`, `dominant`, `relTo` |
 | `LEVEL DATA` | `LEVELS` array — every mission is pure config (schema below) |
+| `THE WORKSHOP` | `DSGN` — the mission designer's pure half: the objective language, validation, the level compiler, the solver and the `?level=` wire format. No DOM (see The Workshop) |
 | `GAME STATE` | canvas setup, `G` (game), `INPUT`, `startLevel`, `startDemo` (title-screen attract sim) |
 | `SIM STEP` | `step()` substep loop, thrust/Δv accounting, `checkEvents()` objectives/fails, `endLevel` |
 | `PREDICTION` | `predict()` — trajectory line (+ per-step `ts`/`vs` states), Ap/Pe markers, CA markers, entry ✕ |
@@ -135,6 +137,7 @@ comments (these are also the anchors `extract-core.py` depends on — don't rena
 | `REPLAY ON THE RESULT SCREEN` | `RPL` (draws both tracks), `DEBRIEF` (the per-burn readout) — the presentation half |
 | `SHARE` | `SHARE` — the 🔗 LINK controls and clipboard handling (debt R1) |
 | `DISPLAY & ACCESS` | `ACCESS` — the `◐ DISPLAY` screen: palette and motion, with swatches |
+| `THE WORKSHOP · SCREEN` | `WORK` — the designer's presentation half: `#designScreen`, the form, the verdict, the publish gate |
 | `MAIN LOOP` | rAF frame: rotation (real-time), `step`, particles, prediction refresh cadence, render; routes to `WELL.frame`/`HOLE.frame`/`WAND.frame` by `G.mode` |
 
 ### The Journey — "A Brief History of Falling" (the story campaign)
@@ -612,6 +615,7 @@ and SPA wrappers that strip query strings; a real query wins when both are prese
 | `?lab=horizon&lesson=2` · `?lab=wanderer` | the other two lab modes |
 | `?journey` · `?journey=3` | the Journey (optionally scrolled to Act III) |
 | `?levels` · `?journal` · `?epilogue` | the grid, the Journal, the Epilogue |
+| `?level=<encoded>` | a mission designed in the Workshop, re-verified on arrival (see The Workshop) |
 | `&chrome=min` | embed mode |
 | `&run=<schedule>` | somebody's flight, loaded as the ghost to race (see The Flight Recorder) |
 
@@ -782,6 +786,78 @@ mutations were checked against it — a run link that unlocks, a recorder that n
 separate decoder validations removed, a lab link that forgets its lesson, a replay that ignores
 its burns, and thinning disabled — and all eight fail the suite.
 
+## The Workshop — the mission designer (`DSGN` / `WORK`)
+
+Payoff slice P5. A guarded editor over the existing `LEVELS` schema, plus `?level=` sharing:
+teachers get authoring, students get the share loop. **It refuses to publish a mission no
+pilot can complete**, and that refusal is the whole design.
+
+**Why the refusal is the design.** Every level in this game is validated by being *flyable* —
+that is not a testing convention, it is why the campaign's physics is trustworthy;
+`test-play.js` flies a scripted pilot through all fourteen missions and re-derives each claim.
+An authoring tool that lets somebody publish `Δv 10 m/s, reach GEO` breaks that property in the
+worst possible way: silently, for somebody else, in a URL a teacher has already emailed to
+thirty students. So there is a **solver in the loop** — it flies real reference profiles through
+`flyRecording`, i.e. through the game's own `rk4` — and **🔗 LINK is dead until one of them
+completes the mission**. What the UI then claims is only what it can support: *"a reference
+pilot completed this on 402 m/s"*, never *"this level is possible"*.
+
+Four decisions carry the slice:
+
+1. **The wire format cannot express an unproven mission.** A shared mission is
+   `<spec>~<RUNC-encoded reference run>` — the same wire family as `?run=`, with the run last so
+   it keeps its own `~` separators. `DSGN.decode` rejects anything whose run does not parse or
+   is not bound to that exact spec; `DSGN.accept` then **re-flies the run** and requires it to
+   complete the mission inside the authored budget. The publish gate is not a flag somebody
+   could set — it is the grammar, re-checked on arrival. A whole mission is ~95 characters.
+2. **Objectives are a closed set of parameterised shapes**, never expressions. `DSGN.KINDS` is
+   the entire language — `ap` (reach an apoapsis), `pe` (reach a periapsis), `band` (hold an
+   altitude range — deliberately non-sticky, you can drift out) and `ecc` (round the orbit off).
+   A shared level is untrusted input from a URL and `new Function` on it would be this file's
+   first XSS hole; the suite greps for one. Authored names are reduced to
+   `[A-Za-z0-9 -]` and reach the page as `textContent`, never `innerHTML`.
+3. **The start state is one number** — a circular Earth orbit at an altitude, prograde-locked,
+   no rails. The campaign's knife-edge start states (⚠ Tuned constants, below) are not reachable
+   from this editor *because the editor cannot express a state vector at all*. `accel` is fixed
+   too: thrust is not config.
+4. **The mission's number is a hash of its own spec**, in the reserved sandbox range
+   `DSGN.N0..N1` = 900–999 (no campaign level enters it; the suite derives that from `LEVELS`).
+   Edit a shared spec by hand and the reference run bound to it no longer matches, so the link
+   is dropped rather than flown as a plausible-looking lie.
+
+**The save exception, stated precisely.** `?level=` grants nothing — no star, no unlock, no
+`done{}` entry, no `runs{}` entry. A *win* records a score in **`SAVE.data.sandbox`**, its own
+map, keyed `'l'+n` with `n` in the sandbox range, and **nothing in the campaign reads it**: not
+the grid, not the Journey, not `ROUTE.isNewPlayer()`. A class that flies a teacher's designed
+mission still arrives at the campaign as new players.
+
+**How it composes with what was already here.** The reference run becomes the ghost you race,
+through the same `G.challenge` door `?run=` uses — so P3's live rival marker draws the reference
+pilot on the canvas while you fly, for free. A designed mission's `hud()` rows (`REF PILOT` plus
+one live readout per goal) flow through `UI.updateHud`'s one `rows` array to the desktop table
+and the phone strip alike. `#designScreen` is a screen, so it joins `UI.SCREENS`, takes focus on
+open and makes the HUD behind it `inert`; it is **not** a canvas overlay, so it is deliberately
+not in `CLPS.PANELS`. Its three colour-coded states (`.dsRow.bad`, `#dsVerdict.ok/.no`) are
+registered in `SIGNALS` with `✕` / `✓ FLYABLE` / `✕ NOT FLYABLE`.
+
+**`?run=` + `?level=`, pinned:** a run names a level by *number*, and a designed mission's number
+belongs to no `LEVELS` entry — so a `?run=` naming it is dropped by the rule `test-replay.js` §5
+already pins, and a designed mission's rival is always its own reference pilot.
+
+**Discoverability:** `🛠 WORKSHOP` on the title screen's EXPLORE row and in the mission grid's
+foot; `🛠 BACK TO THE WORKSHOP` on a designed mission's result card (design → fly → fix is the
+loop); a one-time `HINTS.show('workshop',…)`; and the screen states the rule in its own opening
+paragraph. A mission that arrives by link also **loads into the editor**, so what a student
+receives is a thing they can take apart.
+
+Covered by `dev/test-designer.js` (→ `DESIGNER: ALL PASS`), which judges the spec for itself —
+§3 re-implements the objective semantics from `elements()` rather than calling `DSGN.judge`, so
+a broken judge cannot mark its own homework — and closes the loop by flying a designed mission
+through the **live** `step()`/`checkEvents()`/`endLevel()`. Four deliberate mutations were run
+against it (the proof/spec binding removed, a designed level allowed to write `unlocked`, the
+arrival re-flight made a formality, and the publish gate moved onto the form alone) and all four
+fail the suite.
+
 ## Explain Mode & the Field Guide
 
 A player-toggleable in-game glossary. With Explain Mode **on**, hovering (or tapping, or
@@ -899,6 +975,9 @@ burnupAlt? (default 70 km; -1 disables), sunMin? (L12, L16)
 zoomMin? (camera zoom floor, default 1.5e-6 — only the story levels L16/L17 lower it)
 kepler? (force the equal-areas sketch on; endLevel restores the player's own setting)
 survey? (L17: hidden-perturber survey level — RESIDUAL/TUG/SIGHT HUD, telescope sight, EXPOSE)
+sandbox? (a mission built by the Workshop: graded, but scored in SAVE.data.sandbox and
+          never in the campaign's maps; wears its tag without a "MISSION nn" prefix)
+spec?/proof?/ref? (a designed mission's source spec, its reference run, and that run's cost)
 predict? {q, choices:[{t,ok?}], good, bad}   // predict-first card in the mission panel
 resultStat?(S,L) -> [label,value]            // one extra row on the success card
 setup() -> {x,y,vx,vy,att|null,lock?}      // initial state; att null = face velocity
@@ -1021,7 +1100,10 @@ to put it on.
 - `extract-core.py` anchors on the `'use strict';` opening and the
   `/* === GAME STATE` banner; keep both.
 - `L.mu` is assigned at load (`LEVELS.forEach`) *below* the LEVELS literal — the test
-  harness re-does this itself (it extracts only up to GAME STATE).
+  harness re-does this itself (it extracts only up to GAME STATE). **Any level built at
+  runtime never passes through that loop**, so it must set `mu` itself: an undefined `mu`
+  makes `accelAt` return NaN, which is a trajectory that is silently wrong rather than an
+  error. `DSGN.build` does it on its last line and `test-designer.js` §1 pins it.
 - Objective `test()` functions run every physics substep (up to 3,500/frame at high
   warp) — keep them cheap, no allocation-heavy work.
 - Toasts self-dedupe on identical text within 4 s (`UI.toast`).

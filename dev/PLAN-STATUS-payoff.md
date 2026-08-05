@@ -16,12 +16,12 @@ test that pins each), and the open debts. Debt numbering continues from Reach's 
 | P2 · The Wager | **DELIVERED & MERGED** — branch `wager`, fast-forwarded to `main` @ `b53f24f` on Charlie's instruction (4 Aug 2026). 15 wagers; all 16 owed missions covered; coverage rule derived in `test-play.js`; two mutations caught. Artifacts **not** republished. |
 | P3 · Show In The Well + The Live Rival | **DELIVERED & MERGED** — branch `well-rival` @ `913fa95`, fast-forwarded to `main` on Charlie's instruction (4 Aug 2026), 19 suites re-verified green on merged `main`. SEE IT IN THE WELL on the result card (Earth-central engine missions; see §2.5 for the stated conventions) + the live rival marker during any ghost flight (closes R7; R8's briefing note closed with it). Two mutations caught (§2.8). Artifacts **not** republished. |
 | P4 · The Glass Diet | **DELIVERED & MERGED** — branch `glass-diet` @ `e19df91`, fast-forwarded to `main` on Charlie's instruction (4 Aug 2026), 19 suites re-verified green on merged `main`. R5 closed (··· sheet on coarse pointers, desktop untouched), R6 closed (`UI.barClear()` lifts the Horizon sim-note + Wanderer captions clear of the measured bar), R10 closed for the mission canvas (`#trkMirror` srOnly mirror; labs' numbers already had DOM twins — §2.11). R9 **decided by Charlie in-session: `--faint` raised to `#6b7f9e` (4.95:1), implemented** (§2.12). R11 still owed (needs human ears + a Mac). 19 suites green (extended: `test-mobile.js` §11, `test-access.js` §8), two mutations caught (§2.12). Artifacts not republished. |
-| P5 · The Workshop | not started (absorbs Reach slice 6) |
+| P5 · The Workshop | **DELIVERED & MERGED** — branch `workshop` @ `e9d6e09` (built by Opus off `bc6a635`, before P4 landed), merged to `main` on Charlie's instruction (4 Aug 2026), **20 suites re-verified green on merged `main`** (`ls dev/test-*.js` = 20, counted; new: `test-designer.js`), four mutations run and all caught (§2.18). The mission designer, the solver in the loop, `?level=` sharing with the proof carried in the link. Its status sections were renumbered §2.13–§2.19 at merge (they were authored as §2.9–§2.15, colliding with P4's). **Browser walk OWED** (headless session) — see §2.19 and debt R18. Artifacts **not** republished. |
 | P6 · The Atmosphere | not started (absorbs Reach slice 7; adds At the Launchpad) |
 
-**Baseline:** `main` @ `48c86ba` (was `dcd8704` at programme start), 18 suites green (`ls dev/test-*.js` = 18, counted not
-quoted, 3 Aug 2026). Reach closed with slices 1/2/3/5 + Visibility merged; its status doc
-remains the record for debts R1–R16.
+**Baseline:** `main` carries P1–P5 merged, **20 suites green** (`ls dev/test-*.js` = 20,
+counted not quoted, 4 Aug 2026; was `dcd8704`/18 at programme start). Reach closed with
+slices 1/2/3/5 + Visibility merged; its status doc remains the record for debts R1–R16.
 
 ---
 
@@ -222,6 +222,147 @@ which the lesson prose restates; recorded here rather than mirrored.
   writes the sheet's display: `test-access.js` §8 fails twice, `test-mobile.js` §11 fails
   its one-display-writer check. (2) *a mirror that goes stale* — `MIRROR.update` refuses
   to rewrite once populated: `test-access.js` §8's empties-on-over fails.
+### 2.13 (P5) The kickoff was right, and the one thing it got wrong was cheap to fix
+
+Unlike slices 2, 3 and P1, this kickoff's central claim held up in full: an authoring tool
+without a solver really would break the property the whole campaign rests on, and the machinery
+it listed (`flyRecording`, `RUNC`, `predict`, `NODE`) really was already there. Its §2.16 hint —
+"encode a reference run and paste it into the config" — turned out to be the load-bearing idea
+of the slice rather than a convenience, and it is what §2.14 below is about.
+
+Two corrections worth recording rather than working around:
+
+- **`NODE` was not used and `predict()` was not used.** The kickoff offered four pieces of
+  machinery; the solver needs exactly one of them (`flyRecording`) plus vis-viva. `NODE` solves
+  a single impulsive manoeuvre against a *drawn* prediction line and is DOM-adjacent;
+  re-deriving a Hohmann from `elements()` is three lines and has no DOM at all. Listed because a
+  later reader will wonder why the other two are absent.
+- **"17 suites + yours = 18" in the body is stale** (the addendum's 19 + 1 = 20 is right, and
+  counted: `ls dev/test-*.js` = 20). The body's baseline commands also still say `~/Games` and
+  `main` @ `ed9c5f9`. Left as they are — the addendum overrides, and the kickoff is the record
+  of what it was written from.
+
+### 2.14 (P5) The publish gate is the grammar, not a flag — and it is re-checked on arrival
+
+The kickoff asked for a solver in the loop and a dead publish button. That much is a UI state,
+and a UI state does not survive a URL. So the shared form of a designed mission is
+`<spec>~<RUNC-encoded reference run>`: **there is no way to encode a mission without a run that
+completed it** (`DSGN.encode` returns the empty string when handed no proof), and `DSGN.accept`
+**re-flies** the run on arrival and refuses the link if it does not complete the mission inside
+the authored budget. The refusal therefore lives in three places that cannot disagree — the
+editor's button, the wire format's shape, and the receiving game's own integrator — rather than
+in one place somebody could route around.
+
+Two consequences fell out, both kept:
+
+- **The reference run is bound to the spec it proved.** A designed mission's number is a hash of
+  its canonical spec, in the reserved sandbox range, and the run carries that number. Edit any
+  field of a shared mission by hand — a cheaper budget, a gentler star threshold, a harder goal —
+  and the proof no longer matches, so the link is dropped rather than opened with somebody
+  else's proof standing in for one it never had. Five such hand-edits are pinned. This is
+  integrity, not security: a determined editor could re-solve and re-sign, which is fine,
+  because re-solving means actually flying it.
+- **The wire is canonical or it is refused.** `d1~Low_Lap~300.0~…` is rejected rather than
+  normalised, because "the same mission written two ways" is exactly how a hash-bound proof
+  stops working. One line, and it closes a whole class of ambiguity.
+
+A whole mission — spec plus its proof — is **95 characters**, and every one of them is a
+character `encodeURIComponent` leaves alone, so it is byte-identical inside a URL (the same
+property `test-replay.js` §1 pins for a run).
+
+### 2.15 (P5) The solver reports what it can support, and its failure is not a proof
+
+The solver bisects burn sizes against the game's own integrator: burn one to move an apsis to a
+candidate radius, find the far apsis as a **turning point of r that the integrator actually
+flies through** (not solved for), then bisect a second burn straddling it. Candidate radii come
+from the mission's own goals. On the workshop's default mission it flies **3 profiles in ~40 ms**
+and lands on 402 m/s.
+
+Three things about it that are deliberate:
+
+- **It does not claim the optimum, and a failure is not impossibility.** The UI says
+  "✕ NOT FLYABLE — the workshop flew *n* reference profiles and none completed this mission.
+  That is not a proof of impossibility; it is the workshop refusing to publish what it cannot
+  fly." The true statement — *"a reference pilot completed this on 402 m/s"* — is the only claim
+  the success path makes.
+- **The reported cost is the Δv spent at the moment the mission is won**, because that is what
+  `endLevel` scores. On the default mission that is 402 m/s and not the 474 m/s a full
+  circularisation would cost: the second goal asks for e ≤ 0.02, which is satisfied well before
+  the circle closes. The suite re-derives 401 m/s from vis-viva independently and requires
+  agreement within 3% — an assertion that would have caught the naive "it must equal a textbook
+  Hohmann" version of this test being *wrong about the mission*.
+- **The Δv budget is enforced by the integrator, not by an assertion.** `flyRecording` stops
+  delivering thrust when `dvLeft` runs out, so a mission whose goals cost more than its author
+  allowed simply fails to complete. Pinned both ways: 60 m/s is refused, the same goals on
+  1,200 m/s are accepted.
+
+### 2.16 (P5) The save exception, and why it got its own map
+
+The addendum permitted a designed mission to record "its own best/done under its own key", with
+the key chosen so it cannot collide with `'l'+n`. Implemented as **both**: the key is `'l'+n`
+with `n` hashed into 900–999 (no campaign level enters that range — derived from `LEVELS`, not
+quoted), **and** it lives in `SAVE.data.sandbox`, a map nothing in the campaign reads.
+
+The second half is not belt-and-braces, it is the point. Writing into `stars{}` or `done{}` under
+a non-colliding key would still have been read by **`ROUTE.isNewPlayer()`**, which is what
+decides whether a first-time visitor gets the cold open. A stranger who opens a teacher's
+`?level=` link and completes it has flown a sandbox mission, not started the campaign, and
+should still be met by ▶ START FLYING. `test-designer.js` §4 reads the whole save after a
+designed-mission win and requires `unlocked`, `stars`, `best`, `runs` and `done` all untouched,
+then asserts `isNewPlayer()` is still true.
+
+A designed mission is nevertheless **graded** — the author picks the star thresholds and the
+result card honours them, which is the payoff for authoring them at all. `missionTag` gained one
+token (`&&!L.sandbox`) so it wears its tag instead of "MISSION 947", and `endLevel` gained an
+explicit sandbox branch *before* the campaign one rather than relying on the fact that
+`900 > SAVE.data.unlocked` happens to make the existing guard fire.
+
+### 2.17 (P5) What it composes with, and the one thing it deliberately does not
+
+- **The reference run is the ghost you race**, installed through the same `G.challenge` door
+  `?run=` uses (its `n` matches the designed mission's, so `startLevel` needed no new code). P3's
+  live rival marker therefore draws the reference pilot on the canvas *during* the flight, for
+  free; only the label and tag are new (`STR.wsRefPilot` / `STR.wsRefTag`).
+- **`?run=` + `?level=`, decided and pinned** (the addendum asked): a run names a level by
+  *number*, and a designed mission's number belongs to no `LEVELS` entry — so a `?run=` naming it
+  is dropped by the rule `test-replay.js` §5 already pins, and a designed mission's rival is
+  always its own reference pilot. Zero new code; two assertions.
+- **The phone path is asserted for a designed mission too**, as §P5 required: at 390 px every row
+  `hud()` defines (`REF PILOT` plus one live readout per goal) is on `#telStrip` with the desktop
+  table's own text, and moves when the sim does.
+- **`#designScreen` is a screen, not a panel**, so it is deliberately **not** in `CLPS.PANELS` and
+  carries no `.pkeep`: it does not overlay the canvas, and `UI.layoutHud()` remains the only
+  writer of `#telemetry`'s display (untouched by this slice). It does take the screen
+  obligations — `UI.SCREENS`, focus in on open, HUD `inert` behind it, `.dsRow input/select` named
+  in the coarse-pointer 44 px block.
+- **No new Field Guide anchor.** The 🔗 LINK button reuses `data-explain="sharelink"`, whose tip
+  already describes exactly what it does. `build-field-guide.py` is untouched.
+
+### 2.18 (P5) Mutations run and caught
+
+1. *The proof/spec binding removed* (`decode` stops checking `proof.n===nOf(spec)`):
+   `test-designer.js` §5 fails twice — all five hand-edits of a shared mission are accepted, and
+   a proof flown for a different mission transfers.
+2. *A designed level allowed to write campaign progress* (`endLevel`'s sandbox branch also writes
+   `stars` and raises `unlocked`): §4 fails twice — the save assertion names `unlocked:2` and
+   `stars:{l952:3}`, and `isNewPlayer()` goes false.
+3. *The arrival re-flight made a formality* (`accept` stops requiring the proof to win): §5 fails —
+   a well-formed run that does not complete the mission is let through.
+4. *The publish gate moved onto the form alone* (🔗 LINK enabled whenever the spec is legal): §7
+   fails three times — the link is live before anything is verified, survives an edit, and stays
+   live on a mission no reference pilot completed.
+
+### 2.19 (P5) What this slice owes: the browser walk
+
+**No browser check happened.** This session ran headless with no Chrome extension, so the
+addendum's instruction applies: everything else is done and the walk is recorded as OWED rather
+than faked. It is debt **R18**, and it is not a footnote — slices 3 and 5 each found 2–3 real
+defects in a real browser that no stub could see, and this slice ships **a form**, which is the
+one thing a stub DOM judges worst. Specifically unseen: whether the goal rows wrap legibly at
+390 px, whether `<select>` and the number inputs really clear 44 px, where `#dsProblems` sits when
+five problems are listed at once, whether the verdict line reads as a verdict, and whether VERIFY
+feels instant or looks frozen (the solver takes ~40 ms on the default mission but flies up to 16
+profiles on a four-goal one). The walk itself is written out in R18.
 
 ---
 
@@ -250,6 +391,20 @@ Reach's §3 table remains in force; new:
 | The ··· trigger carries the disclosure grammar (`aria-expanded`/`aria-controls`); focus walks in on open and back on close; ESC closes via the game's one keydown handler | `test-access.js` §8 |
 | **`UI.barClear()` is the one gate canvas text asks about the bar** — measured at narrow widths, zero on desktop, zero headlessly | `test-mobile.js` §11 |
 | **`#trkMirror` carries exactly the prediction's own markers**, empties when the flight ends or the level has no prediction, mirrors the rival from `G.rival`, and is srOnly but never `aria-live` | `test-access.js` §8 |
+| **A designed mission cannot be shared unless a reference pilot completed it** — `DSGN.encode` returns nothing without a proof, and 🔗 LINK is dead until the solver produces one | `test-designer.js` §2, §7 |
+| **The proof is re-flown on arrival**: a `?level=` whose run does not complete the mission inside its own budget is dropped | `test-designer.js` §5 |
+| The reference run is bound to the spec it proved — any hand-edit of a shared mission invalidates it | `test-designer.js` §5 |
+| A published mission really is flyable — proved by flying it and judging the spec independently of `DSGN.judge`, and again through the live `step()`/`checkEvents()`/`endLevel()` | `test-designer.js` §3, §4 |
+| `DSGN.decode` returns null on anything it does not fully understand (20 hostile inputs) and on any non-canonical wire | `test-designer.js` §5 |
+| A malformed `?level=` is dropped and the title screen appears — `ROUTE.deep===false` | `test-designer.js` §6 |
+| **`?level=` writes nothing to the campaign** — a designed-mission win records only in `SAVE.data.sandbox`, and `ROUTE.isNewPlayer()` is still true afterwards | `test-designer.js` §4 |
+| The sandbox number range (`DSGN.N0..N1`) contains no campaign level, derived from `LEVELS` | `test-designer.js` §1 |
+| A level built at runtime assigns its own `L.mu` | `test-designer.js` §1 |
+| Objectives are a closed set of shapes — nothing in the workshop compiles authored text, and no authored text reaches the page through `innerHTML` | `test-designer.js` §1 |
+| Every designed start state is a circular orbit at the authored altitude — the editor cannot express a state vector, so the tuned constants are out of its reach | `test-designer.js` §1 |
+| A designed mission's `hud()` rows reach the phone strip with the desktop table's own text, and move with the sim | `test-designer.js` §8 |
+| `?run=` naming a sandbox number installs nothing; a designed mission's rival is always its own reference pilot | `test-designer.js` §6 |
+| The workshop's colour-coded states (`.dsRow.bad`, `#dsVerdict.ok/.no`) are claimed by `SIGNALS` with real cues | `test-designer.js` §7, `test-access.js` §2 |
 
 ---
 
@@ -259,9 +414,10 @@ Reach's §3 table remains in force; new:
 |---|---|---|---|
 | — | Inherited open debts live in `PLAN-STATUS-reach.md` §4. **Cleared 4 Aug 2026: R7+R8 (P3), R5+R6+R10 (P4).** Still open there: R9 (decision presented, Charlie's pick), R11 (needs human ears), R16 (browser walk — now owes P3's well replay + rival AND P4's sheet + lifted captions). | — | per plan |
 | R17 | **L12 has no SEE IT IN THE WELL.** The one Sun-central engine mission is excluded by the meter's surface-anchored floor (§2.5). Bringing it in means a flight-scaled floor — a deliberate meter redesign, not plumbing. Worth doing only if a player actually asks where the button went. | `WELL`, `UI.buildReplay` | a later slice, or never |
+| R18 | **The Workshop has never been seen in a real browser.** P5 shipped a *form*, which is the thing a stub DOM judges worst, and the browser check on slices 3 and 5 each caught 2–3 defects no suite saw. The walk, in order: serve `python3 -m http.server 8731`; open the workshop from the title screen and from the mission grid; VERIFY the default mission and time how it feels (~40 ms headless, but a four-goal mission flies up to 16 profiles — if it reads as a freeze it needs a pending state); confirm the ✕ marks and the problem list are legible when several fields are wrong at once; **author a mission, copy its URL, open that URL in a fresh tab, and fly it to completion**, watching the reference-pilot ○ during the flight; then try to publish a mission that cannot be flown and confirm 🔗 LINK is dead; finally the same at 390 px in a same-origin iframe — the goal rows wrap, `<select>` and the number boxes clear 44 px, and `#dsProblems` does not push the foot off the card. `PLAN-STATUS-reach.md` §5's harness notes apply verbatim (`document.hidden`, frozen rAF, drive `frame(t)` by hand, iframe `border:none`). | the whole slice | next session with the Chrome extension |
 
-**Publish gap: TWO slices** — P3 (`913fa95`) and P4 (`e19df91`) are merged on `main`; the
-hosted artifacts were last republished 4 Aug 2026 from `b53f24f` (P1+P2). R16's browser
-walk also still owed — no session yet had the Chrome extension, so the well replay, the
-rival marker, the ··· sheet, the lifted captions and the raised --faint have never been
-seen rendered.
+**Publish gap: THREE slices** — P3 (`913fa95`), P4 (`e19df91`) and P5 (`e9d6e09`) are all
+merged on `main`; the hosted artifacts were last republished 4 Aug 2026 from `b53f24f`
+(P1+P2). R16's browser walk is still owed too — no session yet had the Chrome extension, so
+the well replay, the rival marker, the ··· sheet, the lifted captions, the raised --faint
+and the whole Workshop (R18's own walk) have never been seen rendered.
