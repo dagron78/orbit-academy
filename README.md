@@ -35,7 +35,13 @@ lead angles, and transfer times match textbook values.
     cross-links in publish copies only): in the game copy, point `const DOCS_URL` at the
     hosted Field Guide URL; in the guide copy, point the header `.backlink` href at the
     hosted game URL. Publish the guide first if its URL ever changes. Both hosted copies
-    republished **5 Aug 2026 from merged `main` at `6840e2c`** — everything through the
+    republished **5 Aug 2026 (late) from merged `main` at `5e50d7b`** — everything through
+    **Payoff P6, The Atmosphere**: the drag model, At the Launchpad, the bi-elliptic,
+    Mars aerobraking, the ion spiral and DART, with the guide's new `#atmosphere` and
+    `#aerobraking` sections. Verified after publish: hosted game carries all five P6
+    missions, `dragAccel`, `MARS_CENTRAL`, `STR.energyDrag`, and DOCS_URL pointing at the
+    hosted guide; hosted guide's TOC carries both new sections and links back to the game.
+    Previously republished **5 Aug 2026 from merged `main` at `6840e2c`** — everything through the
     completed Payoff programme's P3–P5 plus First Words: the well replay (SEE IT IN THE
     WELL) and the live rival, the glass diet (··· sheet on touch, the marker mirror, the
     raised --faint), the Workshop with proof-carrying ?level= sharing, and the First Words
