@@ -536,9 +536,9 @@ console.log('\n--- 7. the live rival (debt R7) and the briefing note (debt R8) -
    The browser walk of 11 Aug 2026 caught it live: an L18 launch aborted at T−8, one burn,
    1 m/s spent, printed "9,899 m/s inside the ★★★ target" in bold beside MISSION FAILED.
    These two cases fail in opposite directions, so neither can be satisfied by deleting the
-   clause: §7a says a LOSS claims nothing, and the win above ("the verdict is arithmetic on
+   clause: §8a says a LOSS claims nothing, and the win in §4 ("the verdict is arithmetic on
    this run") still demands the ★★★ clause be there when it is earned. */
-console.log('\n--- 7. a verdict only compares a run that finished ---');
+console.log('\n--- 8. a verdict only compares a run that finished ---');
 {
   // (a) the exact shape the walk found: ignition against the launchpad's count hold
   const P = boot('?mission=18&go=1');
