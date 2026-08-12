@@ -502,6 +502,21 @@ console.log('\n--- 6. what drag must NOT quietly change ---');
   chk('the well replay\'s lock note names the AIR on a drag level, the third body otherwise',
     /this\.rep\.L\.drag\?STR\.energyDrag:STR\.energyThird/.test(codeOnly) &&
     /energyDrag:'[^']*atmosphere[^']*'/.test(codeOnly));
+  /* The briefing's SIM NOTES were one static line ending "no drag", printed under EVERY
+     briefing — including L18's and L20's, three lines under prose about ½ρv². The browser
+     walk of 11 Aug 2026 found it. The note is now the level's own, and the three checks
+     below fail in different directions on purpose: a rewrite that deleted the drag variant
+     fails the first two, and one that made every mission claim an atmosphere fails the
+     third. The altitude is formatted from L.central.atm.top, so it cannot drift from the
+     model the way a literal would. */
+  chk('the sim note is chosen per level, on the same flag accelAt integrates drag on',
+    /\$\('bfSim'\)\.textContent=L\.drag/.test(codeOnly));
+  chk('the drag note names drag and takes its altitude from the level\'s own atmosphere',
+    /simNotesDrag:'[^']*drag IS modelled[^']*\{top\}[^']*'/.test(codeOnly) &&
+    /simNotesDrag',\s*\{\s*top:L\.central\.atm\.top/.test(codeOnly));
+  chk('the "no drag" note survives for every other mission, and the markup hardcodes neither',
+    /simNotes:'[^']*·\s*no drag\.[^']*'/.test(codeOnly) &&
+    /id="bfSim"><\/div>/.test(html));
   // the two edges of the model's own scope
   const withDrag = LEVELS.filter(l => l.drag).map(l => l.n).sort((a, b) => a - b).join(',');
   chk('exactly the two atmospheric missions carry drag — 18 and 20; nothing else opted in',

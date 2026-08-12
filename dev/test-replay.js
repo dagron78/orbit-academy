@@ -529,5 +529,45 @@ console.log('\n--- 7. the live rival (debt R7) and the briefing note (debt R8) -
   chk('…and stays quiet when nothing is loaded', !/SHARED RUN/.test(Q.getEl('bfMeta').innerHTML));
 }
 
+/* ---------------------------------------------------------------- */
+/* A verdict may only compare a run that FINISHED. Both of the sentence's comparisons price
+   a completed mission — the ★★★ target is what finishing costs, and a ghost is a finished
+   flight — so a run that stopped early scored well on both for the worst possible reason.
+   The browser walk of 11 Aug 2026 caught it live: an L18 launch aborted at T−8, one burn,
+   1 m/s spent, printed "9,899 m/s inside the ★★★ target" in bold beside MISSION FAILED.
+   These two cases fail in opposite directions, so neither can be satisfied by deleting the
+   clause: §7a says a LOSS claims nothing, and the win above ("the verdict is arithmetic on
+   this run") still demands the ★★★ clause be there when it is earned. */
+console.log('\n--- 7. a verdict only compares a run that finished ---');
+{
+  // (a) the exact shape the walk found: ignition against the launchpad's count hold
+  const P = boot('?mission=18&go=1');
+  flyLive(P, () => { P.INPUT.thrust = true; return true; }, 400);
+  P.frames(1);
+  chk('the aborted launch is a loss that still burned something',
+    !!P.G.over && P.G.over.win === false && !!P.G.run && P.G.run.segs.length > 0,
+    P.G.over ? P.G.over.win + ', ' + P.G.run.segs.length + ' seg(s), ' + P.G.run.dv + ' m/s' : 'never ended');
+  P.UI.showResult();
+  const v = P.getEl('rpVerdict').innerHTML;
+  chk('a lost run claims NO ★★★ standing — the bug the walk found is gone',
+    !/★★★/.test(v), v.replace(/<[^>]+>/g, '') || '(empty)');
+  chk('…and says plainly what it spent instead', /spent before the run ended/.test(v),
+    v.replace(/<[^>]+>/g, ''));
+
+  // (b) the same rule for the ghost: losing is not a way to win a race
+  const seed = JSON.parse('{"unlocked":3,"stars":{"l2":2},"best":{"l2":700},"runs":{"l2":' +
+    JSON.stringify(firstWire) + '},"done":{},"journal":{},"hints":{},"acts":{}}');
+  const Q = boot('?mission=2&go=1', seed);
+  flyLive(Q, (S) => { Q.setLock('ret'); Q.INPUT.thrust = true; return true; }, 200000);
+  Q.frames(1);
+  if (Q.G.over && Q.G.over.win === false) {
+    Q.UI.showResult();
+    const w = Q.getEl('rpVerdict').innerHTML;
+    chk('a lost run claims no victory over the ghost it was racing', !/racing/.test(w),
+      w.replace(/<[^>]+>/g, '') || '(empty)');
+  } else chk('the retrograde burn ends L2 as a loss (setup for the ghost check)', false,
+    'over=' + JSON.stringify(Q.G.over && Q.G.over.win));
+}
+
 console.log(ok ? '\nREPLAY: ALL PASS' : '\nREPLAY: FAILURES ABOVE');
 process.exit(ok ? 0 : 1);

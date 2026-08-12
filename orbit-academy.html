@@ -806,7 +806,7 @@
         <button class="bigbtn" id="launchBtn">LAUNCH</button>
       </span>
     </div>
-    <div class="simnote">SIM NOTES — 2-D orbital plane · Earth held inertially fixed · circular moon/planet orbits · no drag. Gravity, velocities and Δv are real.</div>
+    <div class="simnote" id="bfSim"></div>
   </div>
 </div>
 
@@ -1373,6 +1373,10 @@ const STR={
   noEngine:'NO ENGINE — GRAVITY DOES THE FLYING',
   dvBudget:'Δv BUDGET {dv} m/s',
   starsUnder:' · ★★★ under {dv} m/s',
+  /* Two sim notes, because there are two sims. The drag variant's altitude is formatted from
+     the level's own atm.top at render time — there is no literal here to drift from. */
+  simNotes:'SIM NOTES — 2-D orbital plane · Earth held inertially fixed · circular moon/planet orbits · no drag. Gravity, velocities and Δv are real.',
+  simNotesDrag:'SIM NOTES — 2-D orbital plane · Earth held inertially fixed · circular moon/planet orbits · atmospheric drag IS modelled on this mission, below {top} km. Gravity, velocities, drag and Δv are real.',
   progress:'{earned} / {possible} stars · lessons open to all · missions unlock in order',
   // --- flight events ---
   warpLimited:'Time warp limited to {warp}× while burning',
@@ -5262,6 +5266,13 @@ const UI={
        the player commits — the URL itself is opaque about what it carries. */
     $('bfMeta').innerHTML=(L.dv?STR.f('dvBudget',{dv:L.dv.toLocaleString('en-US')}):STR.noEngine)+(L.free?'':STR.f('starsUnder',{dv:L.stars[0].toLocaleString('en-US')}))
       +(G.challenge&&G.challenge.n===L.n?'<br>'+STR.bfGhostNote:'');
+    /* The sim notes were one static line ending "no drag", printed under every briefing —
+       including L18's and L20's, whose whole subject IS drag and which say so three lines
+       above. The claim is now the level's, and drag is claimed on exactly the condition
+       accelAt integrates it on (L.drag), so the note cannot disagree with the physics. */
+    $('bfSim').textContent=L.drag
+      ? STR.f('simNotesDrag',{top:L.central.atm.top.toLocaleString('en-US')})
+      : STR.simNotes;
     // the game's central currency defines itself the FIRST time a briefing prices anything
     // in it (First Words, debt R19) — one-time, like every hint
     if(L.dv) HINTS.show('dv',STR.hintDv);
@@ -5336,7 +5347,7 @@ const UI={
        one place in this panel where the distinction was colour alone. */
     $('rpLegend').innerHTML='<span><i class="sl"></i>● '+escHtml(STR.thisRun)+'</span>'+
       (ghost?'<span><i class="gh"></i>○ '+escHtml(G.ghostLabel||STR.ghostRun)+'</span>':'');
-    const db=DEBRIEF.build(L,rec,RPL.mine,ghost,RPL.ghost);
+    const db=DEBRIEF.build(L,rec,RPL.mine,ghost,RPL.ghost,!!(G.over&&G.over.win));
     $('rpDebrief').innerHTML=db.rows.map(r=>'<tr><td>'+escHtml(r[0])+'</td><td>'+escHtml(r[1])+
       '</td><td>'+escHtml(r[2])+'</td><td>'+escHtml(r[3])+'</td></tr>').join('');
     $('rpVerdict').innerHTML=db.verdict;
@@ -5471,7 +5482,7 @@ const RPL={
    Apsides are found as turning points of r along the flown track rather than solved for,
    which means they are the apsides the player actually flew through. */
 const DEBRIEF={
-  build(L,rec,track,ghostRec,ghostTrack){
+  build(L,rec,track,ghostRec,ghostTrack,won){
     const rows=[], p=track?track.pts:null;
     // turning points of |r| along the flown path
     const aps=[];
@@ -5499,7 +5510,7 @@ const DEBRIEF={
       rows.push(['BURN '+(i+1), fmtMET(s.t0).replace('T+ ',''), dv.toLocaleString('en-US')+' m/s',
         where+(s.fine?' · fine throttle':'')+(s.lock?' · '+s.lock+' lock':'')]);
     });
-    return {rows, verdict:this.verdict(L,rec,track,ghostRec,ghostTrack)};
+    return {rows, verdict:this.verdict(L,rec,track,ghostRec,ghostTrack,won)};
   },
   rAt(p,t){
     if(t<=p[0]) return hyp(p[1],p[2]);
@@ -5507,10 +5518,19 @@ const DEBRIEF={
     return hyp(p[p.length-2],p[p.length-1]);
   },
   /* One sentence, and only claims it can support. */
-  verdict(L,rec,track,ghostRec,ghostTrack){
+  verdict(L,rec,track,ghostRec,ghostTrack,won){
     const dv=rec.dv!==undefined?rec.dv:null;
     const bits=[];
     if(rec.segs.length) bits.push(rec.segs.length===1?'One burn.':rec.segs.length+' burns.');
+    /* A run that did not finish has no standing to be compared to anything. Both claims
+       below price a COMPLETED mission — the ★★★ target is what finishing costs, and a
+       ghost is a finished flight — so a run that stopped early scored well on both for
+       the worst reason: it stopped. An aborted launch used to read "9,899 m/s inside the
+       ★★★ target" in bold beside MISSION FAILED. Say what was spent; claim nothing. */
+    if(!won){
+      if(dv!==null) bits.push(Math.round(dv).toLocaleString('en-US')+' m/s spent before the run ended.');
+      return bits.join(' ');
+    }
     if(dv!==null&&!L.free&&L.stars){
       const over=dv-L.stars[0];
       bits.push(over<=0?('<b>'+Math.abs(over).toLocaleString('en-US')+' m/s inside the ★★★ target.</b>')
