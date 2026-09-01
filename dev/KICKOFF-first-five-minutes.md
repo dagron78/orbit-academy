@@ -214,3 +214,50 @@ break is unacceptable, and the two are not mutually exclusive: B2's slider is B1
 Debts `R16 / R18 / R20` remain open; this walk closed a fragment of R18 (the Workshop's VERIFY
 returns in 99 ms with `✓ FLYABLE` — the feared "reads as a freeze, needs a pending state" is
 unfounded for the default mission) and confirmed no horizontal overflow at 390 px.
+
+---
+
+## 5. What Part A actually shipped (1 Sep 2026, branch `first-five-minutes`)
+
+**Four changes, not three.** §2's spec was wrong in two places, both caught by running it:
+
+1. **A1's threshold was wrong.** One decimal below 200 km leaves a 100 km drop needing **4.5 s**
+   to move 100 m, so the opening still read as frozen — the new assertion *"ALT changes inside
+   the first two seconds"* failed against the first attempt. Two decimals put the first change
+   at ~1.4 s and keep ~4 significant figures across the whole sub-threshold range, so the
+   two-tier `ALT_FINE`/`ALT_FINER` idea in §2 collapsed to one threshold. The rejected option is
+   recorded in the source comment so it is not re-tried.
+   **Swept 543,606 values: 0 diffs at or above 200 km.** Mission 05 still reads `ALT 400 km`.
+2. **A3 only half-fixed what §1.3 diagnosed.** The queue stops tips *stacking*, but one toast
+   still sat across the mission panel at 390 px — and §1.3's complaint was "covers the panel
+   they are meant to support". So `fitHud` gained a fourth measurement, `--panelH`, and the
+   narrow `#toasts` rule drops below the panel. Written unconditionally (including 0), because
+   a stale offset would push toasts down a screen with no panel on it. Desktop measures 0 and
+   is byte-identical — the panel is beside the toast there, not under it.
+
+### Verified in a browser (Playwright, 127.0.0.1:8731), not only in the suite
+
+| | before | after |
+|---|---|---|
+| ALT, first 10 s at 1× | `100 km` × 6 samples — **1 distinct** | `100.00 → 99.97 → 99.91 → 99.81 → 99.67 → 99.49` — **6 distinct** |
+| first visible ALT change | ~10 s | **~1.4 s** |
+| phone strip, Gravity 1 | `ALT · AP · PE` — **VEL absent** | `ALT 99.99 km · VEL 11 m/s` |
+| onboarding toasts on arrival | **2 at once**, over the panel | 1, then the second at +4.6 s |
+| toast vs panel at 390 px | overlapping | panel `43–340`, toast `348–434` — **clear** |
+| Mission 05 HUD | `ALT 400 km` | `ALT 400 km` (unchanged) |
+
+**Suite: 22 suites, 21 green.** `test-atmo`'s `L-4` float last-digit difference
+(`-2860118495.07504 → -2860118495.0750184`) was reproduced **byte-for-byte at `HEAD~1` in a
+clean worktree with these changes absent** — pre-existing on this machine, not a regression.
+`test-mobile` §12 is new and every assertion in it fails against the previous build.
+
+### Newly visible, not yet fixed
+
+With the toast moved off the panel, the panel's own header collides with its collapse button at
+390 px — `GRAVITY · LESSON 1 OF 4` runs under the `−`. Almost certainly pre-existing and merely
+hidden by the toast until now; not investigated, not claimed as new.
+
+### Still owed
+
+Part B (§3) is **not built and not decided.** Nothing in this branch changes the four-lesson
+shape, `?basics=N`, or any save key.

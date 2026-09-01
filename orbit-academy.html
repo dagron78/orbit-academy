@@ -544,7 +544,10 @@
     #telemetry{top:calc(var(--stripH,52px) + 6px);left:10px;right:10px;width:auto;
       max-height:52vh;overflow-y:auto;pointer-events:auto;z-index:9}
     #missionPanel{max-width:230px;top:calc(var(--stripH,52px) + 6px)}
-    #toasts{top:calc(var(--stripH,52px) + 8px)}
+    /* Below the mission panel, not across it. A phone has no room to put a toast beside the
+       objectives, and a tip that hides the instruction it is explaining is worse than no tip
+       — --panelH is measured in fitHud and is 0 whenever no panel is up. */
+    #toasts{top:calc(var(--stripH,52px) + var(--panelH,0px) + 14px)}
     /* both of these used a hard-coded 96px, which the wrapped bar overruns by ~60px */
     #tutPrompt,#surveyPod{bottom:calc(var(--barH,150px) + 10px)}
     .card{padding:16px 18px}
@@ -4999,10 +5002,16 @@ const UI={
     const sh=$('telStrip').offsetHeight||0;
     const bh=tall(['bottomBar','wBar','hBar','nBar']);
     const ph=tall(['wEnergy','hSide','nSide']);
+    /* How much of the top-left corner the mission panel owns, so a toast can drop below it
+       instead of across it. Narrow only — the desktop panel is beside the toast, not under
+       it — and written unconditionally, including 0, because a STALE offset would push
+       toasts down a screen that no longer has a panel on it. */
+    const nh=(this.hudOn&&narrowView())?(($('missionPanel')||{}).offsetHeight||0):0;
     if(sh) de.style.setProperty('--stripH',sh+'px');
     if(bh) de.style.setProperty('--barH',bh+'px');
     if(ph) de.style.setProperty('--sideH',ph+'px');
-    this.fit={stripH:sh,barH:bh,sideH:ph};
+    de.style.setProperty('--panelH',nh+'px');
+    this.fit={stripH:sh,barH:bh,sideH:ph,panelH:nh};
   },
   /* Canvas text has no cascade to read --barH from, so it asks this instead: how much of
      the bottom edge is bar right now? Zero on a desktop (the committed layout is spaced

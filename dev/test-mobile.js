@@ -621,6 +621,19 @@ console.log('\n--- 12. the first five minutes: a lesson can be followed on glass
   chk('…and the rest arrive once it has cleared, none dropped',
     tips() === 1 + queued, tips() + ' live after draining ' + queued);
   chk('a hint already claimed never returns', P.HINTS.show('explain', 'again') === false);
+
+  /* …and the surviving toast must not sit ON the panel either. The stub has no layout, so
+     what is provable here is the mechanism: the offset exists, is written unconditionally
+     (a stale one would push toasts down a screen with no panel), and is zero on a desktop
+     where the panel is beside the toast. The geometry itself is browser-verified. */
+  chk('the narrow toast rule is offset by the measured panel height',
+    /#toasts\{top:calc\([^}]*--panelH/.test(css), (css.match(/#toasts\{[^}]*\}/g) || []).join(' '));
+  chk('--panelH is written unconditionally, so it cannot go stale',
+    /de\.style\.setProperty\('--panelH'/.test(src) && !/if\(nh\)/.test(src));
+  const D = boot('?basics=1&go=1', ...DESK);
+  D.UI.fitHud();
+  chk('…and it is zero on a desktop, where the panel is beside the toast, not under it',
+    D.UI.fit.panelH === 0, String(D.UI.fit.panelH));
 }
 
 console.log(ok ? '\nMOBILE: ALL PASS' : '\nMOBILE: FAILURES ABOVE');
