@@ -1,0 +1,216 @@
+# KICKOFF — The First Five Minutes
+
+**Written** 1 Sep 2026, branch `first-five-minutes` off `drag-notes-and-honest-verdicts`
+@ `5873d28` (2 commits ahead of `main`, tree clean).
+**Argued from** a fresh product walk of the shipped build in a real browser (Playwright,
+`127.0.0.1:8731`), as `CLOSEOUT-payoff.md` §intro requires of any third programme: *"its plan
+should be argued from a fresh product review, not sketched here."*
+
+**Per the Payoff retrospective's standing rule: flag what is wrong in this spec.** Five of nine
+slices corrected their own kickoff's central claim. Assume this one is wrong somewhere too.
+
+---
+
+## 1. The finding, measured
+
+Every recommendation in `REVIEW-competitive-2026.md` has shipped — A1/A2/A3, B1/B2/B3, and all
+four C1 missions in P6. **The gap is no longer capability.** It is that the first ninety seconds
+of the game do not work, and no suite can see it because every defect is a rendering,
+resolution, or sequencing fact rather than a physics fact.
+
+### 1.1 The first lesson's subject is invisible
+
+Gravity Lesson 1 (`n:-4`, The Fall) tells the player, in the brief and in objective 1:
+
+> *"Your only job is to watch two numbers trade: ALT falling, VEL rising."*
+
+Sampled from the running game at the default 1× warp:
+
+| MET | ALT | VEL |
+|---|---|---|
+| 00:00 | 100 km | 3 m/s |
+| 00:04 | 100 km | 42 m/s |
+| 00:08 | 100 km | 80 m/s |
+| 00:10 | **99 km** | 99 m/s |
+| 00:20 | 98 km | 194 m/s |
+| 00:30 | 96 km | 289 m/s |
+
+`fmtKm` (`orbit-academy.html:1106`) rounds to whole kilometres, so **ALT is frozen for the first
+ten seconds and changes four times in thirty while VEL changes every frame.** The "trade" the
+lesson is built on is ~150:1 lopsided in display terms. Objective 1's own completion test is
+`ALT ≤ 92 km` — roughly 25 s of watching a number that reads as broken.
+
+The escape hatch exists (`press . or WARP +`) but is a parenthetical inside objective **2**,
+while the step card holding the player's attention carries objective 1 only.
+
+### 1.2 On a phone, the lesson's other number is not on screen at all
+
+`STRIP_CORE` (`:4924`) is a module-level constant, `['ALT','AP','PE']`. Measured on a 390 px
+viewport, Lesson 1:
+
+```
+strip : ALT 100 km | AP 100 km | PE −6,371 km | ▾ ALL
+VEL   : absent
+```
+
+Objective 2 is *"Watch VEL climb."* On glass it is behind the `▾ ALL` expander. The level's own
+`hud()` rows are appended to the strip and never filtered — deliberately, so L17's
+RESIDUAL/TUG/SIGHT survive — but the **six standard rows are filtered by a global constant that
+no level can influence.** A lesson cannot ask for the row it is teaching.
+
+This is the sharper form of the bug because the level data shows the phone *was* considered:
+
+```js
+// "up top", not "top right": on a phone ALT reads from the strip along the top edge
+```
+
+The comment gets ALT right and misses that VEL, the other half of the same sentence, is gone.
+
+### 1.3 Onboarding toasts stack on the smallest screen
+
+`HINTS.show` (`:3251`) dedupes by message within 4 s but has no queue. On a first phone visit
+`startLevel` fires `hintTwist` (coarse pointer) and `hintExplain` back-to-back, so two dense
+multi-line toasts render simultaneously and **cover the mission panel they are meant to
+support.** `REVIEW-competitive-2026.md` G8 called this out on 1 Aug; it survived because it is
+invisible to a stubbed DOM.
+
+### 1.4 The deeper problem: nothing to do
+
+| Lesson | First objective | Player input | `dv` / `accel` |
+|---|---|---|---|
+| 1 · The Fall | "**Hands off everything.**" | none | `0` / `0` |
+| 2 · The Throw | "**Hands off again**" | none | `0` / `0` |
+| 3 · Newton's Cannonball | "Hold THRUST (W / SPACE)" | **first touch** | `220` / `0.004` |
+| 4 · One Special Speed | "Give one short THRUST burst" | yes | `160` / `0.004` |
+
+**Two consecutive watch-only lessons open the game, and the player cannot thrust in either even
+if they try — the levels ship `dv:0, accel:0`.** The first interactive moment in Orbit Academy is
+Lesson 3 of 4, roughly three minutes in.
+
+§1.1–1.3 are defects. §1.4 is a design decision, and it is the one that matters most.
+
+---
+
+## 2. Part A — the three fixes that are right under any design
+
+These hold whether or not §3 happens: a falling body still needs readable altitude, a lesson
+still needs its own numbers on glass, and onboarding tips still must not stack. **Do these
+first, ship them alone if §3 stalls.**
+
+### A1 · Altitude that moves when the altitude moves
+
+`fmtKm` gains sub-kilometre resolution at low values. **The constraint that makes this safe:**
+`fmtKm` is used by every mission's HUD and by `test-access.js`'s prediction assertions, so the
+change must not alter any value a current test or level reads.
+
+- Below **10 km**, print two decimals (`9.62 km`); below **200 km**, one decimal (`99.8 km`);
+  at or above 200 km, today's behaviour byte-for-byte.
+- Verify by deriving, not quoting: assert `fmtKm` is unchanged for every value at or above the
+  threshold across a swept range, and that Lesson 1's ALT string changes at least **8 times in
+  the first 10 s** of integration (today: **0**).
+
+**Flagged as possibly wrong:** a global threshold may be the wrong shape. If two decimals under
+10 km makes any mission's ENTRY PE or MOON DIST read as noise, the fallback is a per-level
+`altFine` opt-in and no global change at all. Decide from the swept diff, not from taste.
+
+### A2 · A lesson can name the rows it teaches
+
+`STRIP_CORE` becomes the default, not the law:
+
+```js
+const stripRowsFor = L => L.strip || STRIP_CORE;
+```
+
+`L.strip` is set to `['ALT','VEL']` on `n:-4` and `n:-3`. `STRIP_CORE` stays exported and stays
+the value for every other level, so `test-designer.js:747` (ALT/AP/PE on a designed mission) is
+untouched.
+
+`test-mobile.js:187` and `:228` currently assert against the global constant; they become
+assertions about the **effective** strip per level, which is the stronger test — it would have
+caught this bug and did not.
+
+### A3 · One onboarding tip at a time
+
+`HINTS.show` gains a queue: show one, hold the next until the first clears. `UI.toast` is left
+alone — simultaneous toasts are legitimate for mission events, and this is specifically the
+one-time onboarding nudges that must not compete with the panel they explain.
+
+Assert: two `HINTS.show` calls in one `startLevel` produce **one** live toast, and the second
+still arrives.
+
+---
+
+## 3. Part B — the opening itself (**decision required, not yet built**)
+
+> *"Does watching something fall really engage a user? Should that really be the first
+> experience?"* — Charlie, 1 Sep 2026
+
+No, and the data in §1.4 is the argument. But the current sequence is not arbitrary: fall →
+throw → cannonball is Newton's own build, and Lesson 2's closing line is the exact hinge into
+Lesson 3 — *"what if you were thrown so fast that the ground curved away beneath you before you
+could reach it?"* **A fix that discards the build order to buy interactivity trades the game's
+best pedagogy for its worst minute.** Both options below keep the order and change who is
+holding the controls.
+
+### Option B1 — The Cannon (recommended)
+
+Fold lessons 1–3 into **one interactive lesson** on Newton's own apparatus: a cannon on a
+mountain with a muzzle-speed dial. The player fires, and the three beats become the three
+outcomes of their own input:
+
+| Shot | Speed | What happens | Which lesson it replaces |
+|---|---|---|---|
+| 1 | slow | drops, hits ground below | The Fall |
+| 2 | faster | arcs downrange; the DROPPED BALL falls alongside | The Throw |
+| 3 | ~7.9 km/s | the path closes and never touches ground | The Cannonball |
+
+Every beat is caused, retryable in one keypress, and failable. The dropped-ball control
+experiment survives as a permanent companion rather than its own lesson. Basics becomes 2
+lessons (The Cannon, One Special Speed) or is padded back to 4 by promoting existing material.
+
+**Cost, stated honestly — this is the part to weigh:**
+- **`?basics=N` changes meaning.** A teacher's existing `?basics=2` link would open different
+  content. `ROUTE` maps `basics=1..4` to `n:-5+k`. Needs either a frozen alias table or an
+  accepted break.
+- `SAVE.data.done{}` keys for basics completions need migration — the same old-save migration
+  pattern `test-journey.js` already pins.
+- Journey Act I rows, `JRNL` unlock triggers, badges `BASICS 1..4`, and the Field Guide's
+  cross-links all reference the four-lesson shape.
+- Touches `test-tutorial.js`, `test-journey.js`, `test-routing.js`, `test-mobile.js`.
+
+### Option B2 — Hands on the same four lessons (lower blast radius)
+
+Keep four lessons, four deep links, four save keys. Give lessons 1 and 2 a control:
+
+- **Lesson 1 · The Drop** — the player chooses the release height on a slider and presses to
+  release; re-drop is one key. Objective becomes *"drop it from 100 km, then from 10 — which
+  one hits harder?"* Agency, a question, a comparison.
+- **Lesson 2 · The Throw** — the player sets the sideways speed before the throw and races the
+  dropped ball. Objective becomes *"find a speed that lands past the horizon."*
+
+Cheaper, entirely additive, no routing or save consequences. **Weaker:** it is still fundamentally
+a demonstration the player parameterises, not a question they answer. It fixes "no input" without
+fully fixing "nothing at stake."
+
+### Recommendation
+
+**B1.** It is the version that makes the opening minute the game's thesis rather than its
+throat-clearing, and Newton's cannonball is already the best first-five-minutes idea in the
+subject — it is simply buried at lesson 3 today. B2 is the right fallback if the `?basics=`
+break is unacceptable, and the two are not mutually exclusive: B2's slider is B1's speed dial.
+
+**This decision is Charlie's and is not taken by this branch.** Part A ships regardless.
+
+---
+
+## 4. Order of work
+
+1. **A1 + A2 + A3**, one branch, with the suite re-run and the swept `fmtKm` diff recorded.
+2. **Browser-verify in Playwright at 1280×800 and 390×844** — every defect in §1 was invisible
+   to 22 green suites, so a headless pass is not evidence here. Re-measure the §1.1 table and
+   require ALT to move inside the first 2 s.
+3. **Charlie's call on B1 vs B2**, then its own kickoff.
+
+Debts `R16 / R18 / R20` remain open; this walk closed a fragment of R18 (the Workshop's VERIFY
+returns in 99 ms with `✓ FLYABLE` — the feared "reads as a freeze, needs a pending state" is
+unfounded for the default mission) and confirmed no horizontal overflow at 390 px.

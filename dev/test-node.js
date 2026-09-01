@@ -47,7 +47,7 @@ const win = { innerWidth: 1440, innerHeight: 900, devicePixelRatio: 2,
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'orbit-academy.html'), 'utf8');
 const src = html.match(/<script>\n([\s\S]*)<\/script>/)[1] +
-  '\n;globalThis.__M={NODE,G,INPUT,LEVELS,JRNL,startLevel,setLock,elements,hyp,MU_E,R_E,warpVal};\n';
+  '\n;globalThis.__M={NODE,G,INPUT,LEVELS,JRNL,HINTS,startLevel,setLock,elements,hyp,MU_E,R_E,warpVal};\n';
 const sandbox = { document: doc, window: win, localStorage: win.localStorage, performance: win.performance,
   requestAnimationFrame: win.requestAnimationFrame, setTimeout: () => 0, clearTimeout() {}, console,
   Math, JSON, Date, isFinite, isNaN, parseFloat, parseInt, Number, String, Array, Object, Set, Map, Error,
@@ -56,7 +56,7 @@ sandbox.globalThis = sandbox; sandbox.self = sandbox; sandbox.top = sandbox;
 vm.createContext(sandbox);
 try { vm.runInContext(src, sandbox, { filename: 'orbit-academy.html<script>' }); }
 catch (e) { console.error('FAIL  page script threw on load:\n', e); process.exit(1); }
-const { NODE, G, INPUT, LEVELS, JRNL, startLevel, setLock, elements, hyp, MU_E, R_E, warpVal } = sandbox.__M;
+const { NODE, G, INPUT, LEVELS, JRNL, HINTS, startLevel, setLock, elements, hyp, MU_E, R_E, warpVal } = sandbox.__M;
 
 let ok = true;
 const chk = (name, cond, detail) => {
@@ -128,7 +128,11 @@ chk('node lock released on completion', G.S.lock !== 'node', 'lock=' + G.S.lock)
 
 // discoverability: the node hint fires once at Mission 04, pulses the line, never repeats
 (function () {
-  const toastCount = () => els.toasts.children.filter(c => c.textContent.includes('✦ TIP')).length;
+  /* Counted as delivered-OR-queued: first-run hints queue rather than stack (they were
+     covering the mission panel on glass), so "it fired" is no longer "a div appeared this
+     frame". The guarantee under test is unchanged — exactly one, and never again. */
+  const toastCount = () => els.toasts.children.filter(c => c.textContent.includes('✦ TIP')).length
+    + HINTS.q.length;
   const before = toastCount();
   startLevel(LEVELS.find(l => l.n === 4)); frames(2);
   chk('node hint fires on first Mission 04 start', toastCount() === before + 1 && G.predPulse > 0,

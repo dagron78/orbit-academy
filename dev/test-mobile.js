@@ -74,7 +74,8 @@ const html = fs.readFileSync(htmlPath, 'utf8');
 const css = html.match(/<style>([\s\S]*?)<\/style>/)[1].replace(/\/\*[\s\S]*?\*\//g, '');
 const src = html.match(/<script>\n([\s\S]*)<\/script>/)[1] +
   '\n;globalThis.__M={G,LEVELS,SAVE,UI,EXP,JOURNEY,ROUTE,startLevel,warpVal,warpLadderMax,' +
-  'narrowView,coarsePointer,NARROW_W,STRIP_CORE,setLock,elements,dominant,relTo,GLASS,MIRROR};\n';
+  'narrowView,coarsePointer,NARROW_W,STRIP_CORE,stripRowsFor,HINTS,setLock,elements,dominant,relTo,GLASS,MIRROR,'
+  + 'fmtKm,hyp,rk4,adaptDt,R_E,SAVE};\n';
 
 /* `w`/`h` are the viewport the page boots into — the harnesses have always stubbed
    innerWidth/innerHeight, so a narrow boot costs nothing. */
@@ -98,11 +99,17 @@ function boot(url, w, h, seed, coarse) {
     performance: { now: () => clock },
     AudioContext: undefined, webkitAudioContext: undefined };
   if (coarse) win.matchMedia = q => ({ matches: /pointer:\s*coarse/.test(q), media: q });
+  const timers = [];
   const sb = { document: doc, window: win, localStorage: win.localStorage, performance: win.performance,
     requestAnimationFrame: win.requestAnimationFrame,
     location: { search: hashAt < 0 ? u : u.slice(0, hashAt), hash: hashAt < 0 ? '' : u.slice(hashAt),
       href: 'http://x/orbit-academy.html' + u },
-    URLSearchParams, setTimeout: () => 0, clearTimeout() {}, console,
+    URLSearchParams, console,
+    /* Record-only, exactly as inert as the old `() => 0` unless a test drains it on
+       purpose — nothing fires by itself, so every pre-existing assertion is unmoved.
+       `drainTimers` below is what lets the onboarding queue be checked deterministically. */
+    setTimeout: (fn, ms) => { timers.push({ fn, at: (timers.clock || 0) + (ms || 0) }); return timers.length; },
+    clearTimeout() {},
     Math, JSON, Date, isFinite, isNaN, parseFloat, parseInt, Number, String, Array, Object, Set, Map, Error,
     navigator: { userAgent: 'node' }, globalThis: null };
   sb.globalThis = sb; sb.self = sb; sb.top = sb;
@@ -112,7 +119,14 @@ function boot(url, w, h, seed, coarse) {
     if (!cb) throw new Error('main loop stopped'); clock += 1000 / 60; cb(clock); } };
   const fire = (id, type, ev) => { const l = (els[id] && els[id]._on[type]) || [];
     l.forEach(fn => fn(ev)); return l.length; };
-  return { ...sb.__M, els, store, docEl, frames, fire, win, getEl: id => doc.getElementById(id) };
+  /* Advance the fake clock and run every timer due by then, newest scheduling included —
+     the onboarding queue reschedules itself, so this loops until nothing more is due. */
+  const drainTimers = ms => { timers.clock = (timers.clock || 0) + ms;
+    for (let guard = 0; guard < 100; guard++) {
+      const due = timers.filter(t => !t.done && t.at <= timers.clock);
+      if (!due.length) return; due.forEach(t => { t.done = true; t.fn(); }); } };
+  return { ...sb.__M, els, store, docEl, frames, fire, win, drainTimers,
+    getEl: id => doc.getElementById(id) };
 }
 
 let ok = true;
@@ -184,7 +198,8 @@ console.log('\n--- 2. the strip carries the level’s own rows, with real values
   const own = L.hud(P.G.S, L).map(r => r[0]);
   chk('every row the level defines is on the strip', own.every(k => val(s, k) !== null),
     own.join(',') + ' -> ' + s.map(p => p[0]).join(','));
-  chk('…and so are ALT / AP / PE', P.STRIP_CORE.every(k => val(s, k) !== null));
+  chk('…and so are the standard rows this level asks for',
+    P.stripRowsFor(L).every(k => val(s, k) !== null), P.stripRowsFor(L).join(','));
   /* The assertion that a blank strip could not survive. */
   chk('no cell is empty', s.length > 0 && s.every(p => p[0] && p[1] && String(p[1]).trim() !== ''),
     s.length + ' cells');
@@ -225,7 +240,7 @@ console.log('\n--- 3. one writer: no level can show a phone something the deskto
       else if (sv !== tv) bad.push('L' + L.n + ' ' + k + ' strip=' + sv + ' table=' + tv);
       else if (String(sv).trim() === '') bad.push('L' + L.n + ' ' + k + ' blank');
     }
-    for (const k of P.STRIP_CORE) if (val(s, k) !== val(t, k)) bad.push('L' + L.n + ' ' + k + ' disagrees');
+    for (const k of P.stripRowsFor(L)) if (val(s, k) !== val(t, k)) bad.push('L' + L.n + ' ' + k + ' disagrees');
   }
   chk('every custom row of every level reaches the strip with the table’s own text',
     bad.length === 0, bad.length ? bad.slice(0, 4).join(' | ') : withHud.map(l => 'L' + l.n).join(' '));
@@ -543,6 +558,69 @@ console.log('\n--- 11. the glass diet (Payoff P4, debt R5): the pointer decides,
   const calls = (src.match(/UI\.barClear\(\)/g) || []).length;
   chk('the Horizon sim-note and the Wanderer captions read it (R6\'s three call sites)',
     calls >= 3, calls + ' call sites');
+}
+
+/* ---------------------------------------------------------------- */
+console.log('\n--- 12. the first five minutes: a lesson can be followed on glass ---');
+/* Every check here fails against the build of 1 Sep 2026 and none of them could have been
+   written from the desktop: Gravity 1 says "watch two numbers trade, ALT falling and VEL
+   rising", and on a phone VEL was not on the strip while ALT was rounded to a whole
+   kilometre it did not reach for ten seconds. Derived from the levels, never quoted. */
+{
+  const P = boot('?basics=1&go=1', ...PHONE);
+  const L = P.G.L;
+  chk('the level under test is Gravity 1, and it is engine-less by design',
+    L.n === -4 && L.dv === 0 && L.accel === 0);
+
+  /* The lesson names its own two numbers, and they are the two on the strip. */
+  const subject = ['ALT', 'VEL'];
+  const objText = L.objectives.map(o => o.label).join(' ');
+  chk('the objectives really are about ALT and VEL (the claim under test is the level’s own)',
+    subject.every(k => objText.includes(k)), objText.slice(0, 60) + '…');
+  P.UI.updateHud();
+  const s = stripPairs(P);
+  chk('both numbers the lesson teaches are on the strip, unexpanded',
+    subject.every(k => val(s, k) !== null), s.map(p => p[0]).join(','));
+  chk('…and the strip is a summary, not the whole table dumped onto a phone',
+    val(s, 'ECC') === null && val(s, 'PERIOD') === null);
+
+  /* ALT has to MOVE. Integrate the level's own setup with the game's own rk4 and read the
+     formatted string the player would actually see, once per rendered second. */
+  const st = L.setup();
+  let S = [st.x, st.y, st.vx, st.vy], t = 0;
+  const seen = [];
+  for (let sec = 0; sec <= 10; sec++) {
+    seen.push(P.fmtKm(P.hyp(S[0], S[1]) - P.R_E));
+    const target = t + 1;
+    while (t < target) { const dt = Math.min(P.adaptDt(L, S[0], S[1], t), target - t);
+      S = P.rk4(L, S, t, dt, null); t += dt; }
+  }
+  const distinct = new Set(seen).size;
+  chk('ALT changes on screen inside the first two seconds of the first lesson',
+    seen[0] !== seen[2], seen.slice(0, 3).join(' -> '));
+  chk('…and keeps changing — at least 8 distinct readings in the first 10 s',
+    distinct >= 8, distinct + ' distinct: ' + seen.slice(0, 5).join(' ') + '…');
+
+  /* The precision is bought only where it is needed: nothing at cruise altitude moves. */
+  chk('sub-km resolution is confined to low altitude — 200 km and up is unchanged',
+    P.fmtKm(200) === '200 km' && P.fmtKm(1234) === '1,234 km' && P.fmtKm(-6371) === '-6,371 km',
+    [P.fmtKm(200), P.fmtKm(1234), P.fmtKm(-6371)].join(' | '));
+}
+{
+  /* Onboarding tips queue instead of stacking. This is the real path, not a synthetic one:
+     on a coarse pointer startLevel fires hintTwist AND hintExplain in the same tick, which is
+     how two dense multi-line toasts came to cover the mission panel on the smallest screen. */
+  const P = boot('?basics=1&go=1', 390, 730, null, true);   // coarse pointer, first-ever visit
+  const tips = () => P.els.toasts.children.filter(c => c.textContent.includes('TIP')).length;
+  chk('arriving on glass really does fire more than one first-run hint',
+    tips() + P.HINTS.q.length >= 2, tips() + ' live + ' + P.HINTS.q.length + ' queued');
+  chk('but only ONE is on screen — they do not cover the panel they explain',
+    tips() === 1, tips() + ' live, ' + P.HINTS.q.length + ' queued');
+  const queued = P.HINTS.q.length;
+  P.drainTimers(P.HINTS.GAP + 1);
+  chk('…and the rest arrive once it has cleared, none dropped',
+    tips() === 1 + queued, tips() + ' live after draining ' + queued);
+  chk('a hint already claimed never returns', P.HINTS.show('explain', 'again') === false);
 }
 
 console.log(ok ? '\nMOBILE: ALL PASS' : '\nMOBILE: FAILURES ABOVE');

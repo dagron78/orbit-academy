@@ -1103,9 +1103,22 @@ const THRUST_WARP_MAX=50;
 
 const clamp=(v,a,b)=>v<a?a:(v>b?b:v);
 const hyp=Math.hypot;
+/* Sub-kilometre resolution below 200 km, because a readout that does not move cannot teach.
+   Gravity 1's whole instruction is "watch ALT fall while VEL climbs", and at 1× a 100 km drop
+   holds the integer 100 for the first ten seconds — VEL moved every frame, ALT moved never,
+   and the trade the lesson is built on was invisible. At or above ALT_FINE every string is
+   byte-identical to the old function, so no mission's HUD, no prediction assertion and no
+   pinned number moves — the precision is bought only where the readout was standing still.
+
+   ONE decimal was tried first and is not enough: a 100 km drop needs 4.5 s to move 100 m, so
+   the opening seconds still read as frozen. Two decimals put the first change at ~1.4 s, which
+   is what "watch it fall" has to mean. Two also keeps ~4 significant figures across the whole
+   sub-threshold range, so one rule covers 0.06 km and 199.94 km alike. */
+const ALT_FINE=200;
 function fmtKm(v){ v=Math.abs(v)<0.05?0:v;
   if(Math.abs(v)>=1e6) return (v/1e6).toFixed(2)+'M km';
   if(Math.abs(v)>=1e5) return Math.round(v/1000).toLocaleString('en-US')+'k km';
+  if(Math.abs(v)<ALT_FINE&&v!==0) return v.toFixed(2)+' km';
   return Math.round(v).toLocaleString('en-US')+' km';}
 function fmtV(kms){ return Math.abs(kms)>=1? kms.toFixed(2)+' km/s' : Math.round(kms*1000)+' m/s';}
 function fmtDur(s){ if(!isFinite(s)||s<=0) return '—';
@@ -1795,6 +1808,7 @@ const LEVELS=[
   central:EARTH_CENTRAL, rails:[], maxR:5e5, burnupAlt:-1, predFloor:2,
   dv:0, stars:[1e9,1e9], accel:0, warpMax:25, zoom0:0.9, focus0:'ship',
   predHorizon:700, predEvery:200,
+  strip:['ALT','VEL'],          // the two numbers this lesson IS — see stripRowsFor
   setup(){ return {x:0,y:R_E+100,vx:-0.001,vy:0,att:Math.PI/2}; },
   objectives:[
    // "up top", not "top right": on a phone ALT reads from the strip along the top edge
@@ -1815,6 +1829,7 @@ const LEVELS=[
   central:EARTH_CENTRAL, rails:[], maxR:5e5, burnupAlt:-1, predFloor:2, ghost:true,
   dv:0, stars:[1e9,1e9], accel:0, warpMax:25, zoom0:0.55, focus0:'ship',
   predHorizon:700, predEvery:200,
+  strip:['ALT','VEL'],          // the fall is shared, only the travel differs — show both
   setup(){ return {x:0,y:R_E+100,vx:-1.6,vy:0,att:null}; },
   objectives:[
    {label:'Hands off again — this time you were thrown sideways. Watch the cyan line: still falling, just in a curve', sticky:true,
@@ -3248,9 +3263,20 @@ function warpLadderMax(L){ let i=WARP_LADDER.length-1; while(WARP_LADDER[i]>L.wa
 
 /* One-time contextual hints: teach each tool at the mission where it first matters,
    then never mention it again (persisted in SAVE.data.hints). */
+/* One-time onboarding nudges. They QUEUE rather than stack: startLevel can fire two in the
+   same tick (on glass, hintTwist + hintExplain), and two dense multi-line toasts rendered at
+   once cover the mission panel they exist to support — worst exactly where the screen is
+   smallest and the player is newest. UI.toast itself is left alone; simultaneous toasts are
+   legitimate for mission events, and this is only the first-run tips that must not compete.
+   Claiming the key still happens immediately, so "one each, ever" is unchanged. */
 const HINTS={
+  q:[], showing:false, GAP:4600,
   show(key,msg){ const h=SAVE.data.hints=SAVE.data.hints||{};
-    if(h[key]) return false; h[key]=true; SAVE.store(); UI.toast(STR.f('tip',{msg:msg}),'warn'); return true; },
+    if(h[key]) return false; h[key]=true; SAVE.store();
+    this.q.push(STR.f('tip',{msg:msg})); this.pump(); return true; },
+  pump(){ if(this.showing||!this.q.length) return;
+    this.showing=true; UI.toast(this.q.shift(),'warn');
+    setTimeout(()=>{ this.showing=false; this.pump(); },this.GAP); },
 };
 function startLevel(L){
   G.L=L;
@@ -4922,6 +4948,12 @@ const missionTag=L=>(L.n>0&&!L.free&&!L.sandbox?'MISSION '+String(L.n).padStart(
    than index so reordering the table above cannot silently change what a phone shows.
    The level's own hud() rows are appended to these and are never filtered. */
 const STRIP_CORE=['ALT','AP','PE'];
+/* …but a lesson may name its own, because the default cannot know what is being taught.
+   Gravity 1 and 2 are built on the ALT/VEL trade and shipped a strip carrying ALT/AP/PE, so on
+   glass the sentence "watch VEL climb" pointed at a row that was behind the ▾ ALL expander.
+   The level's hud() rows were always exempt from this filter (L17's RESIDUAL/TUG/SIGHT are the
+   puzzle); the six STANDARD rows were not, and no level could reach them. Now one can. */
+const stripRowsFor=L=>(L&&L.strip)||STRIP_CORE;
 const UI={
   toastTimes:{},
   toast(msg,cls){
@@ -5133,7 +5165,7 @@ const UI={
        never drift from the desktop. It carries ALT/AP/PE and, non-negotiably, every row the
        level defines for itself: L17's RESIDUAL/TUG/SIGHT are the puzzle, not decoration. */
     if(narrowView())
-      this.buildStrip(STRIP_CORE.map(k=>rows.find(r=>r[0]===k)).filter(Boolean).concat(extra));
+      this.buildStrip(stripRowsFor(L).map(k=>rows.find(r=>r[0]===k)).filter(Boolean).concat(extra));
     const frac=S.dvLeft/(L.dv/1000);
     $('dvFill').style.width=Math.max(frac*100,0)+'%';
     // the ⚠ LOW chip and the red fill both hang off this one class (SIGNALS dv.low)
