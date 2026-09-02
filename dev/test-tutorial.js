@@ -1,7 +1,7 @@
 // Scripted beginner flying the Gravity Basics lessons (n:-4..-1) through the game's own
 // physics + level data, replicating checkEvents' objective semantics (sticky/needsPrev).
 const C = require('./core.js');
-const { LEVELS, adaptDt, rk4, elements, hyp, MU_E, R_E } = C;
+const { LEVELS, adaptDt, rk4, elements, hyp, MU_E, R_E, CANNON } = C;
 LEVELS.forEach(l => { l.mu = l.central.mu; });
 const L = n => LEVELS.find(l => l.n === n);
 const res = [];
@@ -51,50 +51,74 @@ const seq = order => order.every((v, i) => v === i);
 
 // ---- structure guards ----
 (function () {
-  const lessons = [-4, -3, -2, -1].map(L);
-  report('lessons n:-4..-1 exist, free+tut, titled', lessons.every(l => l && l.free && l.tut && l.tutTitle));
+  const lessons = [-4, -1].map(L);
+  report('both Gravity lessons exist, free+tut, titled', lessons.every(l => l && l.free && l.tut && l.tutTitle));
   report('missions n:1..12 untouched in count', [...Array(12)].every((_, i) => L(i + 1)));
   report('Flight School n:0 now has 9 steps (6 classic + 3 maneuver-node)', L(0) && L(0).objectives.length === 9);
-  report('NEXT chain -4→-3→-2→-1→0→1 is unbroken', [-4, -3, -2, -1, 0].every(n => L(n + 1)));
-  report('engine truly off in lessons 1–2', [L(-4), L(-3)].every(l => l.dv === 0 && l.accel === 0));
+  /* The n values are deliberately non-contiguous now (-4 then -1): One Special Speed kept
+     its own save key rather than being renumbered onto one another lesson already owned. */
+  report('the basics chain reaches Flight School and the grid', [-4, -1, 0].every(n => L(n)) && L(1));
+  report('the cannon has no engine at all — the muzzle is the only input',
+    L(-4).dv === 0 && L(-4).accel === 0 && L(-4).cannon === true);
   const pure = lessons.every(l => l.objectives.every(o => !String(o.test).includes('G.')));
   report('lesson objectives are pure-state (no G refs, headless-safe)', pure);
 })();
 
-// ---- Lesson 1: The Fall — hands off, win on the way down ----
-(function () { const lv = L(-4);
-  const r = runLesson(lv, () => ({}), 600);
-  report('L-4 The Fall completes hands-off', r.win && seq(r.order) && r.S.dvUsed === 0,
-    `t=${Math.round(r.S.t)} s, v=${hyp(r.S.vx, r.S.vy).toFixed(2)} km/s at win`);
-})();
+/* ---- Lesson 1: Newton's Cannon — three SHOTS, not one flight ----------------------------
+   The fold's whole risk is that a beat gets lost, so this re-derives all three from the
+   game's own rk4 rather than trusting the level: a slow shot must land, a faster one must
+   land far, and one must stop landing. Each shot is its own sim, exactly as CANNON.fire()
+   makes it, and the beats have to survive across them or the objectives can never complete. */
+(function () {
+  const lv = L(-4);
+  CANNON.reset();
+  const fire = v => {
+    CANNON.set(v);
+    const st = lv.setup();
+    const S = { t: 0, x: st.x, y: st.y, vx: st.vx, vy: st.vy, flags: {} };
+    for (let i = 0; i < 400000; i++) {
+      const dt = adaptDt(lv, S.x, S.y, S.t);
+      const ns = rk4(lv, [S.x, S.y, S.vx, S.vy], S.t, dt, null);
+      S.x = ns[0]; S.y = ns[1]; S.vx = ns[2]; S.vy = ns[3]; S.t += dt;
+      lv.tick(S, lv);
+      if (S.flags.down || S.flags.orbited) break;
+    }
+    return S;
+  };
+  report('the muzzle dial clamps to its own range', (() => {
+    CANNON.set(-99); const lo = CANNON.v; CANNON.set(1e6); const hi = CANNON.v;
+    return lo === CANNON.MIN && hi === CANNON.MAX;
+  })(), `${CANNON.MIN}–${CANNON.MAX} km/s`);
+  CANNON.reset();
 
-// ---- Lesson 2: The Throw — hands off, lands downrange ----
-(function () { const lv = L(-3);
-  const r = runLesson(lv, () => ({}), 600);
-  report('L-3 The Throw completes hands-off, well downrange', r.win && seq(r.order) && r.S.x < -150,
-    `downrange=${Math.round(-r.S.x)} km`);
-  const g = r.S.flags.g;
-  const galt = g ? hyp(g.x, g.y) - R_E : 1e9;
-  report('L-3 Galileo ghost: dropped ball falls straight and lands with you',
-    !!g && Math.abs(g.x) < 1 && galt < 8,
-    g ? `ghost x=${g.x.toFixed(2)} km, alt=${galt.toFixed(1)} km at win` : 'no ghost state');
-})();
+  const slow = fire(1.0);
+  const drS = Math.round(CANNON.downrange(slow));
+  report('shot 1 (slow) lands — the old Lesson 1 beat, now caused by the player',
+    slow.flags.down === true && CANNON.beats.fell === true, `${drS} km downrange`);
+  report('…and Galileo\'s dropped ball still falls straight beside it',
+    !!slow.flags.g && Math.abs(slow.flags.g.x) < 1,
+    slow.flags.g ? `ghost x=${slow.flags.g.x.toFixed(2)} km` : 'no ghost');
+  report('one slow shot is NOT enough — the far beat stays unearned',
+    CANNON.beats.far === false && CANNON.beats.orbit === false);
 
-// ---- Lesson 3: Cannonball — hold thrust until the path misses the ground ----
-(function () { const lv = L(-2);
-  const r = runLesson(lv, (S, done) => ({ thrust: !done[2] }), 3600);
-  const o = elements(MU_E, r.S.x, r.S.y, r.S.vx, r.S.vy);
-  const ok = r.win && seq(r.order) && o.e < 1 && o.rp - R_E >= 100 && r.S.dvUsed * 1000 <= lv.dv;
-  report('L-2 Cannonball reaches orbit under budget', ok,
-    `dv=${Math.round(r.S.dvUsed * 1000)} m/s (budget ${lv.dv}), Pe=${Math.round(o.rp - R_E)} km`);
-})();
+  const far = fire(6.0);
+  const drF = Math.round(CANNON.downrange(far));
+  report('shot 2 (faster) lands much farther — the old Lesson 2 beat',
+    far.flags.down === true && CANNON.beats.far === true && drF > drS * 3,
+    `${drS} km -> ${drF} km`);
+  report('…and it still has not reached orbit', CANNON.beats.orbit === false);
 
-// ---- Lesson 3 fail path: never burn -> friendly ground lesson, not a soft-lock ----
-(function () { const lv = L(-2);
-  const r = runLesson(lv, () => ({}), 4000);
-  report('L-2 no-burn path fails with the coaching message',
-    !r.win && typeof r.failMsg === 'string' && r.failMsg.includes('7.8'),
-    `t=${Math.round(r.S.t)} s to impact`);
+  const orb = fire(8.0);
+  const o = elements(MU_E, orb.x, orb.y, orb.vx, orb.vy);
+  report('shot 3 (~8 km/s) never lands — the old Lesson 3 beat',
+    orb.flags.orbited === true && CANNON.beats.orbit === true &&
+    o.e < 1 && o.rp - R_E >= 20 && !orb.flags.down,
+    `Pe=${Math.round(o.rp - R_E)} km, e=${o.e.toFixed(3)}`);
+
+  report('all three objectives now read done, in order',
+    lv.objectives.every(ob => ob.test(orb, lv) === true));
+  report('the beats survive a re-fire, which is what makes the lesson completable',
+    (() => { fire(1.0); return lv.objectives.every(ob => ob.test(orb, lv) === true); })());
 })();
 
 // ---- Lesson 4: raise Ap prograde, then retro-lock and bring it back ----
@@ -157,7 +181,7 @@ const win = { innerWidth: 1440, innerHeight: 900, devicePixelRatio: 2,
   AudioContext: undefined, webkitAudioContext: undefined };
 const html = fs.readFileSync(path.join(__dirname, '..', 'orbit-academy.html'), 'utf8');
 const src = html.match(/<script>\n([\s\S]*)<\/script>/)[1] +
-  '\n;globalThis.__T={G,UI,INPUT,LEVELS,warpVal,NODE,WAND};\n';
+  '\n;globalThis.__T={G,UI,INPUT,LEVELS,warpVal,NODE,WAND,CANNON};\n';
 const sandbox = { document: doc, window: win, localStorage: win.localStorage, performance: win.performance,
   requestAnimationFrame: win.requestAnimationFrame,
   setTimeout: fn => (timeouts.push(fn), timeouts.length), clearTimeout() {},
@@ -169,7 +193,7 @@ let loadErr = null;
 try { vm.runInContext(src, sandbox, { filename: 'orbit-academy.html<script>' }); } catch (e) { loadErr = e; }
 report('page script loads under the UI harness', !loadErr, loadErr && loadErr.message);
 if (!loadErr) {
-  const { G, UI, INPUT, LEVELS, NODE, WAND } = sandbox.__T;
+  const { G, UI, INPUT, LEVELS, NODE, WAND, CANNON } = sandbox.__T;
   const flush = () => { while (timeouts.length) timeouts.shift()(); };
   function frames(n) { for (let i = 0; i < n; i++) { const cb = rafPending; rafPending = null;
     if (!cb) throw new Error('main loop stopped'); clock += 1000 / 60; cb(clock); } }
@@ -189,12 +213,18 @@ if (!loadErr) {
   // the lesson arc itself runs on the grid path — its n+1 chaining is what this suite pins
   UI.openBriefing(LEVELS.find(l => l.n === -4));
   report('the Lesson 1 briefing opens (grid path)', G.mode === 'brief' &&
-    els.bfTag.textContent === 'GRAVITY · LESSON 1 OF 4', `bfTag="${els.bfTag.textContent}"`);
+    els.bfTag.textContent === 'GRAVITY · LESSON 1 OF 2', `bfTag="${els.bfTag.textContent}"`);
   report('no-engine lessons say so in the briefing', els.bfMeta._html.includes('NO ENGINE'));
   const arc = [
-    { name: 'L-4 The Fall', frames: 900, drive: () => { G.warpIdx = 2; } },
-    { name: 'L-3 The Throw', frames: 900, drive: () => { G.warpIdx = 2; } },
-    { name: 'L-2 Cannonball', frames: 900, drive: () => { INPUT.thrust = true; G.warpIdx = 1; } },
+    /* The cannon is driven the way a player drives it: wait for the shot to come to rest,
+       wind the muzzle up, fire again. Nothing here holds thrust — there is no engine. */
+    { name: 'L-4 Newton\'s Cannon', frames: 4000, drive: () => {
+        if (!G.rest) return;                       // a shot is in the air; let it fly
+        if (!CANNON.beats.fell) CANNON.set(1.0);
+        else if (!CANNON.beats.far) CANNON.set(6.0);
+        else if (!CANNON.beats.orbit) CANNON.set(8.0);
+        else return;
+        CANNON.fire(); } },
     { name: 'L-1 One Special Speed', frames: 900, drive: () => {
         G.warpIdx = 1;
         if (!G.objDone[1]) { INPUT.thrust = true; }
@@ -231,7 +261,7 @@ if (!loadErr) {
   report('the arc lands on Mission 01', els.bfTag.textContent.startsWith('MISSION 01'),
     `bfTag="${els.bfTag.textContent}"`);
   report('THRUST hidden in engine-less lessons, shown once the engine exists',
-    JSON.stringify(thrustVis) === JSON.stringify([false, false, true, true, true]),
+    JSON.stringify(thrustVis) === JSON.stringify([false, true, true]),
     `visible per leg: ${thrustVis.join(',')}`);
 }
 

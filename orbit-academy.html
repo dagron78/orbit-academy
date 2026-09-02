@@ -220,6 +220,20 @@
   #dsProblems{margin:10px 0 0;padding-left:0;list-style:none}
   #dsProblems li{font-family:var(--mono);font-size:11px;letter-spacing:.05em;color:var(--bad);line-height:1.8}
   #dsProblems li::before{content:"✕ ";font-weight:700}
+  /* The cannon's dial. It takes the same bottom-left slot the maneuver-node pod uses — the
+     established home for a control you hold DURING flight — because the top-left corner is
+     the mission panel's and a pod dropped there lands squarely on the objectives. The two
+     never coexist: a level with dv:0 has nothing for a node to burn. */
+  #cannonPod{left:14px;bottom:148px;width:196px;background:var(--panel);
+    border:1px solid rgba(var(--amberRGB),.5);border-radius:9px;padding:9px 11px;
+    pointer-events:auto;backdrop-filter:blur(6px)}
+  #cannonPod .ntitle{font-size:9.5px;letter-spacing:.14em;color:var(--amber);margin-bottom:5px}
+  .cdial{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0}
+  .cdial span{font-family:var(--mono);font-size:14px;color:var(--amber);letter-spacing:.04em;white-space:nowrap}
+  .cdial .kbtn{min-width:44px;min-height:44px;justify-content:center}
+  #cannonPod .cfire{width:100%;min-height:44px;justify-content:center}
+  #cannLast{margin-top:8px;font-family:var(--mono);font-size:10.5px;color:var(--dim);
+    letter-spacing:.05em;text-align:center;min-height:13px}
   #dsVerdict{margin-top:12px;font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;
     line-height:1.7;color:var(--dim);border-left:2px solid var(--line);padding-left:10px}
   #dsVerdict.ok{color:var(--good)}
@@ -550,6 +564,15 @@
     #toasts{top:calc(var(--stripH,52px) + var(--panelH,0px) + 14px)}
     /* both of these used a hard-coded 96px, which the wrapped bar overruns by ~60px */
     #tutPrompt,#surveyPod{bottom:calc(var(--barH,150px) + 10px)}
+    /* Compact on glass: dial and trigger share one row and the last-shot line goes, because
+       the strip already carries MUZZLE and SHOTS. A phone has to fit the objectives, a toast
+       and this pod between one strip and one step card, and the tall form does not leave the
+       toast anywhere to land that is not on top of it. */
+    #cannonPod{bottom:calc(var(--barH,150px) + var(--stepH,0px) + 20px);left:10px;
+      width:auto;max-width:calc(100% - 20px);display:flex;align-items:center;gap:8px;padding:7px 9px}
+    #cannonPod .ntitle,#cannLast{display:none}
+    .cdial{margin:0;gap:6px}
+    #cannonPod .cfire{width:auto;padding-left:12px;padding-right:12px}
     .card{padding:16px 18px}
     /* keyboard hints are dead weight on a phone, and they are what makes the controls tall */
     .kbtn small{display:none}
@@ -668,6 +691,15 @@
 
 <div class="hud" id="toasts"></div>
 <div class="hud" id="tutPrompt"></div>
+
+<div class="hud" id="cannonPod" style="display:none">
+  <div class="ntitle pkeep">💫 MUZZLE SPEED</div>
+  <div class="cdial"><button class="kbtn" id="cannLess" aria-label="Lower the muzzle speed">◀<small>&larr;</small></button>
+    <span id="cannVal" aria-live="polite">2.00 km/s</span>
+    <button class="kbtn" id="cannMore" aria-label="Raise the muzzle speed">▶<small>&rarr;</small></button></div>
+  <button class="kbtn cfire" id="cannFire">▮ FIRE<small>&#9166; ENTER</small></button>
+  <div id="cannLast"></div>
+</div>
 
 <div class="hud" id="surveyPod" style="display:none">
   <div id="survObs"></div>
@@ -1176,7 +1208,18 @@ const SAVE={data:{unlocked:1,stars:{},best:{},runs:{},muted:false,explain:false,
     if(d.epilogueSeen&&d.ehtSeen===undefined) this.data.ehtSeen=true;
     // pre-P6 saves: under the old chain arithmetic, unlocked=15 could only mean "M14 won"
     // (15/16/17 are free and never wrote it) — such a player has earned the P6 missions
-    if(d.unlocked===15) this.data.unlocked=18; } }catch(e){} },
+    if(d.unlocked===15) this.data.unlocked=18;
+    /* Pre-cannon saves: Gravity Basics was four lessons at l-4..l-1 and is now two. The
+       cannon (l-4) is credited to anyone who finished the OLD lesson 3, Newton's Cannonball
+       at l-2 — that is the beat the folded lesson is judged on, so a player who only ever
+       watched The Fall is not handed a lesson they never flew. l-3 and l-2 then have no
+       level to name and are dropped, so the grid and the Journey cannot count a lesson that
+       no longer exists. l-1 keeps its own key and needs no migration at all. */
+    const dn=this.data.done;
+    if(dn&&(dn['l-3']!==undefined||dn['l-2']!==undefined)){
+      if(dn['l-2']) dn['l-4']=true;
+      delete dn['l-3']; delete dn['l-2']; this.store();
+    } } }catch(e){} },
   store(){ try{ localStorage.setItem('orbit-academy-v1',JSON.stringify(this.data)); }catch(e){} }};
 SAVE.load();
 
@@ -1382,6 +1425,7 @@ const STR={
   freeFlight:'Free flight — no objectives',
   freeFlightObj:'Free flight — explore the Earth–Moon system',
   orbitOf:'ORBIT · {body}',
+  sayMuzzle:'Muzzle speed {v} kilometres per second',
   flightTip:'FLIGHT TIP — {tip}',
   missionComplete:'Mission Complete',
   missionFailed:'Mission Failed',
@@ -1803,77 +1847,87 @@ const LAG_L1=lagSolve(lagRadial,0.5*R_MOON_ORB,0.99*R_MOON_ORB);
 const LAG_L2=lagSolve(lagRadial,1.01*R_MOON_ORB,1.35*R_MOON_ORB);
 const LAG_L3=lagSolve(lagRadial3,0.8*R_MOON_ORB,1.2*R_MOON_ORB);
 
+/* ============================== THE CANNON ==============================
+   Newton's own apparatus, and the game's opening minute.
+
+   The four Gravity lessons used to open with two the player could only WATCH: The Fall and
+   The Throw both shipped dv:0 AND accel:0, so the first interactive moment in Orbit Academy
+   was lesson 3 of 4. The pedagogy was right and the sequencing was wrong — fall, then throw,
+   then cannonball is Newton's own build, and the answer was never to reorder it but to put
+   the player's hand on it. So the three beats become three SHOTS of one lesson:
+
+     slow           it falls and lands, close by          (was: The Fall)
+     faster         it lands a long way downrange         (was: The Throw)
+     ~7.85 km/s     the path closes and it never lands    (was: Newton's Cannonball)
+
+   Same physics, same order, same Galileo control experiment — but every beat is now caused,
+   retryable in one keypress, and comparable against the arcs of every shot before it, which
+   is the diagram Newton actually drew.
+
+   The beats live HERE rather than in G.objDone because a shot is a startLevel() call: the
+   objectives must survive re-firing, so they read this and the tick writes it. */
+const CANNON={
+  MIN:1.0, MAX:9.0, STEP:0.25, START:2.0, FAR:1000,   // FAR in km of downrange = "past the horizon"
+  v:2.0, shots:0, arcs:[], beats:{fell:false,far:false,orbit:false}, last:'', lastKm:null,
+  reset(){ this.v=this.START; this.shots=0; this.arcs.length=0; this.last=''; this.lastKm=null;
+    this.beats={fell:false,far:false,orbit:false}; },
+  set(v){ const st=this.STEP;
+    this.v=Math.round(clamp(v,this.MIN,this.MAX)/st)*st; },
+  nudge(d){ this.set(this.v+d*this.STEP); },
+  /* Downrange along the surface from the muzzle, which sits at angle +90 deg. */
+  downrange(S){ return Math.abs(normDeg((Math.atan2(S.y,S.x)-Math.PI/2)/DEG))*DEG*R_E; },
+};
+
+
 const LEVELS=[
 /* ---- GRAVITY BASICS — the on-ramp: from "things fall" to "orbit is falling sideways".
-   Additive tutorial lessons (n:-4..-1). The grid renders in array order; free:true skips
-   the unlock gate; consecutive n values chain the NEXT button straight into Flight School. */
-{ n:-4, free:true, tut:true, tutTitle:'GRAVITY 1 · THE FALL', badge:'BASICS 1', name:'The Fall', patch:'🍎', tag:'GRAVITY · LESSON 1 OF 4',
+   Additive tutorial lessons. free:true skips the unlock gate. The n values are -4 and -1
+   and are deliberately NOT contiguous: folding the old -3 and -2 into the cannon would have
+   renumbered One Special Speed onto a key another lesson already owned in every existing
+   save, so it keeps its own. Players never see an n. */
+{ n:-4, free:true, tut:true, cannon:true, tutTitle:'GRAVITY 1 · THE CANNON', badge:'BASICS 1',
+  name:'Newton’s Cannon', patch:'💫', tag:'GRAVITY · LESSON 1 OF 2',
   central:EARTH_CENTRAL, rails:[], maxR:5e5, burnupAlt:-1, predFloor:2,
-  dv:0, stars:[1e9,1e9], accel:0, warpMax:25, zoom0:0.9, focus0:'ship',
-  predHorizon:700, predEvery:200,
-  strip:['ALT','VEL'],          // the two numbers this lesson IS — see stripRowsFor
-  setup(){ return {x:0,y:R_E+100,vx:-0.001,vy:0,att:Math.PI/2}; },
+  dv:0, stars:[1e9,1e9], accel:0, warpMax:100, warp0:3, zoom0:0.05, focus0:'earthc',
+  predHorizon:9000, predEvery:200,
+  strip:['ALT','VEL'],          // the two numbers every shot is read by — see stripRowsFor
+  setup(){ return {x:0,y:R_E+100,vx:-CANNON.v,vy:0,att:null}; },
+  hud:(S)=>[['MUZZLE',CANNON.v.toFixed(2)+' km/s'],['SHOTS',String(CANNON.shots)],
+            ['LAST',CANNON.lastKm===null?'—':fmtKm(CANNON.lastKm)]],
   objectives:[
-   // "up top", not "top right": on a phone ALT reads from the strip along the top edge
-   {label:'Hands off everything. Watch ALT up top — gravity is already pulling you down', sticky:true,
-    test:(S)=>hyp(S.x,S.y)-R_E<=92},
-   {label:'Watch VEL climb — the longer you fall, the faster you go (press . or WARP + to speed up time)', sticky:true, needsPrev:true,
-    test:(S)=>hyp(S.vx,S.vy)>=0.8},
-   {label:'Ride it all the way down. This is a simulator — nothing here can hurt you', sticky:true, needsPrev:true,
-    test:(S)=>hyp(S.x,S.y)-R_E<=6}],
-  fail(){ return null; },
-  brief:{
-    phys:'Before rockets, before orbits, there is one plain fact: things fall. Let go of anything near a planet and it picks up speed downward — here, about 9.5 m/s of extra speed every second, and it never stops adding. You are about to be let go, 100 km up, with no engine at all. Your only job is to watch two numbers trade: ALT falling, VEL rising.',
-    hist:'The story goes that a falling apple set Isaac Newton wondering, in 1666, how far up gravity reaches. His answer — all the way to the Moon and beyond — is the idea this whole academy is built on.',
-    tip:'You cannot fail this lesson. The cyan line ahead of your ship is your future — and right now, it points straight down.'},
-  fact:'Height traded for speed: that exchange you just watched powers everything you will fly here. In vacuum everything falls at the same rate — Apollo 15 dropped a hammer and a feather on the Moon to prove it. Next: what happens if you are moving sideways while you fall?'},
-
-{ n:-3, free:true, tut:true, tutTitle:'GRAVITY 2 · THE THROW', badge:'BASICS 2', name:'The Throw', patch:'⚾', tag:'GRAVITY · LESSON 2 OF 4',
-  central:EARTH_CENTRAL, rails:[], maxR:5e5, burnupAlt:-1, predFloor:2, ghost:true,
-  dv:0, stars:[1e9,1e9], accel:0, warpMax:25, zoom0:0.55, focus0:'ship',
-  predHorizon:700, predEvery:200,
-  strip:['ALT','VEL'],          // the fall is shared, only the travel differs — show both
-  setup(){ return {x:0,y:R_E+100,vx:-1.6,vy:0,att:null}; },
-  objectives:[
-   {label:'Hands off again — this time you were thrown sideways. Watch the cyan line: still falling, just in a curve', sticky:true,
-    test:(S)=>S.x<=-40},
-   {label:'Check the DROPPED BALL beside you — you are both losing height together', sticky:true, needsPrev:true,
-    test:(S)=>hyp(S.x,S.y)-R_E<=55},
-   {label:'Come down — a long way from where you started', sticky:true, needsPrev:true,
-    test:(S)=>hyp(S.x,S.y)-R_E<=6}],
-  // Galileo's control experiment: a ball dropped from the same point at the same
-  // moment, integrated by the same rk4 — the fall is shared, only the travel differs
-  tick(S,L){ const g=S.flags.g||(S.flags.g={x:0,y:R_E+100,vx:0,vy:0,t:S.t});
+   {label:'Aim low and FIRE (⏎) — a slow shot falls and lands, like anything thrown', sticky:true,
+    test:()=>CANNON.beats.fell},
+   {label:'Wind the MUZZLE speed up (← →) and fire again — the landing point slides away around the planet', sticky:true, needsPrev:true,
+    test:()=>CANNON.beats.far},
+   {label:'Keep going. Find the speed where the ground curves away as fast as you fall, and it never lands', sticky:true, needsPrev:true,
+    test:()=>CANNON.beats.orbit}],
+  /* Galileo's control experiment survives the fold: a ball simply DROPPED from the muzzle at
+     the same moment, integrated by the same rk4. The fall is shared; only the travel differs. */
+  tick(S,L){
+    const alt=hyp(S.x,S.y)-R_E;
+    const g=S.flags.g||(S.flags.g={x:0,y:R_E+100,vx:0,vy:0,t:S.t});
     const dt=S.t-g.t; g.t=S.t;
     if(dt>0&&hyp(g.x,g.y)-R_E>0.4){ const ns=rk4(L,[g.x,g.y,g.vx,g.vy],S.t,dt,null);
-      g.x=ns[0];g.y=ns[1];g.vx=ns[2];g.vy=ns[3]; } },
+      g.x=ns[0];g.y=ns[1];g.vx=ns[2];g.vy=ns[3]; }
+    /* A closed path clear of the ground is the whole point, and it is true the instant the
+       ball leaves the muzzle — no need to fly a whole revolution to be told so. */
+    const o=elements(MU_E,S.x,S.y,S.vx,S.vy);
+    if(o.e<1&&o.rp-R_E>=20){ CANNON.beats.orbit=true; S.flags.orbited=true; }
+    if(alt<=2&&!S.flags.down){
+      S.flags.down=true;
+      const dr=CANNON.downrange(S);
+      CANNON.beats.fell=true;
+      if(dr>=CANNON.FAR) CANNON.beats.far=true;
+      CANNON.lastKm=dr; CANNON.last=Math.round(dr).toLocaleString('en-US')+' km downrange';
+      S.flags.missKm=dr;
+    } },
   fail(){ return null; },
   brief:{
-    phys:'Throw a ball and it does not fall any slower — it falls while it travels, and the two motions together draw a curve. This time you start with the same 100 km of height plus 1.6 km/s of sideways speed. And you will not fall alone: a second ball is simply DROPPED from the same spot at the same moment. Race it down and watch what the sideways speed does — and what it does not do.',
-    hist:'Galileo worked this out four centuries ago: the fall and the sideways travel are two separate stories happening at once. Drop one ball and throw another level with it — they hit the ground at almost the same moment.',
-    tip:'Keep an eye on the grey DROPPED BALL and its ALT tag. You both lose height together; only the ground you cover differs.'},
-  fact:'You covered about 230 km before touching down, yet the fall itself took the same time as Lesson 1. Which raises a question: what if you were thrown so fast that the ground curved away beneath you before you could reach it?'},
-
-{ n:-2, free:true, tut:true, tutTitle:'GRAVITY 3 · THE CANNONBALL', badge:'BASICS 3', name:'Newton’s Cannonball', patch:'💫', tag:'GRAVITY · LESSON 3 OF 4',
-  central:EARTH_CENTRAL, rails:[], maxR:5e5, burnupAlt:-1, predFloor:2,
-  dv:1500, stars:[1e9,1e9], accel:0.04, warpMax:25, zoom0:0.05, focus0:'earthc',
-  predHorizon:9000, predEvery:200,
-  setup(){ return {x:0,y:R_E+150,vx:-6.9,vy:0,att:null,lock:'pro'}; },
-  objectives:[
-   {label:'Hold THRUST (W / SPACE) — your nose is locked along your path, so every bit of burn is sideways speed', sticky:true,
-    test:(S)=>S.dvUsed*1000>=60},
-   {label:'Watch the end of the cyan line — your landing point — slide farther around the planet', sticky:true, needsPrev:true,
-    test:(S)=>{const o=elements(MU_E,S.x,S.y,S.vx,S.vy); return o.e<1&&o.rp-R_E>=-1200;}},
-   {label:'Keep burning until the path clears the ground all the way around — you keep falling, and keep missing', sticky:true, needsPrev:true,
-    test:(S)=>{const o=elements(MU_E,S.x,S.y,S.vx,S.vy); return o.e<1&&o.rp-R_E>=100;}}],
-  fail(S){ if(hyp(S.x,S.y)-R_E<0.5) return 'Down you came — not quite enough sideways speed. It takes about 7.8 km/s at this height. Press R and keep that burn going.'; return null; },
-  brief:{
-    phys:'Newton asked: fire a cannonball sideways from a high mountain, faster and faster — what happens? Slow, and it lands nearby. Faster, and it lands farther away. And at one particular speed, the ground curves away beneath it exactly as fast as it falls — so it comes all the way around to where it started. Still falling the whole time. Just always missing.',
-    hist:'Newton drew exactly this thought experiment in the 1680s to argue that the Moon is a cannonball that never lands — the same pull that drops an apple keeps it circling. You are about to prove him right by hand.',
-    tip:'Nothing to steer — your attitude is locked along your path. Hold thrust and keep your eye on where the cyan line ends.'},
-  fact:'That is all an orbit is: falling forever, and missing the ground. At this height it takes about 7.8 km/s of sideways speed — around Mach 23. Nothing holds you up there except how fast you are going sideways.'},
-
-{ n:-1, free:true, tut:true, tutTitle:'GRAVITY 4 · ONE SPECIAL SPEED', badge:'BASICS 4', name:'One Special Speed', patch:'⭕', tag:'GRAVITY · LESSON 4 OF 4',
+    phys:'Newton asked: fire a cannonball sideways from a high mountain, faster and faster — what happens? Slow, and it lands nearby. Faster, and it lands farther away. And at one particular speed, the ground curves away beneath it exactly as fast as it falls, so it comes all the way around to where it started. Still falling the whole time. Just always missing. You have the cannon: set the muzzle speed, fire, and read where it lands.',
+    hist:'Newton drew exactly this thought experiment in the 1680s to argue that the Moon is a cannonball that never lands — the same pull that drops an apple keeps it circling. Galileo had already supplied the other half: drop one ball and throw another level with it, and they hit the ground together. Watch the grey DROPPED BALL beside you and you are checking his claim with every shot.',
+    tip:'← → set the muzzle speed, ⏎ ENTER fires, R starts the lesson over. Every arc you fire stays on screen, so you are drawing Newton’s diagram yourself.'},
+  fact:'That is all an orbit is: falling forever, and missing the ground. From 100 km up it takes about 7.85 km/s of sideways speed — around Mach 23. Nothing holds you up there except how fast you are going sideways.'},
+{ n:-1, free:true, tut:true, tutTitle:'GRAVITY 2 · ONE SPECIAL SPEED', badge:'BASICS 2', name:'One Special Speed', patch:'⭕', tag:'GRAVITY · LESSON 2 OF 2',
   central:EARTH_CENTRAL, rails:[], maxR:5e5, burnupAlt:-1,
   dv:400, stars:[1e9,1e9], accel:0.02, warpMax:100, zoom0:0.045, focus0:'earthc',
   predHorizon:9000, predEvery:200,
@@ -3289,7 +3343,11 @@ function startLevel(L){
     lock:st.lock||null,
     dvLeft:L.dv/1000, dvUsed:0, flags:{}, trail:[], trailAcc:0, dvWarned:false};
   G.objDone=L.objectives.map(()=>false);
-  G.warpIdx=0; G.over=null; G.particles.length=0; G.pred=null; G.predAt=-1e9;
+  /* Most levels open at 1x. The cannon does not: a shot takes 147 s of flight at 1 km/s and
+     969 s at 7.75, so at real time the lesson would be the very "watch a number not move"
+     problem it exists to fix. It opens wound on, and the ladder is still the player's. */
+  G.warpIdx=L.warp0!==undefined?Math.min(L.warp0,warpLadderMax(L)):0;
+  G.over=null; G.rest=null; G.particles.length=0; G.pred=null; G.predAt=-1e9;
   REC.start();                              // every run is recorded; keeping it is endLevel's call
   G.run=null;
   /* A shared run is the ghost for as long as you keep flying the mission it belongs to, so a
@@ -3411,7 +3469,11 @@ function step(realDt){
   let steps=0;
   const fine=INPUT.fine||INPUT.fineLatch;
   const eff=L.accel*(fine?0.1:1);
-  while(remain>1e-9&&steps<3500&&!G.over){
+  /* G.rest is G.over's resumable sibling: the shot is over, the LESSON is not. Newton's
+     cannon fires again and again, and a landed ball must stop integrating without ending
+     anything — without it the ball sails on through the planet, since basics levels set
+     burnupAlt:-1 and have no crash to catch them. Cleared by startLevel, like G.over. */
+  while(remain>1e-9&&steps<3500&&!G.over&&!G.rest){
     // attitude control (locks track inside substeps; manual rotation applied per frame outside)
     if(S.lock){
       if(S.lock==='node'){
@@ -3452,6 +3514,9 @@ function step(realDt){
 function checkEvents(){
   const L=G.L,S=G.S;
   if(L.tick) L.tick(S,L,G.objDone);
+  /* The shot is spent: stop integrating, keep the lesson open, and let the pod ask for the
+     next one. G.rest rather than endLevel, because landing is a RESULT here, not a failure. */
+  if(L.cannon&&S.flags.down&&!G.rest){ G.rest=true; AUD.blip(180,0.18,'sine',0.05); CANNON.sync(); }
   // objectives
   let allDone=L.objectives.length>0;
   L.objectives.forEach((o,i)=>{
@@ -3484,7 +3549,8 @@ function checkEvents(){
 function endLevel(win,msg,boom){
   if(G.over) return;
   G.over={win,msg};
-  if(win&&JRNL.MISSION_CARDS[G.L.n]) JRNL.unlock(JRNL.MISSION_CARDS[G.L.n]);
+  const cards=JRNL.MISSION_CARDS[G.L.n];
+  if(win&&cards) [].concat(cards).forEach(c=>JRNL.unlock(c));
   INPUT.thrust=false; AUD.thrust(false);
   if(boom){ G.over.boom=true; spawnBoom(); }
   if(win){ AUD.win(); } else { AUD.fail(); }
@@ -4350,6 +4416,17 @@ function render(now){
       ctx.fillStyle=ctx.strokeStyle; ctx.fillText(nm,sx+8,sy-6);
     }
   }
+  /* Spent shots, faintest first. This is the lesson's whole argument in one picture: the
+     same cannon, the same fall, a longer and longer miss — until one of them stops landing. */
+  if(G.L&&G.L.cannon&&CANNON.arcs.length){
+    ctx.lineWidth=1;
+    CANNON.arcs.forEach((a,i)=>{
+      ctx.strokeStyle=PC.a('amber',0.08+0.10*(i+1)/CANNON.arcs.length);
+      ctx.beginPath();
+      for(let j=0;j<a.length;j+=2){ const [sx,sy]=w2s(a[j],a[j+1]);
+        j===0?ctx.moveTo(sx,sy):ctx.lineTo(sx,sy); }
+      ctx.stroke(); });
+  }
   // trail
   if(S.trail.length>3){
     ctx.strokeStyle=PC.a('amber',0.3); ctx.lineWidth=1;
@@ -4736,7 +4813,9 @@ const JRNL={
     note:'Trusted Newton’s law over the sky itself. When Uranus kept drifting off its computed path, he treated the error as a message rather than a mistake, computed where an unseen planet had to be to explain every residual, and mailed the position to Berlin. Johann Galle found Neptune the first night of looking, within a degree. John Couch Adams had reached much the same answer in England and been ignored — the credit is rightly shared. Arago said he had discovered a planet with the point of his pen.',
     q:'“The planet whose position you have pointed out really exists.” — Johann Galle to Le Verrier, on finding Neptune the first night, September 1846'},
   ],
-  MISSION_CARDS:{'-3':'galileo','-2':'newton',2:'tsiolkovsky',5:'hohmann',7:'johnson',8:'euler',13:'lagrange',16:'halley',17:'leverrier'},
+  /* A level may carry more than one card since the cannon absorbed Galileo's dropped ball
+     and Newton's own thought experiment into a single lesson. */
+  MISSION_CARDS:{'-4':['galileo','newton'],2:'tsiolkovsky',5:'hohmann',7:'johnson',8:'euler',13:'lagrange',16:'halley',17:'leverrier'},
   from:'title',
   got(){ return SAVE.data.journal=SAVE.data.journal||{}; },
   unlock(k){ const j=this.got();
@@ -4772,16 +4851,14 @@ const JRNL={
 const JOURNEY={
   ACTS:[
    {key:'wanderers',roman:'I',title:'THE WANDERERS',era:'ANTIQUITY → 1610',
-    chapter:'Watch the sky long enough and five of the stars misbehave. They drift against the others night after night — and sometimes one stops, turns, and runs backwards for weeks. The Greeks called them <i>planetes</i>, wanderers, and for two thousand years astronomers stacked circle upon circle to predict that backwards loop. It mostly worked. Copernicus offered something stranger and simpler: the loop isn’t in the sky, it’s in your feet. You watch from a moving platform, and when Earth overtakes slower Mars, Mars seems to slide backwards — the way a passed car does. In 1610 Galileo’s telescope found the evidence: moons circling Jupiter, and Venus showing phases only a sun-centred sky allows. This act ends where he began — not with the heavens, but with a falling ball.',
+    chapter:'Watch the sky long enough and five of the stars misbehave. They drift against the others night after night — and sometimes one stops, turns, and runs backwards for weeks. The Greeks called them <i>planetes</i>, wanderers, and for two thousand years astronomers stacked circle upon circle to predict that backwards loop. It mostly worked. Copernicus offered something stranger and simpler: the loop isn’t in the sky, it’s in your feet. You watch from a moving platform, and when Earth overtakes slower Mars, Mars seems to slide backwards — the way a passed car does. In 1610 Galileo’s telescope found the evidence: moons circling Jupiter, and Venus showing phases only a sun-centred sky allows. This act ends where he began — with the sky itself, and the question of what moves it.',
     beats:[
      {kind:'wander',patch:'🔴',label:'The Wanderer',sub:'MARS RUNS BACKWARDS · COPERNICUS · 1543'},
-     {kind:'level',n:-4},
-     {kind:'level',n:-3},
     ]},
    {key:'lawgivers',roman:'II',title:'THE LAWGIVERS',era:'1609 – 1687',
     chapter:'Johannes Kepler inherited the finest naked-eye measurements ever made — Tycho Brahe’s — and spent years failing to fit Mars to a circle by eight minutes of arc. He believed the data over the dream: orbits are ellipses, and a planet sweeps out equal areas in equal times, moving fastest where it swings closest. He published the laws in 1609 and 1619 without knowing why they were true. Isaac Newton knew. In the <i>Principia</i> of 1687 he showed that one rule — everything pulls on everything, weakening with the square of distance — drops the apple, holds the Moon, and makes Kepler’s ellipses fall out as geometry. His cannonball thought experiment is the whole trick: throw something sideways fast enough and it falls forever. Fly the cannonball, find the one special speed, finish Flight School — then press K in any flight and watch Kepler’s equal areas sweep themselves, live.',
     beats:[
-     {kind:'level',n:-2},
+     {kind:'level',n:-4},
      {kind:'level',n:-1},
      {kind:'level',n:0},
     ]},
@@ -4946,6 +5023,11 @@ const $=id=>document.getElementById(id);
 // lessons (n<=0) and the sandbox aren't numbered missions — show their tag alone
 /* A designed mission is graded but is NOT mission number 947 — its number is a hash in the
    sandbox range and means nothing to a player, so it wears its tag alone (P5). */
+/* The next lesson or mission in PLAY order, which is array order — the same order the grid
+   renders. This used to be n+1, which quietly assumed the n values were contiguous; folding
+   the old Basics 1-3 into the cannon left a hole at -3/-2 and n+1 chained a finished lesson
+   straight back into itself. Array order has no holes to fall into. */
+const nextLevel=L=>{ const i=LEVELS.indexOf(L); return i<0?null:(LEVELS[i+1]||null); };
 const missionTag=L=>(L.n>0&&!L.free&&!L.sandbox?'MISSION '+String(L.n).padStart(2,'0')+' · ':'')+L.tag;
 /* Which of the six standard rows the narrow strip always carries. Matched by label rather
    than index so reordering the table above cannot silently change what a phone shows.
@@ -4973,7 +5055,7 @@ const UI={
     $('bottomBar').style.display=on?'flex':'none';
     this.layoutHud();
     if(!on){ $('tutPrompt').style.display='none'; $('nodePod').style.display='none'; $('surveyPod').style.display='none';
-      GLASS.toggle(false); } },
+      $('cannonPod').style.display='none'; GLASS.toggle(false); } },
   /* Which telemetry is on screen. Wide: the side panel, exactly as it always was. Narrow:
      the strip, plus the full table only while the player has asked for it. This is the one
      writer of either element's display — see the NARROW_W note on why the CSS cannot own it. */
@@ -4981,6 +5063,7 @@ const UI={
     const nar=narrowView();
     $('telStrip').style.display=(this.hudOn&&nar)?'flex':'none';
     $('telemetry').style.display=(this.hudOn&&(!nar||this.telOpen))?'block':'none';
+    CANNON.sync();          // owns the pod's visibility, and runs after hudOn is set
     this.fitHud();
   },
   toggleTel(){ this.telOpen=!this.telOpen;
@@ -5007,11 +5090,15 @@ const UI={
        it — and written unconditionally, including 0, because a STALE offset would push
        toasts down a screen that no longer has a panel on it. */
     const nh=(this.hudOn&&narrowView())?(($('missionPanel')||{}).offsetHeight||0):0;
+    /* And how much of the bottom edge the step card owns, so a pod that lives down there can
+       sit above it rather than under it. Narrow only: on a desktop they are never in line. */
+    const th=(this.hudOn&&narrowView())?(($('tutPrompt')||{}).offsetHeight||0):0;
     if(sh) de.style.setProperty('--stripH',sh+'px');
     if(bh) de.style.setProperty('--barH',bh+'px');
     if(ph) de.style.setProperty('--sideH',ph+'px');
     de.style.setProperty('--panelH',nh+'px');
-    this.fit={stripH:sh,barH:bh,sideH:ph,panelH:nh};
+    de.style.setProperty('--stepH',th+'px');
+    this.fit={stripH:sh,barH:bh,sideH:ph,panelH:nh,stepH:th};
   },
   /* Canvas text has no cascade to read --barH from, so it asks this instead: how much of
      the bottom edge is bar right now? Zero on a desktop (the committed layout is spaced
@@ -5020,6 +5107,8 @@ const UI={
   barClear(){ return narrowView()?this.fit.barH:0; },
   buildMission(){
     const L=G.L;
+    if(L&&L.cannon){ CANNON.reset(); CANNON.arm(); }
+    else $('cannonPod').style.display='none';
     // every level opens compact — the expanded sheet covers the mission panel while it is up
     this.telOpen=false; this.stripKey=''; this.stripVals=[];
     // a fresh mission starts the spoken HUD from silence rather than replaying the last one
@@ -5243,7 +5332,7 @@ const UI={
      that were wrong. Only the HUD layers are listed — the screens themselves must stay live,
      and #toasts is deliberately absent because the copy fallback puts a URL in one and you
      have to be able to select it. */
-  INERT:['space','missionPanel','telemetry','telStrip','bottomBar','nodePod','surveyPod','tutPrompt','moreSheet'],
+  INERT:['space','missionPanel','telemetry','telStrip','bottomBar','nodePod','surveyPod','cannonPod','tutPrompt','moreSheet'],
   setInert(on){ for(const id of this.INERT){ const e=$(id); if(!e) continue;
     if(on){ if(e.setAttribute) e.setAttribute('inert',''); }
     else if(e.removeAttribute) e.removeAttribute('inert'); } },
@@ -5346,7 +5435,7 @@ const UI={
         $('rsNextBtn').textContent=jb?('NEXT STOP · '+JOURNEY.beatName(jb)):'';
         $('rsNextBtn').dataset.journey=jb?'1':'';
       } else {
-        const nx=LEVELS.find(l=>l.n===L.n+1);
+        const nx=nextLevel(L);
         // past the campaign's teens the n+1 convenience only offers a GRADED mission the
         // grid has actually unlocked (P6 put missions after the free story levels)
         $('rsNextBtn').style.display=(nx&&(L.n<12||(!nx.free&&nx.n<=SAVE.data.unlocked)))?'inline-block':'none';
@@ -6159,7 +6248,7 @@ $('rsLevelsBtn').onclick=()=>{ AUD.click(); goLevels(); };
 $('rsRetryBtn').onclick=()=>{ AUD.click(); UI.hideScreens(); startLevel(G.L); };
 $('rsNextBtn').onclick=()=>{ AUD.click();
   if($('rsNextBtn').dataset.journey==='1'){ UI.hideScreens(); JOURNEY.launch(JOURNEY.nextUp()); return; }
-  const nx=LEVELS.find(l=>l.n===G.L.n+1);
+  const nx=nextLevel(G.L);
   if(nx){ UI.hideScreens(); UI.openBriefing(nx); } };
 $('psResumeBtn').onclick=()=>{ AUD.click(); togglePause(); };
 $('psRestartBtn').onclick=()=>{ AUD.click(); UI.hideScreens(); startLevel(G.L); };
@@ -6178,6 +6267,7 @@ function inControl(){
     return t==='BUTTON'||t==='A'||t==='INPUT'||t==='TEXTAREA'||t==='SELECT'||!!a.isContentEditable;
   }catch(e){ return false; }
 }
+const L_isCannon=()=>!!(G.L&&G.L.cannon);
 window.addEventListener('keydown',e=>{
   if(e.repeat) return;
   const k=e.key.toLowerCase();
@@ -6191,6 +6281,13 @@ window.addEventListener('keydown',e=>{
   if(k==='?'){ AUD.init(); EXP.toggle(); return; }
   if(!flying) return;
   AUD.init();
+  /* On the cannon there is no engine and no reason to turn, so the keys a newcomer reaches
+     for first are given the only jobs the level has: the dial and the trigger. */
+  if(L_isCannon()){
+    if(k==='a'||k==='arrowleft'){ CANNON.adjust(-1); return; }
+    if(k==='d'||k==='arrowright'){ CANNON.adjust(1); return; }
+    if(k==='w'||k==='arrowup'||k===' '||k==='enter'){ CANNON.fire(); return; }
+  }
   if(k==='w'||k==='arrowup'||k===' '){ INPUT.thrust=true; press($('thrustBtn'),true); }
   if(k==='a'||k==='arrowleft') INPUT.rotL=true;
   if(k==='d'||k==='arrowright') INPUT.rotR=true;
@@ -7947,6 +8044,52 @@ const WAND={
 };
 
 KEP.on=!!SAVE.data.kepler; press($('kepBtn'),KEP.on);
+/* The cannon's runtime half. The physics half is up in the extracted region so the headless
+   pilots can fly it; this is only the pod and the trigger, and it never touches the integrator.
+
+   A shot is not a startLevel() call. The ball sits AT the muzzle, at rest, with the prediction
+   line already drawn to where it would land — so turning the dial re-aims a visible arc before
+   you commit anything, which is the whole of Newton's diagram made interactive. FIRE just
+   releases it. */
+CANNON.arm=function(){
+  const L=G.L; if(!L||!L.cannon||!G.S) return;
+  const st=L.setup();
+  G.S.t=0; G.S.x=st.x; G.S.y=st.y; G.S.vx=st.vx; G.S.vy=st.vy;
+  G.S.flags={}; G.S.trail.length=0; G.S.trailAcc=0;
+  G.pred=null; G.predAt=-1e9; G.over=null;
+  G.rest=true;                       // held at the muzzle until FIRE
+};
+/* Keep the spent arc so the next shot is drawn against it — that comparison IS the lesson.
+   Sampled, not referenced: arm() empties the live trail and a reference would go with it. */
+CANNON.stow=function(){
+  if(G.S&&G.S.trail.length>3){ this.arcs.push(G.S.trail.slice(0,7000));
+    if(this.arcs.length>12) this.arcs.shift(); }
+};
+CANNON.fire=function(){
+  const L=G.L; if(!L||!L.cannon) return;
+  this.stow(); this.arm();
+  G.rest=null; this.shots++; AUD.click(); this.sync();
+};
+CANNON.sync=function(){
+  const on=!!(G.L&&G.L.cannon&&UI.hudOn);
+  /* '' rather than 'block': the narrow stylesheet lays this pod out as a flex row, and an
+     inline display would outrank it and silently keep the tall desktop form on a phone. */
+  $('cannonPod').style.display=on?'':'none';
+  if(!on) return;
+  $('cannVal').textContent=this.v.toFixed(2)+' km/s';
+  $('cannLast').textContent=this.last?('LAST SHOT · '+this.last):'';
+};
+CANNON.adjust=function(d){
+  if(!(G.L&&G.L.cannon)) return;
+  const was=this.v; this.nudge(d);
+  if(this.v===was) return;
+  this.stow(); this.arm();           // re-aim: the prediction redraws at the new speed
+  AUD.click(); this.sync();
+  UI.announce(STR.f('sayMuzzle',{v:this.v.toFixed(2)}));
+};
+$('cannLess').onclick=()=>CANNON.adjust(-1);
+$('cannMore').onclick=()=>CANNON.adjust(1);
+$('cannFire').onclick=()=>{ AUD.init(); CANNON.fire(); };
 $('kepBtn').onclick=()=>{ AUD.click(); KEP.toggle(); };
 $('nodeAlignBtn').onclick=()=>{ AUD.click(); if(G.node) setLock(G.S.lock==='node'?null:'node'); };
 $('nodeClearBtn').onclick=()=>{ AUD.click(); NODE.clear(); };
@@ -7969,7 +8112,8 @@ SAVE.store();
       #hash — hash survives static hosts and SPA wrappers that strip query strings.
 
         ?mission=5          briefing for the level numbered 5   (&go=1 skips the briefing)
-        ?basics=2           Gravity Basics lesson 2 (1-based here; the levels are n:-4..-1)
+        ?basics=2           Gravity Basics lesson (1-based; see BASICS_ALIAS — 1/2/3 all
+                            reach the cannon that absorbed the old lessons 1-3, 4 reaches -1)
         ?school             Flight School (n:0)
         ?lab=well&lesson=3  Energy Well Lab, lesson 3 (1-based in the URL, 0-based inside)
         ?lab=horizon&lesson=2 · ?lab=wanderer
@@ -7986,6 +8130,7 @@ SAVE.store();
    2. Without a link, a first-time visitor should be FLYING in one click. START TRAINING used
       to open ten lines of Act I prose; for a player with no progress it now launches The Fall,
       and the Journey gets its own door. Returning players keep exactly today's behaviour. */
+const BASICS_ALIAS={1:-4,2:-4,3:-4,4:-1};
 const ROUTE={
   min:false, deep:false,
   params(){
@@ -8023,7 +8168,11 @@ const ROUTE={
     if(p.has('mission')){ const n=parseInt(p.get('mission'),10);
       ok=isFinite(n)&&this.fly(this.level(n),go); }
     else if(p.has('basics')){ const k=parseInt(p.get('basics'),10);
-      ok=isFinite(k)&&k>=1&&k<=4&&this.fly(this.level(k-5),go); }
+      /* Basics used to be four lessons at n:-4..-1 and is now two, because the cannon
+         absorbed lessons 1-3. A frozen alias keeps every link a teacher has already handed
+         out working: 1/2/3 land on the cannon that now contains what they named, 4 on One
+         Special Speed. Old URLs must not 404 onto the title screen. */
+      ok=isFinite(k)&&!!BASICS_ALIAS[k]&&this.fly(this.level(BASICS_ALIAS[k]),go); }
     else if(p.has('school')){ ok=this.fly(this.level(0),go); }
     else if(p.has('lab')){
       const lab=p.get('lab'), i=this.lessonOf(p);

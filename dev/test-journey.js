@@ -84,9 +84,16 @@ chk('acts carry title, era, and real chapter prose (no lorem, substantial)',
   JOURNEY.ACTS.every(a => a.title && a.era && a.chapter && a.chapter.length > 400 && !/lorem/i.test(a.chapter)));
 const beatsOf = k => JOURNEY.ACTS.find(a => a.key === k).beats;
 const lvSeq = k => beatsOf(k).filter(b => b.kind === 'level').map(b => b.n).join(',');
-chk('Act I: The Wanderer (shipped, slice 3) then Basics 1–2',
-  beatsOf('wanderers')[0].kind === 'wander' && lvSeq('wanderers') === '-4,-3');
-chk('Act II: Basics 3–4 then Flight School', lvSeq('lawgivers') === '-2,-1,0');
+/* Act I is the overture and carries the one beat that is pure Copernicus. Newton's cannon
+   moved to Act II when it absorbed the old Basics 1-3, which is where Newton belongs and
+   what Act II's own chapter text has always promised: "fly the cannonball, find the one
+   special speed, finish Flight School". */
+chk('Act I: The Wanderer, and no lesson that is not its own',
+  beatsOf('wanderers')[0].kind === 'wander' && lvSeq('wanderers') === '');
+chk('Act II: the cannon, One Special Speed, then Flight School', lvSeq('lawgivers') === '-4,-1,0');
+chk('…and Act II\'s chapter still describes exactly the beats it now holds',
+  /cannonball[\s\S]*one special speed[\s\S]*Flight School/i.test(
+    JOURNEY.ACTS.find(a => a.key === 'lawgivers').chapter));
 chk('Act III: The Comet (slice 4) then The Invisible Planet (slice 5) — both real level beats',
   beatsOf('clockwork').length === 2 && lvSeq('clockwork') === '16,17' &&
   beatsOf('clockwork')[1].kind === 'level' &&
@@ -178,15 +185,14 @@ G.demo = false;
 WAND.open(); WAND.setLesson(WAND.LESSONS.length - 1); WAND.close();
 chk('finishing The Wanderer sets wanderDone', SAVE.data.wanderDone === true &&
   JOURNEY.isDone(JOURNEY.flat().find(b => b.kind === 'wander')));
-startLevel(LEVELS.find(l => l.n === -4)); endLevel(true);
-chk('winning a free level records it in SAVE.data.done', SAVE.data.done['l-4'] === true);
-chk('…and persists', JSON.parse(P.store['orbit-academy-v1']).done['l-4'] === true);
-chk('…and the beat now reads done, next moves on (Wanderer → Basics 1 → Basics 2)',
-  JOURNEY.isDone(JOURNEY.flat().find(b => b.n === -4)) && JOURNEY.nextUp().n === -3);
-startLevel(LEVELS.find(l => l.n === -3)); endLevel(true);
 chk('completing an act\'s last beat celebrates the act — once, persisted in SAVE.data.acts',
   SAVE.data.acts.wanderers === true &&
   P.els.toasts.children.some(c => /ACT I — THE WANDERERS/.test(c.textContent)));
+startLevel(LEVELS.find(l => l.n === -4)); endLevel(true);
+chk('winning a free level records it in SAVE.data.done', SAVE.data.done['l-4'] === true);
+chk('…and persists', JSON.parse(P.store['orbit-academy-v1']).done['l-4'] === true);
+chk('…and the beat now reads done, next moves on (cannon → One Special Speed)',
+  JOURNEY.isDone(JOURNEY.flat().find(b => b.n === -4)) && JOURNEY.nextUp().n === -1);
 WELL.open(); WELL.setLesson(WELL.LESSONS.length - 1); WELL.close();
 chk('finishing the Well journey sets wellDone', SAVE.data.wellDone === true &&
   JOURNEY.isDone(JOURNEY.flat().find(b => b.kind === 'well')));

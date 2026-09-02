@@ -114,9 +114,9 @@ function levelUnit(L) { return { id: 'L' + L.n + ' ' + L.name, text: textOf(L) }
 function lessonUnits(tag, LESSONS) {
   return LESSONS.map((l, i) => ({ id: tag + ' lesson ' + (i + 1) + ' "' + (l.name || '') + '"', text: textOf(l) }));
 }
-// The cold open: START FLYING -> Basics -4..-1 -> Flight School -> the grid chain.
+// The cold open: START FLYING -> the cannon (-4) -> One Special Speed (-1) -> Flight School -> the grid.
 const gridPath = [];
-for (const n of [-4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 22])
+for (const n of [-4, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 22])
   gridPath.push(levelUnit(LEVELS.find(l => l.n === n)));
 // The Journey: acts in order — chapter prose first, then each beat's own text.
 const jnyPath = [];
@@ -196,10 +196,10 @@ console.log('\n--- 2. the HUD\'s abbreviations are taught, and the teacher is an
 }
 {
   /* Δv defines itself the first time a briefing prices anything in it. */
-  const A = boot('?basics=3');               // The Cannonball's briefing: first Δv budget
+  const A = boot('?basics=4');               // One Special Speed's briefing: first Δv budget
   chk('the Δv hint fires at the first briefing that shows a budget',
     !!(A.SAVE.data.hints && A.SAVE.data.hints.dv), JSON.stringify(A.SAVE.data.hints));
-  const B = boot('?basics=1');               // The Fall: no engine, no budget — no hint
+  const B = boot('?basics=1');               // The cannon: no engine, no budget — no hint
   chk('…and not at an engine-less briefing, where there is nothing to define',
     !(B.SAVE.data.hints && B.SAVE.data.hints.dv));
   chk('the hint really is a definition', /change in velocity/i.test(P.STR.hintDv));

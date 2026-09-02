@@ -27,6 +27,6 @@ globalThis.G={cam:{zoom:1}};
 exports = ("\nmodule.exports={LEVELS,railPos,railVel,accelAt,adaptDt,rk4,elements,"
            "relTo,dominant,hyp,normDeg,DEG,MU_E,MU_M,MU_S,R_E,R_M,circ,"
            "LAG_L1,LAG_L2,LAG_L3,R_MOON_ORB,AU,WARP_LADDER,HAL_RP,HAL_RA,HAL_A,HAL_YR,"
-           "dragAccel,EARTH_CENTRAL,MARS_CENTRAL,SUN_CENTRAL,MU_MARS,R_MARS,THRUST_WARP_MAX};\n")
+           "dragAccel,EARTH_CENTRAL,MARS_CENTRAL,SUN_CENTRAL,MU_MARS,R_MARS,THRUST_WARP_MAX,CANNON};\n")
 (here / 'core.js').write_text(stubs + m.group(1) + exports)
 print("core.js written —", len(m.group(1)), "chars extracted")

@@ -128,8 +128,11 @@ console.log('\n--- 2. ?mission= ---');
 console.log('\n--- 3. ?basics= and ?school ---');
 {
   const basics = [1, 2, 3, 4].map(k => boot('?basics=' + k).G.pendingLevel);
-  chk('?basics=1..4 map onto the four n:-4..-1 lessons in order',
-    basics.map(L => L && L.n).join(',') === '-4,-3,-2,-1');
+  /* Basics is two lessons now: the cannon absorbed the old 1-3. The alias is FROZEN, not
+     dropped, so a ?basics=2 link a teacher handed out before the fold still opens the lesson
+     that contains what it named rather than dumping a class on the title screen. */
+  chk('?basics=1..4 still all resolve — 1/2/3 to the cannon, 4 to One Special Speed',
+    basics.map(L => L && L.n).join(',') === '-4,-4,-4,-1');
   chk('…and they are the lessons the game calls Gravity Basics',
     basics.every(L => L.tut === true && L.free === true && /GRAVITY · LESSON/.test(L.tag)));
   chk('?basics=0 and ?basics=9 route nowhere', boot('?basics=0').ROUTE.deep === false &&

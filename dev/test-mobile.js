@@ -451,7 +451,13 @@ console.log('\n--- 8. the stylesheet no longer deletes readouts at phone widths 
   const block = narrow.slice(0, narrow.indexOf('\n  }') + 4);
   chk('the narrow block exists and is the one the game ships', block.length > 200 && /telStrip|telemetry/.test(css));
   const hides = [...block.matchAll(/([#.][\w\-#., >:()\[\]]*?)\{[^}]*display:\s*none[^}]*\}/g)].map(m => m[1].trim());
-  chk('nothing in it is set display:none any more', hides.length === 1 && hides[0] === '.kbtn small',
+  /* A whitelist, not a loophole. The phone stylesheet used to DELETE readouts (#telemetry
+     went entirely), which is the bug the Glass Diet existed to end. Each entry here must be
+     either a keyboard hint or a LABEL/DUPLICATE whose data is still on the strip: the cannon
+     pod's title is decoration, and #cannLast repeats the LAST row the level puts on the strip. */
+  const allowedHides = ['.kbtn small', '#cannonPod .ntitle,#cannLast'];
+  chk('nothing in it deletes a readout — every hide is a hint, a label or a duplicate',
+    hides.every(h => allowedHides.includes(h)) && hides.length === allowedHides.length,
     hides.length ? hides.join(' | ') : '(none)');
   /* The three lab tables were the other half of the same bug. */
   for (const t of ['#wTable', '#hTable', '#nTable'])
@@ -562,27 +568,30 @@ console.log('\n--- 11. the glass diet (Payoff P4, debt R5): the pointer decides,
 
 /* ---------------------------------------------------------------- */
 console.log('\n--- 12. the first five minutes: a lesson can be followed on glass ---');
-/* Every check here fails against the build of 1 Sep 2026 and none of them could have been
-   written from the desktop: Gravity 1 says "watch two numbers trade, ALT falling and VEL
-   rising", and on a phone VEL was not on the strip while ALT was rounded to a whole
-   kilometre it did not reach for ten seconds. Derived from the levels, never quoted. */
+/* None of these could have been written from the desktop. Gravity 1 is read by ALT and VEL
+   — how high the shot is and how fast — and on a phone VEL was not on the strip at all,
+   while ALT was rounded to a whole kilometre it did not reach for ten seconds. Derived from
+   the level, never quoted. */
 {
   const P = boot('?basics=1&go=1', ...PHONE);
   const L = P.G.L;
   chk('the level under test is Gravity 1, and it is engine-less by design',
     L.n === -4 && L.dv === 0 && L.accel === 0);
 
-  /* The lesson names its own two numbers, and they are the two on the strip. */
-  const subject = ['ALT', 'VEL'];
-  const objText = L.objectives.map(o => o.label).join(' ');
-  chk('the objectives really are about ALT and VEL (the claim under test is the level’s own)',
-    subject.every(k => objText.includes(k)), objText.slice(0, 60) + '…');
+  /* The regression guard is the OVERRIDE itself: a shipped lesson must actually be exercising
+     stripRowsFor, or the mechanism is dead code and the bug can walk straight back in. */
+  const subject = P.stripRowsFor(L);
+  chk('this lesson names its own strip rows rather than taking the global default',
+    L.strip !== undefined && subject.join(',') === 'ALT,VEL' &&
+    subject.join(',') !== P.STRIP_CORE.join(','), subject.join(','));
   P.UI.updateHud();
   const s = stripPairs(P);
   chk('both numbers the lesson teaches are on the strip, unexpanded',
     subject.every(k => val(s, k) !== null), s.map(p => p[0]).join(','));
   chk('…and the strip is a summary, not the whole table dumped onto a phone',
     val(s, 'ECC') === null && val(s, 'PERIOD') === null);
+  chk('…while the level’s OWN rows still ride along, unfiltered as always',
+    L.hud(P.G.S, L).every(r => val(s, r[0]) !== null), s.map(p => p[0]).join(','));
 
   /* ALT has to MOVE. Integrate the level's own setup with the game's own rk4 and read the
      formatted string the player would actually see, once per rendered second. */

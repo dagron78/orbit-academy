@@ -261,3 +261,90 @@ hidden by the toast until now; not investigated, not claimed as new.
 
 Part B (§3) is **not built and not decided.** Nothing in this branch changes the four-lesson
 shape, `?basics=N`, or any save key.
+
+
+---
+
+## 6. Part B shipped as B1 — The Cannon (1 Sep 2026)
+
+Charlie's call: **B1**. Newton's cannon, folding the old Gravity 1-3 into one interactive
+lesson. Basics is now **two** lessons: `n:-4` The Cannon, `n:-1` One Special Speed.
+
+### What the fold actually did
+
+| | before | after |
+|---|---|---|
+| lessons before the first input | **2** (both `dv:0, accel:0`) | **0** — the dial is live on arrival |
+| first interactive moment | lesson **3 of 4** | **second zero** |
+| Gravity Basics | 4 lessons | 2 |
+
+A shot is **not** a `startLevel()` call. The ball is held at the muzzle by `G.rest` — a
+resumable sibling of `G.over`, added to the step loop — with the prediction line already drawn
+to where it would land, so turning the dial **re-aims a visible arc before you commit**. FIRE
+releases it; every spent arc is kept and drawn faintly beneath the next, which is the diagram
+Newton actually published.
+
+Flown headlessly through the game's own `rk4`, the progression is his exactly:
+
+| muzzle | outcome |
+|---|---|
+| 1.0 km/s | lands 147 km downrange |
+| 2.0 | 318 km |
+| 4.0 | 684 km |
+| 6.0 | 1,393 km |
+| 7.75 | 7,476 km — three-quarters of the way round |
+| **8.0** | **never lands** (Pe = 100 km) |
+
+The lesson opens at **100×** (`warp0`), because a shot takes 147-969 s of flight and at real
+time this lesson would be the exact "watch a number not move" problem Part A existed to fix.
+
+### Compatibility, all kept
+
+- **`?basics=1..4` all still resolve** via a frozen `BASICS_ALIAS`: 1/2/3 → the cannon that
+  contains what they named, 4 → One Special Speed. No teacher's link 404s.
+- **Saves migrate**: `l-4` is credited from the OLD `l-2` (Newton's Cannonball) — the beat the
+  folded lesson is judged on — so a player who only ever watched The Fall is not handed a
+  lesson they never flew. `l-3`/`l-2` are dropped. `l-1` never moved.
+- **Both journal cards survive**: `MISSION_CARDS` now accepts a list, and the cannon hands over
+  Galileo *and* Newton.
+- **The Journey**: the cannon moved to **Act II**, with Newton — which is what Act II's own
+  chapter text has always promised ("fly the cannonball, find the one special speed, finish
+  Flight School"). Act I's closing line, which promised a falling ball it no longer holds, was
+  amended.
+- **`nextLevel()` replaces `n+1`** at both chain sites. `n+1` silently assumed contiguous n;
+  the fold left a hole at -3/-2 and a finished lesson chained straight back into itself.
+
+### Found only by playing it
+
+Four defects no suite saw, all fixed and re-verified in the browser:
+1. The pod never displayed — `buildMission` runs **before** `showHud`, so `hudOn` was false.
+   Visibility moved to `layoutHud`.
+2. The level arrived with a shot **already in flight** (`ALT 77 km, SHOTS 0`). That is what
+   produced the arm/fire design above, which is better than the restart-per-shot it replaced.
+3. The pod rendered **on top of the mission panel**. Moved to the bottom-left slot `#nodePod`
+   already owns for hold-during-flight controls; the two can never coexist (`dv:0`).
+4. On glass the pod was still `display:block` — `CANNON.sync` set an **inline** display that
+   outranked the stylesheet's flex row. Now sets `''`.
+
+### Suite
+
+**22 suites, 21 green.** Six suites were updated (`journal`, `journey`, `routing`, `terms`,
+`tutorial`, `mobile`); `test-tutorial`'s three old lesson blocks became one that fires three
+shots and asserts **all three beats survived the fold** — a stronger test than the three it
+replaced. `test-mobile`'s Glass Diet whitelist gained one entry, with the rule restated: every
+hide must be a keyboard hint, a label, or a duplicate whose data is still on the strip — which
+is why the last-shot distance became a real `LAST` readout rather than pod-only text.
+
+**`test-atmo` is red and cannot be green on this machine.** Measured at the pre-cannon commit:
+**all 220 floats in all 22 baseline rows differ**, every one in the last digit. The table was
+recorded on another machine; this is environmental, total, and predates every change here. The
+three rows for `-4/-3/-2` were removed (two levels no longer exist; `-4` is a different level)
+and deliberately **not** re-recorded here, because a row recorded on this Mac would bake that
+disagreement into the repo. **The cannon owes a baseline row from whichever machine owns the
+table.**
+
+### Still owed
+
+The browser walk of the cannon covered arrival, three shots, the dial, completion, and the
+chain onward, at 1280×800 and 390×844. Not covered: the spent-arc overlay judged by eye across
+many shots, audio, and R16/R18/R20, which remain open.

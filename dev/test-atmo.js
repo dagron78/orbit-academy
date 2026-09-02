@@ -43,9 +43,6 @@ console.log('--- 1. every pre-existing trajectory is bit-identical with the mode
 // Recorded against main @ 8f376a0 (pre-drag) by record-baseline.js. Do not regenerate
 // after a physics change — the whole point is that these numbers never move.
 const BASELINE = [
-  {"n":-4,"c":["73441739.49150026","-2860118495.07504","176806094895.64447","-38.944531842307775","2407.4633983507224"],"b":["70.00000000000009","26.389050702835707","6488.9318619211635","0.7545229361620932","0.5129544168806632"]},
-  {"n":-3,"c":["4722.969631707848","-165.7338236895604","-85.85159719801104","54.60662458962921","-34.184537167729566"],"b":["70.00000000000009","-85.40687595004388","6488.933107580354","-0.8387421935942505","0.5130184008005829"]},
-  {"n":-2,"c":["13724.01270644972","1394.6548081557266","-3964.384822460142","10.315545549523565","2.9398728295336665"],"b":["70.00000000000009","-429.5200077551542","6580.5952257248355","-5.365016034001353","1.7054027496316422"]},
   {"n":-1,"c":["19856.049657129435","3298.6586150519583","-5913.145707764644","6.700516015588145","3.7378945072521628"],"b":["70.00000000000009","-510.06081075414136","6790.983343357914","-6.89304512728962","0.5724085783123155"]},
   {"n":0,"c":["19856.049657129435","3298.6586150519583","-5913.145707764644","6.700516015588145","3.7378945072521628"],"b":["70.00000000000009","-510.06081075414136","6790.983343357914","-6.89304512728962","0.5724085783123155"]},
   {"n":1,"c":["71719007.3275834","0","-29164325608.483307","0","-406.65284891268055"],"b":["70.00000000000009","26.458757769337016","6488.591129440405","0.755511859030553","1.5056511704325901"]},
@@ -67,6 +64,13 @@ const BASELINE = [
   {"n":17,"c":["90000000","2806010220.586483","607284221.1912849","-1.4381622007323223","6.645141235400744"],"b":["70.00000000000009","2870973626.4747734","517.157888089104","0.7564221011322203","7.976999519224755"]},
 ];
 
+/* Gravity Basics rows -4/-3/-2 were dropped on 1 Sep 2026 when the cannon folded the old
+   lessons 1-3 into one. -3 and -2 no longer exist. -4 does, but it is a DIFFERENT level with a
+   different setup(), so its old row protected nothing — and it was deliberately not re-recorded
+   here: this machine already disagrees with the original table in the last float digit, so a
+   row recorded on it would bake that disagreement into the repo. The cannon therefore has no
+   byte-identity row yet; it owes one from whichever machine owns this table.
+   What the check still guarantees is unchanged: the drag model perturbs no surviving level. */
 function integ(lv, steps, thrustAngle, accel) {
   const st = lv.setup();
   const S = { t: 0, x: st.x, y: st.y, vx: st.vx, vy: st.vy };

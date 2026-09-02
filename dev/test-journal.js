@@ -68,11 +68,14 @@ const chk = (name, cond, detail) => {
 chk('18 minds, all fields present', JRNL.DATA.length === 18 &&
   JRNL.DATA.every(d => d.k && d.n && d.y && d.init && d.hint && d.note && d.q));
 chk('card keys are unique', new Set(JRNL.DATA.map(d => d.k)).size === JRNL.DATA.length);
+/* A level may carry more than one card since the cannon folded Galileo's dropped ball and
+   Newton's own thought experiment into one lesson, so a mapping is a card OR a list. */
+const cardsOf = v => [].concat(v);
 chk('every mission-card mapping points at a real card and level',
   Object.entries(JRNL.MISSION_CARDS).every(([n, k]) =>
-    JRNL.DATA.some(d => d.k === k) && LEVELS.some(l => l.n === Number(n))));
+    cardsOf(k).every(c => JRNL.DATA.some(d => d.k === c)) && LEVELS.some(l => l.n === Number(n))));
 // every card is reachable: mission hooks + the tool/lab hooks wired in code
-const hooked = new Set([...Object.values(JRNL.MISSION_CARDS),
+const hooked = new Set([...Object.values(JRNL.MISSION_CARDS).flatMap(cardsOf),
   'kepler', 'oberth', 'noether', 'schwarzschild', 'einstein', 'hawking', 'kondratyuk',
   'copernicus', 'tycho']);
 chk('every card has an unlock path', JRNL.DATA.every(d => hooked.has(d.k)),
@@ -81,9 +84,12 @@ chk('every card has an unlock path', JRNL.DATA.every(d => hooked.has(d.k)),
 // ---- unlock flow ----
 chk('journal starts empty', Object.keys(JRNL.got()).length === 0);
 // winning a mapped level unlocks its mind
-startLevel(LEVELS.find(l => l.n === -2));
+startLevel(LEVELS.find(l => l.n === -4));
 endLevel(true);
-chk('winning Newton’s Cannonball unlocks Newton', JRNL.got().newton === true);
+chk('winning Newton’s Cannon unlocks Newton', JRNL.got().newton === true);
+/* The fold must not cost a card: the lesson that absorbed Galileo's control experiment
+   still hands over Galileo, not just the headline name. */
+chk('…and Galileo too — one lesson, both minds it teaches', JRNL.got().galileo === true);
 chk('…and it persists to localStorage', JSON.parse(store['orbit-academy-v1']).journal.newton === true);
 const toasts = els.toasts.children.map(c => c.textContent).join(' | ');
 chk('unlock announces itself with a toast', toasts.includes('Newton'), toasts);
@@ -117,7 +123,11 @@ JRNL.open('title');
 chk('journal screen opens', G.mode === 'journal');
 chk('grid renders unlocked and locked cards', els.jGrid._html.includes('Isaac Newton') &&
   els.jGrid._html.includes('locked') && els.jGrid._html.includes('not yet met'));
-chk('count reads 10 / 18', els.jCount.textContent.startsWith('10 / 18'), els.jCount.textContent);
+/* Derived, not quoted: whatever this suite has actually unlocked by here is what the
+   counter must say. It reads 11 since the cannon hands over Galileo and Newton together. */
+const got = Object.keys(JRNL.got()).length;
+chk('the count is exactly what has been unlocked, out of 18',
+  els.jCount.textContent.startsWith(got + ' / 18'), els.jCount.textContent + ' vs ' + got);
 JRNL.close();
 chk('back returns to title', G.mode === 'title');
 
