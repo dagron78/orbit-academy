@@ -501,6 +501,7 @@ const SHIPS={
 
 // Path2D sets are built once per sprite, on first draw.
 function shipSprite(L){
+  if(typeof Path2D==='undefined') return null;   // stubbed-DOM tests: triangle fallback
   const sp=L&&L.ship?SHIPS[L.ship]:null;
   if(sp&&!sp._paths) sp._paths=sp.build().paths;
   return sp;
