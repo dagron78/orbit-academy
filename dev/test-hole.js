@@ -230,5 +230,44 @@ chk('lessons with predictions have exactly one correct choice',
   chk('re-entering the lab works', G.mode === 'hole');
 })();
 
+/* ---- escape speed is Michell's claim, and the row has to be able to make it ----------------
+   The shipped row used the PW potential's own escape speed, √(2μ/(r−r_s)). That is the right
+   number for THIS SIM's dynamics but it is not the number the lesson narrates: it read 100% of
+   c at 2 r_s — a whole Schwarzschild radius above the horizon — and 707% of c at 1.02 r_s, the
+   deepest the probe can go. Every assertion below fails against that form. */
+{
+  const RS = HOLE.RS, C = HOLE.C, pct = r => HOLE.vEsc(r) / C * 100;
+  chk('the horizon is where Michell said it is: escape speed reaches EXACTLY c at r_s',
+    Math.abs(pct(RS) - 100) < 1e-9, pct(RS).toFixed(4) + '% of c');
+  chk('…and never exceeds c anywhere at or outside it',
+    [1, 1.02, 1.5, 2, 3, 6, 25, 200].every(k => pct(k * RS) <= 100 + 1e-9),
+    [1, 1.02, 2, 3].map(k => k + 'r_s ' + pct(k * RS).toFixed(1) + '%').join(', '));
+  chk('the deepest the probe can reach still reads below c, not a multiple of it',
+    pct(1.02 * RS) > 95 && pct(1.02 * RS) < 100, pct(1.02 * RS).toFixed(1) + '% of c at 1.02 r_s');
+  /* The lesson narrates "it passes 30%, 50%, 70% of c… at the horizon it reaches c". Derived
+     from the shipped formula, not quoted: each waypoint must fall OUTSIDE the horizon, and
+     they must be met in that order on the way down from the lesson's own start radius. */
+  const start = 25 * RS;
+  const rAt = t => { let r = start; while (pct(r) < t && r > RS * 0.5) r -= RS * 1e-4; return r; };
+  const w = [30, 50, 70].map(rAt);
+  chk('the 30 / 50 / 70% waypoints the lesson names are all outside the horizon',
+    w.every(r => r > RS), w.map((r, i) => [30, 50, 70][i] + '% @ ' + (r / RS).toFixed(2) + ' r_s').join(', '));
+  chk('…and are met in order while sinking from the lesson\'s own start radius',
+    start > w[0] && w[0] > w[1] && w[1] > w[2] && w[2] > RS);
+  chk('escape speed still grows without limit below the horizon — the answer the lesson marks correct',
+    pct(0.5 * RS) > 100 && pct(0.01 * RS) > pct(0.5 * RS));
+
+  /* The dynamics must NOT have moved: escape is decided by PW energy, not by this row. */
+  chk('escape is still decided by the PW energy the sim integrates, not by the display',
+    HOLE.eOf({ x: 25 * RS, y: 0, vx: 0, vy: HOLE.vCirc(25 * RS) }) < 0);
+  chk('…and a probe given the PW escape speed really does have positive energy',
+    HOLE.eOf({ x: 25 * RS, y: 0, vx: 0, vy: Math.sqrt(2 * HOLE.MU / (25 * RS - RS)) * 1.0001 }) > 0);
+  /* The signature the PW potential exists for is untouched: a circular orbit is stable
+     outside 3 r_s and there is none inside it. */
+  chk('the ISCO is still exactly 3 r_s — the PW potential is unchanged',
+    isFinite(HOLE.vCirc(3.001 * RS)) && HOLE.vCirc(3 * RS) > 0 &&
+    Math.abs(HOLE.vCirc(4 * RS) - Math.sqrt(HOLE.MU * 4 * RS) / (4 * RS - RS)) < 1e-9);
+}
+
 console.log(ok ? '\nHOLE: ALL PASS' : '\nHOLE: SOME FAILED');
 process.exitCode = ok ? 0 : 1;

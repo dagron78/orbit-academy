@@ -141,7 +141,7 @@ console.log('\n--- 1. no term of art before its plain-language definition ---');
    GLOSS — the definition in plain words. The gloss patterns are the definitions the content
    actually ships; a "helpful" rewording that drops the definition fails here. */
 const TERMS = [
-  { t: 'apoapsis',    re: /apoapsis/i,        gloss: /highest point|high point/i },
+  { t: 'apoapsis',    re: /apoapsis/i,        gloss: /highest point|high point|top of the oval/i },
   { t: 'periapsis',   re: /periapsis/i,       gloss: /low(est)? point|low side/i },
   { t: 'apogee',      re: /apogee/i,          gloss: /old word is apogee|highest point/i },
   { t: 'prograde',    re: /prograde/i,        gloss: /direction of travel|along your velocity|the way you.?re (already )?going|forward/i },
@@ -162,9 +162,37 @@ const TERMS = [
   { t: 'aerobraking', re: /aerobrak/i,        gloss: /braking bought with heat|air do the braking|converts? .{0,20}energy into heat/i },
   { t: 'ion engine',  re: /ion (engine|drive|propulsion)/i, gloss: /weight of a sheet of paper|whisper|thousandths of a gravity/i },
   { t: 'bi-elliptic', re: /bi-elliptic/i,     gloss: /three burns|out far beyond the target/i },
-  { t: 'Oberth',      re: /Oberth/,           gloss: /moves? fastest|buys most|deep in the well/i },
+  { t: 'Oberth',      re: /Oberth/,           gloss: /mov(es?|ing) fastest|buys most|deep in the well/i },
+  /* ---- the Event Horizon lab's vocabulary. Added 3 Sep 2026: the rule was being enforced
+     against a table that named none of it, and "escape speed" — the term lab lesson 1 is
+     built on, and the one its ESCAPE SPEED row is called after — turned out to be used four
+     times and defined nowhere in the game. The lab also opens straight off the title screen,
+     so a player can meet all of this with no campaign behind them. ---- */
+  /* The gloss must define escape SPEED, not merely "escaping": the Well lab's "no coming
+     back" sits earlier in the Journey and was silently satisfying this, which is why the
+     un-glossed original survived a mutation run before the pattern was tightened. */
+  { t: 'escape speed',  re: /escape speed/i,
+                        gloss: /speed you would have to leave at|speed .{0,20}never fall back/i },
+  { t: 'photon sphere', re: /photon sphere/i,  gloss: /only distance where light|light itself can circle/i },
+  { t: 'ISCO',          re: /\bISCO\b/,        gloss: /innermost stable circular orbit/i },
+  { t: 'Schwarzschild radius', re: /r<sub>s<\/sub>|\br_?s\b(?! *=)/i,
+                        gloss: /radius he found carries his name|red ring is that radius/i },
+  { t: 'time dilation', re: /time dilation/i,  gloss: /clock|runs slow|rate/i },
+  { t: 'tidal',         re: /tidal (force|stretch)|spaghettif/i,
+                        gloss: /pulled harder|stretch|difference (in|between) the pull/i },
 ];
-for (const [pathName, units] of [['cold open', gridPath], ['journey', jnyPath]]) {
+/* A third and fourth path, added 3 Sep 2026. Both labs open STRAIGHT off the title screen —
+   they are in the EXPLORE row — so a player can meet every word in them with no campaign
+   behind them at all. Walking them alone is the strongest form of the rule: each lab has to
+   define its own vocabulary rather than lean on prose the player may never have seen. This is
+   how "escape speed" hid: the Well lab's "no coming back" sat earlier in the JOURNEY and
+   silently covered a term the Horizon lab never defined. */
+const labPaths = [
+  ['well lab opened cold', lessonUnits('WELL', WELL.LESSONS)],
+  ['horizon lab opened cold', lessonUnits('HORIZON', HOLE.LESSONS)],
+  ['wanderer opened cold', lessonUnits('WANDERER', WAND.LESSONS)],
+];
+for (const [pathName, units] of [['cold open', gridPath], ['journey', jnyPath], ...labPaths]) {
   for (const T of TERMS) {
     const fi = units.findIndex(u => T.re.test(u.text));
     if (fi < 0) continue;                    // the path never uses the term — nothing owed

@@ -1926,7 +1926,7 @@ const LEVELS=[
       const dr=CANNON.downrange(S);
       CANNON.beats.fell=true;
       if(dr>=CANNON.FAR) CANNON.beats.far=true;
-      CANNON.lastKm=dr; CANNON.last=Math.round(dr).toLocaleString('en-US')+' km downrange';
+      CANNON.lastKm=dr; CANNON.last=Math.round(dr).toLocaleString('en-US')+' km around the planet';
       S.flags.missKm=dr;
     } },
   fail(){ return null; },
@@ -2498,7 +2498,7 @@ const LEVELS=[
     return {x:URA_A,y:0,vx:0,vy:SUR_V0,att:Math.PI/2}; },
   /* The twin: the SAME craft integrated against the Sun ALONE — the ephemeris the survey
      team computed before anyone knew Neptune was there. Residual = observed − this. Same
-     rk4, run inside the level's own tick, exactly the ghost:true trick from Basics 2. */
+     rk4, run inside the level's own tick, exactly the ghost:true trick the cannon uses. */
   _twinStep(S){ const tw=S.flags.twin||(S.flags.twin={x:URA_A,y:0,vx:0,vy:SUR_V0,t:0});
     const dt=S.t-tw.t;
     if(dt>0){ const ns=rk4(SURVEY_SOLO,[tw.x,tw.y,tw.vx,tw.vy],S.t,dt,null);
@@ -4381,7 +4381,7 @@ function render(now){
     }
     drawBody(b,bx,by,b.R,now);
   }
-  // Galileo's dropped-ball ghost (Basics 2)
+  // Galileo's dropped-ball ghost (the cannon's control experiment)
   if(L.ghost&&S.flags.g){
     const g=S.flags.g, galt=Math.max(hyp(g.x,g.y)-R_E,0);
     const [gx,gy]=w2s(g.x,g.y), [tx,ty]=w2s(0,R_E+100);
@@ -4772,10 +4772,10 @@ const JRNL={
    {k:'tycho',n:'Tycho Brahe',y:'1546–1601',init:'TB',hint:'Finish the 🔴 The Wanderer journey',
     note:'Measured the pre-telescopic sky to about an arcminute — the data Kepler’s laws were later wrung out of. He rejected the moving Earth on an honest test: it should shift the nearby stars across the year, and he could measure no shift. The stars were simply farther away than anyone had dared assume.',
     q:'“Non haberi sed esse” — not to seem, but to be'},
-   {k:'galileo',n:'Galileo Galilei',y:'1564–1642',init:'GG',hint:'Fly THE THROW (Basics 2)',
+   {k:'galileo',n:'Galileo Galilei',y:'1564–1642',init:'GG',hint:'Fly NEWTON’S CANNON (Basics 1)',
     note:'Saw that the fall and the sideways travel are two separate stories happening at once — the insight your first thrown orbit was built on.',
     q:'“Philosophy is written in this grand book, the universe… It is written in the language of mathematics.”'},
-   {k:'newton',n:'Isaac Newton',y:'1643–1727',init:'IN',hint:'Fly NEWTON’S CANNONBALL (Basics 3)',
+   {k:'newton',n:'Isaac Newton',y:'1643–1727',init:'IN',hint:'Fly NEWTON’S CANNON (Basics 1)',
     note:'Realized the Moon is a cannonball that never lands: the same pull that drops an apple bends every orbit you will ever fly.',
     q:'“If I have seen further it is by standing on the shoulders of giants.”'},
    {k:'kepler',n:'Johannes Kepler',y:'1571–1630',init:'JK',hint:'Switch on the ◔ Kepler sketch in flight',
@@ -7278,7 +7278,17 @@ const HOLE={
     return s.map((v,i)=>v+dt/6*(k1[i]+2*k2[i]+2*k3[i]+k4[i])); },
   hdt(r){ const f=1-this.RS/r; return clamp(0.02*Math.sqrt(r*r*r/this.MU)*f*f,0.002,400); },
   vCirc(r){ return Math.sqrt(this.MU*r)/(r-this.RS); },
-  vEsc(r){ return Math.sqrt(2*this.MU/(r-this.RS)); },
+  /* Escape speed is a DISPLAY, and it is Michell's, not the PW potential's — the same
+     licence the clock rate already takes by using the exact Schwarzschild √(1−r_s/r).
+     √(2μ/r) is what the 1783 lesson is about, and it is also the GR static-observer value
+     c·√(r_s/r); the two coincide. It reaches EXACTLY c at r_s, which is the claim the lesson
+     makes and the claim Michell made, and it still grows without limit below — which is the
+     answer the lesson marks correct.
+     The PW form √(2μ/(r−r_s)) that stood here did neither: it read 100% of c at 2 r_s, a
+     whole Schwarzschild radius high, and 707% of c at 1.02 r_s, the deepest the probe can go.
+     Nothing acts on this row — escape is decided by eOf (PW energy) via the ORBIT ENERGY /
+     ESCAPING row — so the dynamics are untouched and the ISCO still sits at 3 r_s. */
+  vEsc(r){ return Math.sqrt(2*this.MU/r); },
   eOf(S){ const r=hyp(S.x,S.y); return 0.5*(S.vx*S.vx+S.vy*S.vy)-this.MU/(r-this.RS); },
   circState(r){ return {x:r,y:0,vx:0,vy:this.vCirc(r)}; },
   orbState(rp,ra,at){                  // PW ellipse-analogue from its two turning radii
@@ -7292,8 +7302,10 @@ const HOLE={
   /* ---------- lessons ---------- */
   LESSONS:[
     { tag:'JOHN MICHELL · 1783', name:'The dark star',
-      body:'Long before Einstein, a country parson asked a simple question: escape speed grows as a '+
-        'star gets heavier and smaller — <b class="hot">could it ever beat light?</b> Michell did the '+
+      body:'Long before Einstein, a country parson asked a simple question. <b>Escape speed</b> is the '+
+        'speed you would have to leave at to never fall back — throw a ball at less and the ground '+
+        'always wins. It grows as a star gets heavier and smaller, so: '+
+        '<b class="hot">could it ever beat light?</b> Michell did the '+
         'arithmetic and answered yes: all light from such a star "would be made to return towards it, '+
         'by its own proper gravity."<br><br>You are orbiting one. The telemetry on the right shows the '+
         '<b>escape speed</b> where you are now. Sink lower and watch it climb toward c — the speed of light.',
@@ -7383,7 +7395,8 @@ const HOLE={
 
     { tag:'OBERTH · PENROSE · HAWKING', name:'Rob the pit — and leave',
       body:'Last exercise: <b class="hot">steal from the black hole</b>. You are on a long dive. Wait for '+
-        'the low point, where you are moving fastest — then fire PROGRADE hard. Every second of burn is '+
+        'the low point, where you are moving fastest — then fire PROGRADE (nose along your direction of '+
+        'travel) hard. Every second of burn is '+
         'worth more there than anywhere else in the universe (that is Oberth’s rule from the Energy Well '+
         'Lab, sharpened to a knife). If your TOTAL energy goes positive, you coast out with speed the '+
         'hole can never reclaim.<br><br>Roger Penrose showed a spinning hole can be robbed of its very '+
