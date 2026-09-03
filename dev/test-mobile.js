@@ -454,8 +454,10 @@ console.log('\n--- 8. the stylesheet no longer deletes readouts at phone widths 
   /* A whitelist, not a loophole. The phone stylesheet used to DELETE readouts (#telemetry
      went entirely), which is the bug the Glass Diet existed to end. Each entry here must be
      either a keyboard hint or a LABEL/DUPLICATE whose data is still on the strip: the cannon
-     pod's title is decoration, and #cannLast repeats the LAST row the level puts on the strip. */
-  const allowedHides = ['.kbtn small', '#cannonPod .ntitle,#cannLast'];
+     pod's title is decoration, .cshift is a keyboard hint (there is no SHIFT key on glass, and
+     the touch equivalent is shift-click), and #cannLast repeats the LAST row the level already
+     puts on the strip. */
+  const allowedHides = ['.kbtn small', '#cannonPod .ntitle,#cannLast,.cshift'];
   chk('nothing in it deletes a readout — every hide is a hint, a label or a duplicate',
     hides.every(h => allowedHides.includes(h)) && hides.length === allowedHides.length,
     hides.length ? hides.join(' | ') : '(none)');

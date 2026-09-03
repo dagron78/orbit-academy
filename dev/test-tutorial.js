@@ -89,6 +89,26 @@ const seq = order => order.every((v, i) => v === i);
     CANNON.set(-99); const lo = CANNON.v; CANNON.set(1e6); const hi = CANNON.v;
     return lo === CANNON.MIN && hi === CANNON.MAX;
   })(), `${CANNON.MIN}–${CANNON.MAX} km/s`);
+  /* SHIFT walks the dial in whole km/s. The payoff is 2.00 -> ~8.00 and on the fine grid
+     alone that is 24 presses of one key, which is what made it feel slow. */
+  report('SHIFT is a coarse step, and coarse is a whole multiple of fine', (() => {
+    CANNON.set(2.0); CANNON.nudge(1, false); const fine = CANNON.v;
+    CANNON.set(2.0); CANNON.nudge(1, true);  const coarse = CANNON.v;
+    return fine === 2 + CANNON.STEP && coarse === 2 + CANNON.COARSE &&
+      CANNON.COARSE > CANNON.STEP && Math.abs(CANNON.COARSE % CANNON.STEP) < 1e-9;
+  })(), `fine +${CANNON.STEP}, coarse +${CANNON.COARSE} km/s`);
+  report('…and a coarse walk never knocks the dial off the fine grid', (() => {
+    CANNON.set(CANNON.MIN);
+    for (let i = 0; i < 12; i++) CANNON.nudge(1, true);
+    const offGrid = Math.abs(CANNON.v / CANNON.STEP - Math.round(CANNON.v / CANNON.STEP));
+    return CANNON.v === CANNON.MAX && offGrid < 1e-9;
+  })(), 'MIN -> MAX in ' + Math.ceil((CANNON.MAX - CANNON.MIN) / CANNON.COARSE) + ' coarse presses');
+  report('the whole range is reachable in far fewer presses than before', (() => {
+    const fineN = Math.ceil((CANNON.MAX - CANNON.MIN) / CANNON.STEP);
+    const coarseN = Math.ceil((CANNON.MAX - CANNON.MIN) / CANNON.COARSE);
+    return coarseN * 3 <= fineN;
+  })(), Math.ceil((CANNON.MAX - CANNON.MIN) / CANNON.STEP) + ' fine vs ' +
+        Math.ceil((CANNON.MAX - CANNON.MIN) / CANNON.COARSE) + ' coarse');
   CANNON.reset();
 
   const slow = fire(1.0);

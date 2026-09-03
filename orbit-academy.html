@@ -234,6 +234,7 @@
   .cdial span{font-family:var(--mono);font-size:14px;color:var(--amber);letter-spacing:.04em;white-space:nowrap}
   .cdial .kbtn{min-width:44px;min-height:44px;justify-content:center}
   #cannonPod .cfire{width:100%;min-height:44px;justify-content:center}
+  .cshift{font-family:var(--mono);font-size:8px;color:var(--faint);letter-spacing:.1em;text-align:center}
   #cannLast{margin-top:8px;font-family:var(--mono);font-size:10.5px;color:var(--dim);
     letter-spacing:.05em;text-align:center;min-height:13px}
   #dsVerdict{margin-top:12px;font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;
@@ -572,7 +573,7 @@
        toast anywhere to land that is not on top of it. */
     #cannonPod{bottom:calc(var(--barH,150px) + var(--stepH,0px) + 20px);left:10px;
       width:auto;max-width:calc(100% - 20px);display:flex;align-items:center;gap:8px;padding:7px 9px}
-    #cannonPod .ntitle,#cannLast{display:none}
+    #cannonPod .ntitle,#cannLast,.cshift{display:none}
     .cdial{margin:0;gap:6px}
     #cannonPod .cfire{width:auto;padding-left:12px;padding-right:12px}
     .card{padding:16px 18px}
@@ -696,9 +697,10 @@
 
 <div class="hud" id="cannonPod" style="display:none">
   <div class="ntitle pkeep">💫 MUZZLE SPEED</div>
-  <div class="cdial"><button class="kbtn" id="cannLess" aria-label="Lower the muzzle speed">◀<small>&larr;</small></button>
+  <div class="cdial"><button class="kbtn" id="cannLess" aria-label="Lower the muzzle speed, hold shift for whole km/s">◀<small>&larr;</small></button>
     <span id="cannVal" aria-live="polite">2.00 km/s</span>
-    <button class="kbtn" id="cannMore" aria-label="Raise the muzzle speed">▶<small>&rarr;</small></button></div>
+    <button class="kbtn" id="cannMore" aria-label="Raise the muzzle speed, hold shift for whole km/s">▶<small>&rarr;</small></button></div>
+  <div class="cshift">SHIFT · WHOLE km/s</div>
   <button class="kbtn cfire" id="cannFire">▮ FIRE<small>&#9166; ENTER</small></button>
   <div id="cannLast"></div>
 </div>
@@ -1869,13 +1871,17 @@ const LAG_L3=lagSolve(lagRadial3,0.8*R_MOON_ORB,1.2*R_MOON_ORB);
    The beats live HERE rather than in G.objDone because a shot is a startLevel() call: the
    objectives must survive re-firing, so they read this and the tick writes it. */
 const CANNON={
-  MIN:1.0, MAX:9.0, STEP:0.25, START:2.0, FAR:1000,   // FAR in km of downrange = "past the horizon"
+  MIN:1.0, MAX:9.0, STEP:0.25, COARSE:1.0, START:2.0, FAR:1000,  // FAR: km downrange = "past the horizon"
+  /* SHIFT is COARSE here, which inverts what SHIFT means everywhere else in the game (fine
+     throttle, 1 m/s node trims). It earns the inversion: the dial's whole payoff is 2.00 ->
+     8.00, and at the 0.25 grid that is 24 presses of one key. COARSE is a whole multiple of
+     STEP, so a coarse walk never knocks the value off the fine grid. */
   v:2.0, shots:0, arcs:[], beats:{fell:false,far:false,orbit:false}, last:'', lastKm:null,
   reset(){ this.v=this.START; this.shots=0; this.arcs.length=0; this.last=''; this.lastKm=null;
     this.beats={fell:false,far:false,orbit:false}; },
   set(v){ const st=this.STEP;
     this.v=Math.round(clamp(v,this.MIN,this.MAX)/st)*st; },
-  nudge(d){ this.set(this.v+d*this.STEP); },
+  nudge(d,coarse){ this.set(this.v+d*(coarse?this.COARSE:this.STEP)); },
   /* Downrange along the surface from the muzzle, which sits at angle +90 deg. */
   downrange(S){ return Math.abs(normDeg((Math.atan2(S.y,S.x)-Math.PI/2)/DEG))*DEG*R_E; },
 };
@@ -1899,7 +1905,7 @@ const LEVELS=[
   objectives:[
    {label:'Aim low and FIRE (⏎) — a slow shot falls and lands, like anything thrown', sticky:true,
     test:()=>CANNON.beats.fell},
-   {label:'Wind the MUZZLE speed up (← →) and fire again — the landing point slides away around the planet', sticky:true, needsPrev:true,
+   {label:'Wind the MUZZLE speed up (← →, hold SHIFT for big steps) and fire again — the landing point slides away around the planet', sticky:true, needsPrev:true,
     test:()=>CANNON.beats.far},
    {label:'Keep going. Find the speed where the ground curves away as fast as you fall, and it never lands', sticky:true, needsPrev:true,
     test:()=>CANNON.beats.orbit}],
@@ -1927,7 +1933,7 @@ const LEVELS=[
   brief:{
     phys:'Newton asked: fire a cannonball sideways from a high mountain, faster and faster — what happens? Slow, and it lands nearby. Faster, and it lands farther away. And at one particular speed, the ground curves away beneath it exactly as fast as it falls, so it comes all the way around to where it started. Still falling the whole time. Just always missing. You have the cannon: set the muzzle speed, fire, and read where it lands.',
     hist:'Newton drew exactly this thought experiment in the 1680s to argue that the Moon is a cannonball that never lands — the same pull that drops an apple keeps it circling. Galileo had already supplied the other half: drop one ball and throw another level with it, and they hit the ground together. Watch the grey DROPPED BALL beside you and you are checking his claim with every shot.',
-    tip:'← → set the muzzle speed, ⏎ ENTER fires, R starts the lesson over. Every arc you fire stays on screen, so you are drawing Newton’s diagram yourself.'},
+    tip:'← → set the muzzle speed and SHIFT+← → walks it in whole km/s, ⏎ ENTER fires, R starts the lesson over. Every arc you fire stays on screen, so you are drawing Newton’s diagram yourself.'},
   fact:'That is all an orbit is: falling forever, and missing the ground. From 100 km up it takes about 7.85 km/s of sideways speed — around Mach 23. Nothing holds you up there except how fast you are going sideways.'},
 { n:-1, free:true, tut:true, tutTitle:'GRAVITY 2 · ONE SPECIAL SPEED', badge:'BASICS 2', name:'One Special Speed', patch:'⭕', tag:'GRAVITY · LESSON 2 OF 2',
   central:EARTH_CENTRAL, rails:[], maxR:5e5, burnupAlt:-1,
@@ -6295,8 +6301,8 @@ window.addEventListener('keydown',e=>{
   /* On the cannon there is no engine and no reason to turn, so the keys a newcomer reaches
      for first are given the only jobs the level has: the dial and the trigger. */
   if(L_isCannon()){
-    if(k==='a'||k==='arrowleft'){ CANNON.adjust(-1); return; }
-    if(k==='d'||k==='arrowright'){ CANNON.adjust(1); return; }
+    if(k==='a'||k==='arrowleft'){ CANNON.adjust(-1,e.shiftKey); return; }
+    if(k==='d'||k==='arrowright'){ CANNON.adjust(1,e.shiftKey); return; }
     if(k==='w'||k==='arrowup'||k===' '||k==='enter'){ CANNON.fire(); return; }
   }
   if(k==='w'||k==='arrowup'||k===' '){ INPUT.thrust=true; press($('thrustBtn'),true); }
@@ -8090,16 +8096,18 @@ CANNON.sync=function(){
   $('cannVal').textContent=this.v.toFixed(2)+' km/s';
   $('cannLast').textContent=this.last?('LAST SHOT · '+this.last):'';
 };
-CANNON.adjust=function(d){
+CANNON.adjust=function(d,coarse){
   if(!(G.L&&G.L.cannon)) return;
-  const was=this.v; this.nudge(d);
+  /* INPUT.fine is SHIFT held. Deliberately not fineLatch: the FINE button is hidden on an
+     engine-less level, so a latch left on by an earlier mission would be invisible state. */
+  const was=this.v; this.nudge(d,coarse===undefined?INPUT.fine:coarse);
   if(this.v===was) return;
   this.stow(); this.arm();           // re-aim: the prediction redraws at the new speed
   AUD.click(); this.sync();
   UI.announce(STR.f('sayMuzzle',{v:this.v.toFixed(2)}));
 };
-$('cannLess').onclick=()=>CANNON.adjust(-1);
-$('cannMore').onclick=()=>CANNON.adjust(1);
+$('cannLess').onclick=e=>CANNON.adjust(-1,!!(e&&e.shiftKey));
+$('cannMore').onclick=e=>CANNON.adjust(1,!!(e&&e.shiftKey));
 $('cannFire').onclick=()=>{ AUD.init(); CANNON.fire(); };
 $('kepBtn').onclick=()=>{ AUD.click(); KEP.toggle(); };
 $('nodeAlignBtn').onclick=()=>{ AUD.click(); if(G.node) setLock(G.S.lock==='node'?null:'node'); };
