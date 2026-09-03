@@ -114,6 +114,8 @@
     background:var(--panel2);border:1px solid rgba(var(--amberRGB),.55);border-radius:8px;padding:10px 16px;
     font-size:12.5px;color:var(--amber);letter-spacing:.04em;text-align:center;line-height:1.5;display:none;z-index:6}
   #tutPrompt b{color:var(--ink);display:block;font-size:10px;letter-spacing:.16em;margin-bottom:3px}
+  #tutPrompt{padding-right:34px}                      /* clear of its own collapse chip */
+  #tutPrompt.clps{width:auto;min-width:0;padding:6px 34px 6px 10px}
   #surveyPod{bottom:96px;left:50%;transform:translateX(-50%);max-width:560px;width:calc(100% - 40px);
     background:var(--panel2);border:1px solid rgba(var(--cyanRGB),.5);border-radius:8px;padding:11px 16px;
     text-align:center;z-index:6}
@@ -690,7 +692,7 @@
 <div class="hud" id="telStrip" style="display:none"></div>
 
 <div class="hud" id="toasts"></div>
-<div class="hud" id="tutPrompt"></div>
+<div class="hud" id="tutPrompt"><div id="tutText"></div></div>
 
 <div class="hud" id="cannonPod" style="display:none">
   <div class="ntitle pkeep">💫 MUZZLE SPEED</div>
@@ -721,7 +723,7 @@
     <div id="dvBar"><div id="dvFill"></div></div>
     <div id="dvNum">0 m/s</div>
   </div>
-  <div class="pod">
+  <div class="pod" id="flightPod">
     <button class="kbtn" id="rotL" aria-label="Rotate left">⟲<small>A / ←</small></button>
     <button class="kbtn" id="proBtn" aria-pressed="false" data-explain="prograde">PRO<small>Q</small></button>
     <button class="kbtn hold" id="thrustBtn" data-explain="thrust" aria-pressed="false">THRUST<small>W / SPACE</small></button>
@@ -5116,6 +5118,11 @@ const UI={
     // engine-less lessons (dv:0): a dead THRUST button and empty Δv gauge would only confuse
     $('thrustBtn').style.display=L.dv?'':'none';
     $('dvPod').style.display=L.dv?'':'none';
+    /* With no engine, every control in this pod is inert — and on the cannon two of them are
+       worse than inert: ⟲ and ⟳ advertise "A / ←" and "D / →", which are the muzzle dial
+       there. A button that names a key doing something else is a lie, so the whole pod goes
+       (hiding the six buttons individually would leave an empty bordered box behind). */
+    $('flightPod').style.display=L.dv?'':'none';
     $('surveyPod').style.display=L.survey?'block':'none';   // the sighting affordance, survey levels only
     $('mpTag').textContent=missionTag(L);
     $('mpName').textContent=L.name;
@@ -5297,7 +5304,7 @@ const UI={
     if(L.tut&&!G.over){
       const i=G.objDone.findIndex(d=>!d);
       if(i>=0){ tp.style.display='block';
-        tp.innerHTML='<b>'+(L.tutTitle||'FLIGHT SCHOOL')+' — STEP '+(i+1)+' OF '+L.objectives.length+'</b>'+L.objectives[i].label; }
+        $('tutText').innerHTML='<b>'+(L.tutTitle||'FLIGHT SCHOOL')+' — STEP '+(i+1)+' OF '+L.objectives.length+'</b>'+L.objectives[i].label; }
       else tp.style.display='none';
     } else tp.style.display='none';
     // survey coaching: name the method in the house voice as the state changes
@@ -6050,7 +6057,11 @@ window.addEventListener('resize',()=>UI.layoutHud());
    State persists per panel in SAVE.data.ui, so a lesson card dismissed once stays out
    of the way for the whole session and the next one. */
 const CLPS={
-  PANELS:['missionPanel','telemetry','nodePod','wLesson','wEnergy','hLesson','hSide','nLesson','nSide'],
+  /* tutPrompt is here because it sits bottom-centre over the planet, and a level framed on
+     the whole globe (the cannon) puts it squarely across the southern limb — the arc the
+     lesson is asking you to watch. Collapsed it leaves just its own ▸ chip, and the state
+     persists, so a player who wants the view keeps it. */
+  PANELS:['missionPanel','telemetry','nodePod','tutPrompt','wLesson','wEnergy','hLesson','hSide','nLesson','nSide'],
   btns:{},
   init(){
     for(const id of this.PANELS){

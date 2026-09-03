@@ -246,7 +246,7 @@ if (!loadErr) {
     els.launchBtn.onclick();
     thrustVis.push(els.thrustBtn.style.display !== 'none');
     frames(10);                                          // let updateHud paint the banner
-    const banner = els.tutPrompt._html;
+    const banner = els.tutText._html;      // the card's body moved inside, so its collapse chip survives
     const ov = playUntilOver(leg.drive, leg.frames);
     report(`${leg.name}: launches, banner titled, steps tick, wins`,
       !!ov && ov.win && banner.includes('STEP 1 OF'),

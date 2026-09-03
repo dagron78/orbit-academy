@@ -122,9 +122,12 @@ console.log('--- 1. R13: every panel collapses, comes back, and persists ---');
   const P = boot('?mission=1&go=1', 1440, 900);
   P.frames(4);
   const ids = P.CLPS.PANELS;
-  chk('the collapse registry names all nine panels',
-    ids.length === 9 && ['missionPanel','telemetry','nodePod','wLesson','wEnergy','hLesson','hSide','nLesson','nSide']
-      .every(x => ids.includes(x)), ids.join(','));
+  /* tutPrompt joined on 3 Sep 2026: it sits bottom-centre over the planet, and a level framed
+     on the whole globe puts it across the limb the lesson is asking you to watch. */
+  const expected = ['missionPanel','telemetry','nodePod','tutPrompt',
+    'wLesson','wEnergy','hLesson','hSide','nLesson','nSide'];
+  chk('the collapse registry names every panel, and only those',
+    ids.length === expected.length && expected.every(x => ids.includes(x)), ids.join(','));
   chk('every panel got a real collapse button, expanded and named',
     ids.every(id => { const b = P.CLPS.btns[id];
       return b && b.textContent === '−' && b.getAttribute('aria-expanded') === 'true' &&
