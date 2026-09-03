@@ -348,3 +348,41 @@ table.**
 The browser walk of the cannon covered arrival, three shots, the dial, completion, and the
 chain onward, at 1280×800 and 390×844. Not covered: the spent-arc overlay judged by eye across
 many shots, audio, and R16/R18/R20, which remain open.
+
+---
+
+## 7. Merged and published (3 Sep 2026)
+
+Merged to `main` fast-forward. Suite re-run on merged `main`: **22 suite files counted, 21
+green**, `test-atmo` red for the environmental reason in §6. Both build outputs regenerated as
+part of the gate — `field-guide.html` came back byte-identical, and **`vehicles.html` had been
+stale since 23 Jul 2026** (`a14dcf4` added a `Path2D` guard the generated page never received).
+
+### The artifacts had to be re-minted
+
+**All three previously documented artifacts were gone.** `f6567131…` (game), `fd9bff4c…`
+(guide) and `8380762c…` (vehicles) each returned *"artifact not found — it may have been
+deleted, or it has not been shared with you"*, and none appeared in the account's list of 19
+published artifacts. Republishing in place was therefore impossible; on Charlie's instruction
+all three were published fresh and every reference updated.
+
+| | new URL |
+|---|---|
+| game | `dbcb5041-5a44-45aa-a9dc-94b59d2401ae` |
+| Field Guide | `0e75c4c1-3fda-47ab-82a8-94d32b270e1d` |
+| vehicle reference | `744c9ca2-7e9c-4b23-ba8e-058032c68e47` |
+
+**Anything shared before 3 Sep 2026 points at a dead link.** The README carries a warning to
+that effect above the procedure.
+
+Published in the order the procedure requires — guide first, game with `DOCS_URL` pointed at
+it, then the guide again with its `.backlink` closed onto the game. Repo files stay relative;
+only the publish copies (in a scratch dir) carry absolute cross-links.
+
+**Verified by reading the hosted copies back**, not by assuming the upload: the hosted game
+carries `const CANNON=`, `Newton’s Cannon`, `stripRowsFor`, `COARSE:1.0`, `--panelH`,
+`flightPod`, the escape-speed definition, `vEsc(r){ return Math.sqrt(2*this.MU/r); }` and
+`DOCS_URL` → the hosted guide; the hosted guide's backlink → the hosted game, 27 TOC sections
+including `#atmosphere` and `#aerobraking`, and zero relative links left.
+
+**Not done:** `main` is merged locally but **not pushed** — `origin/main` is still behind.
