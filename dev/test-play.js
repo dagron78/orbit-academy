@@ -359,6 +359,7 @@ function report(name, ok, dv, budget, s3) {
         exposed = true;
         S.att = Math.atan2(S.y, S.x);                // straight out from the Sun = at the mass
         missDeg = lv.expose(S, lv).missDeg;
+        S.flags.discoveryRead = !!S.flags.found; // scripted pilot acknowledges the reveal
       }
     }
     if (done.every(Boolean)) tFound = S.t;

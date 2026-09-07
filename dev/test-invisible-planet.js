@@ -251,32 +251,40 @@ chk('the RESIDUAL is the level’s headline readout; the panel still reads ORBIT
   P.els.telTitle.textContent === 'ORBIT · SUN');
 
 // ---- a wrong aim finds empty sky (drive the level far enough to clear the noise gate) ----
-G.warpIdx = warpLadderMax(IP);
+// Default launch handles the clock; no manual warp input.
 chk('this outer-solar-system level reaches the 25,000,000× rung', warpVal() === 25000000);
 let guard = 0;
 while (!G.objDone[0] && guard < 40000) { P.frames(10); guard += 10; }
 chk('the survey confirms the anomaly — RESIDUAL climbs past the threshold', G.objDone[0] === true,
   Math.round(IP._resid(G.S)).toLocaleString('en-US') + ' km');
-// aim 40 degrees off the true bearing and expose -> empty sky, planet stays hidden, level continues
-const trueBear = Math.atan2(rp(nep, G.S.t)[1] - G.S.y, rp(nep, G.S.t)[0] - G.S.x);
-G.S.att = trueBear + 40 * DEG;
+const anomalyTime=G.S.t;
+P.frames(600);
+chk('reading the first clue holds the simulation indefinitely', G.rest && G.S.t===anomalyTime);
 doExpose();
-chk('a wrong aim exposes empty sky — Neptune stays hidden and the level goes on',
-  !G.S.flags.found && nep.hidden === true && G.mode === 'run');
-
-// ---- fly to the tug's reversal, sight radially out, reveal ----
-let prevTan = null, revealed = false;
-for (let i = 0; i < 60000 && G.mode === 'run'; i++) {
-  P.frames(2);
-  const p = IP._pull(G.S, IP);
-  if (prevTan !== null && prevTan > 0 && p.tan <= 0) {          // conjunction: mass is straight out
-    G.S.att = Math.atan2(G.S.y, G.S.x);
-    doExpose(); revealed = true; P.frames(2); break;            // let checkEvents end the level
-  }
-  prevTan = p.tan;
-}
-chk('sighting at the reversal reveals Neptune and completes the level',
-  revealed && G.S.flags.found === true && nep.hidden === false && G.mode === 'over' && G.over.win === true);
+chk('continue releases the first hold', G.S.flags.readAnomaly && !G.rest);
+let motionFrames=guard;
+while(!G.S.flags.sightReady && motionFrames<3600){ P.frames(1); motionFrames++; }
+chk('automatic survey reaches the prediction in under one minute without warp input',
+  G.S.flags.sightReady && motionFrames/60<60, (motionFrames/60).toFixed(1)+' seconds of motion');
+const sightTime=G.S.t;
+P.frames(3600);
+chk('the discovery window stays open for a slow reader',G.rest && G.S.t===sightTime);
+doExpose();
+chk('aim action derives bearing from the Sun, without revealing the planet',
+  Math.abs(G.S.att-Math.atan2(G.S.y,G.S.x))<1e-10 && nep.hidden && !G.S.flags.found);
+G.S.att+=40*DEG;
+doExpose();
+chk('wrong aim leaves the held observation available for retry',
+  !G.S.flags.found && nep.hidden && G.rest && G.mode==='run');
+doExpose(); // re-aim using the visible geometry
+// Use the actual button handler for the telescope exposure.
+P.els.exposeBtn.onclick();
+chk('correct plate reveals Neptune but holds the scene for inspection',
+  G.S.flags.found && !nep.hidden && G.mode==='run' && !G.over);
+P.frames(600);
+chk('the revealed planet stays on screen until Finish',G.mode==='run' && G.S.t===sightTime);
+P.els.exposeBtn.onclick();
+chk('Finish completes the mission', G.mode==='over' && G.over.win);
 
 // ---- and once found, it is fully visible again ----
 drawn.texts.length = 0; drawn.arcs.length = 0;

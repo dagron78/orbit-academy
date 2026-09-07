@@ -716,6 +716,15 @@
 </div>
 
 <div class="hud" id="surveyPod" style="display:none">
+  <div id="survStage" style="font-size:11px;letter-spacing:.1em;color:var(--gold)"></div>
+  <svg id="survEvidence" viewBox="0 0 320 82" role="img" aria-label="Magnified difference between the predicted and observed positions" style="width:100%;max-height:82px">
+    <text x="8" y="22" fill="currentColor" font-size="12">Predicted · Sun alone</text>
+    <text x="8" y="56" fill="currentColor" font-size="12">Observed · real gravity</text>
+    <path d="M168 18H312 M168 52H312" stroke="currentColor" opacity=".25"/>
+    <circle cx="180" cy="18" r="5" fill="none" stroke="currentColor"/>
+    <circle id="survDot" cx="180" cy="52" r="6" fill="var(--cyan)"/>
+    <text x="8" y="77" fill="currentColor" font-size="10">Position gap magnified · not to scale</text>
+  </svg>
   <div id="survObs"></div>
   <button class="kbtn" id="exposeBtn">◎ EXPOSE PLATE<small>⏎ ENTER</small></button>
 </div>
@@ -1495,7 +1504,7 @@ const STR={
   // --- the survey (L17) ---
   surveyFound:'◎ NEPTUNE — found within {miss}° of your sight line.',
   surveyNoise:'No firm anomaly yet — let the RESIDUAL climb clear of the noise before you call a discovery.',
-  surveyMiss:'Empty sky — your sight was {miss}° off. Take the plate when the TUG reads ◉ ABEAM: the mass is straight out from the Sun as it draws level with you.',
+  surveyMiss:'Empty sky — your sight was {miss}° off. The observation is held. Aim away from the Sun with A / D and try again.',
   // --- display & access ---
   paletteSet:'Palette: {label}',
   motAuto:'FOLLOW MY SYSTEM', motAutoNote:'whatever this device already asks for',
@@ -1518,7 +1527,6 @@ const STR={
   hintTwist:'on touch: drag to pan, pinch to zoom, and twist two fingers to turn the ship',
   hintJourney:'your training is now a story — START TRAINING opens THE JOURNEY, six acts from a falling apple to a black hole',
   hintComet:'this level alone reaches 25,000,000× — hold . until the warp readout stops climbing, and scroll to zoom out',
-  hintInvisible:'warp forward (.) and watch the TUG row: it flips from ▲ AHEAD to ▼ BEHIND as you pass the unseen mass. At the ◉ ABEAM reversal, aim straight out from the Sun (A / D) and press ⏎ to take a plate.',
   hintRival:'the hollow ○ is your rival — where the run you are racing was at this same mission clock',
   // --- the live rival (debt R7) ---
   rivalTag:'RIVAL', rivalBestTag:'YOUR BEST',
@@ -2541,21 +2549,19 @@ const LEVELS=[
     if(hit){ S.flags.found=true; nep.hidden=false; }
     return {hit,reason:hit?'hit':'miss',missDeg}; },
   objectives:[
-   {label:'Run the survey — watch the RESIDUAL climb off zero. Your orbit is drifting off its computed track', sticky:true,
+   {label:'Compare predicted and observed positions — find the unexplained gap', sticky:true,
     test:(S,L)=>L._resid(S)>=SUR_RESID},
-   {label:'Read the tug, aim the telescope at the empty sky where the mass must be, and EXPOSE (⏎)', sticky:true, needsPrev:true,
-    test:(S)=>!!S.flags.found}],
+   {label:'Follow the pull, predict a direction, reveal Neptune, and finish the discovery', sticky:true, needsPrev:true,
+    test:(S)=>!!S.flags.discoveryRead}],
   tick(S,L){ L._twinStep(S);
-    if(G.objDone[0]&&!S.flags.found){
-      const p=L._pull(S,L);
-      // ease the extreme warp as the tug nears its reversal, so the moment stays catchable
-      if(p.rad>0&&Math.abs(p.tan)<0.5*Math.abs(p.rad)&&warpVal()>5000000){
-        while(warpVal()>5000000&&G.warpIdx>0)G.warpIdx--; UI.syncWarp();
-        if(!S.flags.easeMsg){ S.flags.easeMsg=true;
-          UI.toast('The tug is nearing its reversal — warp easing so you can take the plate.','warn'); } }
-      // one nudge if they sail past the conjunction (the next one is a lifetime away)
-      if(p.tan<0&&Math.abs(p.tan)>0.4*Math.abs(p.rad)&&!S.flags.pastMsg){ S.flags.pastMsg=true;
-        UI.toast('The tug has reversed — you are past the mass. If you did not catch it, press R to run the survey again.','warn'); } } },
+    // Hold each piece of evidence until the player has read it. Physics stays unchanged.
+    if(L._resid(S)>=SUR_RESID&&!S.flags.readAnomaly) G.rest=true;
+    const p=L._pull(S,L);
+    if(S.flags.readAnomaly&&p.rad>0&&p.tan<=0&&!S.flags.sightReady){
+      S.flags.sightReady=true; G.rest=true;
+      UI.toast('The pull has changed direction. Observation held — take your time to aim.','good');
+    }
+  },
   // fmtKm handles the residual; the tug and sight bearing live in their own rows
   hud(S,L){ const p=L._pull(S,L);
     const tug=!G.objDone[0]?'— building —':(L._abeam(S,L)?'◉ ABEAM — SIGHT OUT':(p.tan>0?'▲ PULLED AHEAD':'▼ HELD BACK'));
@@ -2568,13 +2574,13 @@ const LEVELS=[
      {t:'Ahead of you on the outer track, dragging you forward as you close on it',ok:true},
      {t:'Behind you, holding you back'},
      {t:'Sunward of you, pulling you down the well'}],
-    good:'You are on the faster inner track, catching up — so the hidden mass sits ahead and drags you forward. Once you pass it, it holds you back. The reversal (◉ ABEAM) is the one instant it lies straight out from the Sun: that is Le Verrier\'s geometry, and where your telescope should point.',
+    good:'You are on the faster inner track, catching up — so the hidden mass sits ahead and drags you forward. Once you pass it, it holds you back. The reversal (◉ ABEAM) is the one instant it lies straight out from the Sun: that is this model\'s simplified geometry, and where your telescope should point.',
     bad:'A pull from behind would slow you — but you are running AHEAD of schedule, so the mass is ahead of you, dragging you forward as you gain on it. When the tug flips to BEHIND, you have just passed it: at that reversal it sits straight out from the Sun, and that is where you aim.'},
   brief:{
-    phys:'You are a survey probe on a well-determined, near-circular orbit at 19.2 AU — the orbit of Uranus, the world that would not keep Newton’s timetable. There is no engine and nothing to steer but your telescope. Warp the clock forward and watch the RESIDUAL: the gap, in kilometres, between where you actually are and where the Sun-only ephemeris said you would be. It climbs off zero because something with real mass is pulling on you — and it is not drawn. Your job is to find it with arithmetic, the way Le Verrier did, and then point a telescope at empty sky and be right.',
-    hist:'Uranus, found by William Herschel in 1781, kept drifting off its computed path — a few arcseconds, but real and growing. Urbain Le Verrier treated the error as a message rather than a mistake: he assumed an unseen eighth planet and computed where it had to be to explain every residual. He mailed the position to Johann Galle in Berlin, who found Neptune the first night of looking, on 23 September 1846, within a degree. John Couch Adams had reached much the same answer in England and been ignored; the credit is rightly shared. Arago said Le Verrier had discovered a planet with the point of his pen.',
-    tip:'Read the TUG row. As you approach the hidden mass it drags you AHEAD of the ephemeris (▲); as you pass, it holds you BACK (▼). The instant it reads ◉ ABEAM you are level with it — and it lies straight out from the Sun, beyond your ship. Aim your telescope directly away from the Sun and press ⏎ to expose a plate.'},
-  fact:'There it was, within a degree of where the residual said it had to be — Neptune, 30 AU out, a world nobody had ever seen, found first with a pen and then with a telescope. Le Verrier never touched the eyepiece; he trusted the arithmetic. Adams had the answer too, and history now names them together. The error in the orbit was not a flaw in the law — it was the law, telling you where to look.',
+    phys:'Two positions start together: the orbit predicted from the Sun alone, and the observed orbit with all gravity acting. Their growing gap is a clue to an unseen mass. Compare them, follow the pull, predict a direction, and expose a telescope plate. About 2–3 minutes; time advances automatically and holds at each clue.',
+    hist:'In 1846, Urbain Le Verrier calculated where an unknown planet must be to explain discrepancies in Uranus’s orbit. Johann Galle and Heinrich d’Arrest found Neptune near his predicted position on 23 September. John Couch Adams independently investigated the same problem. This mission is a simplified gravity experiment, not a reconstruction of their calculations: you ride a survey orbit and use the reversal of a gravitational pull to choose a direction.',
+    tip:'Read the magnified position comparison. Continue when you understand the discrepancy. At the next held observation, aim away from the Sun, then expose. You cannot miss the moment while reading.'},
+  fact:'A prediction became a planet. Le Verrier calculated a position from discrepancies in Uranus’s observed orbit; Galle and d’Arrest then found Neptune near it. Here, a simplified survey and a changing gravitational pull let you make the same kind of leap: from evidence, to a prediction, to a telescope confirmation.',
   resultStat:(S,L)=>{ const np=railPos(L.rails[0],S.t);
     return ['NEPTUNE FOUND AT',(((Math.atan2(np[1],np[0])/Math.PI*180)%360+360)%360).toFixed(0)+'° ECLIPTIC']; }},
 
@@ -3492,8 +3498,7 @@ function startLevel(L){
   // bearable get named on arrival rather than discovered by accident.
   if(L.kepler&&L.warpMax>=25000000)
     HINTS.show('comet',STR.hintComet);
-  if(L.survey)
-    HINTS.show('invisible',STR.hintInvisible);
+  if(L.survey){ G.warpIdx=warpLadderMax(L); UI.syncWarp(); }
 }
 
 /* demo sim for title screen */
@@ -3516,6 +3521,7 @@ function step(realDt){
   if(!L||!S) return;
   const demoWarp=G.demo?400:0;
   let warp=demoWarp||warpVal();
+  if(L.survey&&!G.demo) warp=25000000; // ~27 seconds of orbital motion; clues hold for reading
   const thr=INPUT.thrust&&!G.demo&&S.dvLeft>0;
   /* An ion engine burns for weeks: a level may raise the thrust-warp ceiling
      (L.thrustWarpMax) and the burning substep size (L.burnDt) together — every
@@ -4467,6 +4473,14 @@ function render(now){
   // attitude across the sky. The player aims this at the empty sky the residual points to.
   if(L.survey){
     const [sx,sy]=w2s(S.x,S.y), a=-S.att, len=Math.max(W,H)*1.4;
+    const tw=S.flags.twin;
+    if(tw){ const [tx,ty]=w2s(tw.x,tw.y);
+      ctx.strokeStyle=PC.a('amber',0.9); ctx.lineWidth=2;
+      ctx.beginPath(); ctx.arc(tx,ty,9,0,Math.PI*2); ctx.stroke();
+      ctx.fillStyle=PC.a('amber',0.9); ctx.font='11px monospace';
+      ctx.fillText('○ PREDICTED · SUN ALONE',tx+14,ty-18);
+      ctx.fillStyle=PC.a('cyan',0.95); ctx.fillText('● OBSERVED SURVEY',sx+14,sy+24);
+    }
     const found=S.flags.found;
     ctx.strokeStyle=found?PC.a('good',0.55):PC.a('cyan',0.5);
     ctx.setLineDash([2,7]); ctx.lineWidth=1.2;
@@ -5323,7 +5337,7 @@ const UI={
       .filter(Boolean).join(', ');
     return this.announce(say,now);
   },
-  syncWarp(){ $('warpVal').textContent=warpVal().toLocaleString('en-US')+'×'; },
+  syncWarp(){ $('warpVal').textContent=G.L&&G.L.survey?'AUTO · SURVEY':warpVal().toLocaleString('en-US')+'×'; },
   syncFocus(){ $('focusVal').textContent=focusName(); },
   hudTimer:0,
   updateHud(){
@@ -5392,15 +5406,21 @@ const UI={
     } else tp.style.display='none';
     // survey coaching: name the method in the house voice as the state changes
     if(L.survey&&!G.over){
-      const sp=$('surveyPod'), found=S.flags.found, abeam=L._abeam(S,L), o1=G.objDone[0];
+      const sp=$('surveyPod'), found=S.flags.found, o1=G.objDone[0];
+      const ready=S.flags.sightReady, read=S.flags.readAnomaly;
+      $('survStage').textContent=(found?'4 / 4 · DISCOVERY':ready?'3 / 4 · TEST YOUR PREDICTION':read?'2 / 4 · FOLLOW THE PULL':'1 / 4 · SPOT THE DISCREPANCY')+' · ABOUT 2–3 MIN';
+      $('survDot').setAttribute('cx',180+Math.min(120,L._resid(S)/SUR_RESID*55));
+      const gap=fmtKm(L._resid(S));
       let msg;
-      if(found) msg='◎ <b>NEPTUNE</b> — right where the residual put it.';
-      else if(!o1) msg='Let the survey run — the <b>RESIDUAL</b> is climbing off zero. Something with mass is out there.';
-      else if(abeam) msg='<b>◉ ABEAM</b> — you are level with the mass. It lies straight out from the Sun, past your ship. Aim there and expose.';
-      else if(L._pull(S,L).tan>0) msg='The tug is dragging you <b>AHEAD</b> of the ephemeris — you are still approaching it. Wait for the reversal.';
-      else msg='The tug now <b>HOLDS YOU BACK</b> — you have passed it. Press R to run the survey again if you missed the plate.';
+      if(found) msg='<b>There it is: Neptune.</b> You chose where to look before the planet appeared. The unexplained motion was evidence of another world. Observe the revealed planet, then finish.';
+      else if(ready) msg='<b>The pull has reversed. The sky is held still.</b> In this simplified model, the unseen mass is now straight out from the Sun. Use that geometry to aim; then expose a plate.';
+      else if(!read&&o1) msg='<b>The positions disagree by '+gap+'. Why?</b> The hollow dot is the Sun-only prediction; the solid dot is the measured position. An unseen source of gravity is pulling the survey off its timetable.';
+      else if(read) msg='<b>Something ahead is pulling us forward.</b> Watch the survey sweep around the Sun. We will hold the observation when that forward pull reverses — a clue to where the mass lies. '+(S.t/HAL_YR).toFixed(1)+' simulated years elapsed.';
+      else msg='<b>Same starting orbit. Different outcomes.</b> Watch the solid dot separate from the prediction: '+gap+' of unexplained motion. Years are compressed automatically; no clock controls needed.';
       $('survObs').innerHTML=msg;
-      sp.classList.toggle('abeam',abeam&&!found);
+      $('exposeBtn').disabled=!found&&!ready&&(!o1||read);
+      $('exposeBtn').innerHTML=(found?'FINISH DISCOVERY':ready?(S.flags.aimed?'◎ EXPOSE PLATE':'AIM AWAY FROM THE SUN'):o1&&!read?'FOLLOW THE UNSEEN PULL':'COLLECTING OBSERVATIONS…')+'<small>⏎ ENTER</small>';
+      sp.classList.toggle('abeam',ready&&!found);
     }
   },
   SCREENS:['titleScreen','journeyScreen','epilogueScreen','levelScreen','briefScreen','resultScreen',
@@ -6322,12 +6342,24 @@ function goLevels(){ G.mode='levels'; INPUT.thrust=false; AUD.thrust(false); G.r
    telescope is aimed at it. The physics + hit test live in L.expose (pure); this is the
    UI wrapper — coaching that teaches the method rather than scolding a miss. */
 function doExpose(){ if(!G.L||!G.L.expose||G.mode!=='run'||G.demo) return;
+  const S=G.S,L=G.L;
+  if(L.survey){
+    if(S.flags.found){ S.flags.discoveryRead=true; checkEvents(); return; }
+    if(!S.flags.readAnomaly){
+      if(L._resid(S)<SUR_RESID) return;
+      S.flags.readAnomaly=true; G.rest=false; UI.updateHud(); return;
+    }
+    if(!S.flags.sightReady) return;
+    if(!S.flags.aimed){
+      S.lock=null; S.att=Math.atan2(S.y,S.x); S.flags.aimed=true; UI.updateHud(); return;
+    }
+  }
   AUD.click();
   const r=G.L.expose(G.S,G.L);
   if(r.hit){ AUD.win(); G.cam.zoom=zoomLo();
-    UI.toast(STR.f('surveyFound',{miss:Math.round(r.missDeg)}),'good'); }
+    UI.toast(STR.f('surveyFound',{miss:Math.round(r.missDeg)}),'good'); UI.updateHud(); }
   else if(r.reason==='noise') UI.toast(STR.surveyNoise,'warn');
-  else { AUD.fail();
+  else { AUD.fail(); G.S.flags.aimed=false; UI.updateHud();
     UI.toast(STR.f('surveyMiss',{miss:Math.round(r.missDeg)}),'warn'); } }
 
 $('startBtn').onclick=()=>{ AUD.init(); AUD.click(); ROUTE.start(); };
