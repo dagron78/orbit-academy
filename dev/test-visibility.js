@@ -142,7 +142,7 @@ console.log('--- 1. R13: every panel collapses, comes back, and persists ---');
     ids.every(id => /pkeep/.test(panelBlock(id))),
     ids.filter(id => !/pkeep/.test(panelBlock(id))).join(',') || 'all nine');
   chk('the CSS rule that does the collapsing is the one the game ships',
-    css.includes('.clps>:not(.pkeep):not(.clpsBtn){display:none}'));
+    css.includes('.clps>:not(.pkeep):not(.clpsBtn){display:none!important}'));
   chk('the collapse button is in the coarse-pointer 44px block',
     (() => { const blk = css.slice(css.indexOf('@media (max-width:760px),(pointer:coarse)'));
       return blk.slice(0, blk.indexOf('\n  }') + 4).includes('.clpsBtn'); })());
@@ -182,11 +182,19 @@ console.log('--- 1. R13: every panel collapses, comes back, and persists ---');
       [P.UI.FOCUS.wellScreen, P.UI.FOCUS.holeScreen, P.UI.FOCUS.wandScreen].some(l => l.includes(x))));
 }
 {
-  const P = boot('?mission=1&go=1', 1440, 900, { unlocked: 3, stars: {}, best: {}, ui: { nLesson: true, missionPanel: true } });
+  // Flight School: no predict card, so nothing overrides the saved choice
+  const P = boot('?school&go=1', 1440, 900, { unlocked: 3, stars: {}, best: {}, ui: { nLesson: true, missionPanel: true } });
   P.frames(2);
   chk('a reload restores the collapsed state from the save',
     P.getEl('nLesson').classList.contains('clps') && P.getEl('missionPanel').classList.contains('clps') &&
     P.CLPS.btns.nLesson.textContent === '▸' && !P.getEl('telemetry').classList.contains('clps'));
+  chk('an unanswered PREDICT FIRST card holds a collapsed mission panel open',
+    (() => { const Q = boot('?mission=1&go=1', 1440, 900, { unlocked: 3, stars: {}, best: {}, ui: { missionPanel: true } });
+      Q.frames(2); return !Q.getEl('missionPanel').classList.contains('clps'); })());
+  chk('on a phone the mission panel and lab side panels start collapsed; the lesson cards do not',
+    (() => { const Q = boot('?school&go=1', 390, 844, { unlocked: 3, stars: {}, best: {} });
+      Q.frames(2); return Q.getEl('missionPanel').classList.contains('clps') &&
+        ['wEnergy','hSide','nSide'].every(id => Q.CLPS.on(id)) && !Q.CLPS.on('wLesson'); })());
   chk('an old save with no ui key boots with everything expanded',
     (() => { const O = boot('', 1440, 900, { unlocked: 5, stars: { l1: 3 } });
       return O.CLPS.PANELS.every(id => !O.getEl(id).classList.contains('clps')); })());
