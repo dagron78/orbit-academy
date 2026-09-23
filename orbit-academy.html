@@ -574,6 +574,9 @@
     #cannonPod{bottom:calc(var(--barH,150px) + var(--stepH,0px) + 20px);left:10px;
       width:auto;max-width:calc(100% - 20px);display:flex;align-items:center;gap:8px;padding:7px 9px}
     #cannonPod .ntitle,#cannLast,.cshift{display:none}
+    /* the node planner's fixed 148px put ALIGN / CLEAR under the wrapped bar, where a tap
+       landed on #flightPod instead — same anchoring as the cannon pod */
+    #nodePod{bottom:calc(var(--barH,150px) + var(--stepH,0px) + 20px);left:10px}
     .cdial{margin:0;gap:6px}
     #cannonPod .cfire{width:auto;padding-left:12px;padding-right:12px}
     .card{padding:16px 18px}

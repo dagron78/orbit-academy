@@ -647,5 +647,10 @@ console.log('\n--- 12. the first five minutes: a lesson can be followed on glass
     D.UI.fit.panelH === 0, String(D.UI.fit.panelH));
 }
 
+// ALIGN / CLEAR sat under the wrapped bar at a fixed 148px; on a phone the pod rides the bar
+chk('the node planner sits above the measured bar on a phone, not at a fixed offset',
+  (() => { const blk = css.slice(css.indexOf('@media (max-width:760px){'));
+    return /#nodePod\{bottom:calc\(var\(--barH/.test(blk.slice(0, blk.indexOf('\n  }'))); })());
+
 console.log(ok ? '\nMOBILE: ALL PASS' : '\nMOBILE: FAILURES ABOVE');
 process.exit(ok ? 0 : 1);
