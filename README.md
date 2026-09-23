@@ -42,7 +42,13 @@ lead angles, and transfer times match textbook values.
     > account's artifact list, so republishing in place was impossible. Anything shared before
     > that date points at a dead link.
 
-    All three republished **3 Sep 2026 from merged `main` at `3983331`** — the First Five
+    Game republished **22 Sep 2026 from merged `main` at `44f3944`** (Field Guide and vehicles
+    unchanged, not republished) — the top-six review fixes: screens open at their top, phone
+    panels start collapsed, the node pod clears the phone bar, M18's early W no longer aborts,
+    touch wording (`forTouch`), and the act cheer on the result card. Verified by reading the
+    hosted copy back: byte-identical to the publish copy, carries `preventScroll`, `forTouch`,
+    `G.over.cheer` and `DOCS_URL` pointing at the hosted guide.
+    Previously all three republished **3 Sep 2026 from merged `main` at `3983331`** — the First Five
     Minutes programme: Newton's Cannon as the opening lesson (Gravity Basics is now 2 lessons,
     not 4), sub-km altitude, the per-lesson strip, the hint queue, SHIFT-coarse muzzle dial,
     and the Event Horizon lab's corrected escape speed. Verified after publish by reading the
