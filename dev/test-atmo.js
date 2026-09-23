@@ -276,17 +276,28 @@ function flyLaunch(profile, dvCap, circAcc) {
     }
     const heldAt7 = Math.abs(S.flags.cd - 7) < 0.2 && S.flags.hold === 'aim';
     const pinned = S.x === 0 && S.y === R_E && S.vx === 0 && S.vy === 0 && S.t === 0;
-    // now light the engine against the hold: one thrusting substep
-    S.dvUsed = 0.01;
+    // now press W against the hold: one thrusting substep
+    S.dvUsed = 0.01; S.dvLeft -= 0.01;
     lv.tick(S, lv, []);
-    return { heldAt7, pinned, aborted: S.flags.early === true &&
-      /ABORT/.test(lv.fail(S, lv) || '') };
+    const refused = !S.flags.lift && S.dvUsed === 0 && Math.abs(S.dvLeft - lv.dv / 1000) < 1e-12 &&
+      lv.fail(S, lv) === null;
+    // aim up and keep W held every substep: the count must still run down, and light at zero
+    S.att = Math.atan2(S.y, S.x);
+    for (let i = 0; i < 200 && !S.flags.lift; i++) {
+      const dt = 0.1;
+      const ns = rk4(lv, [S.x, S.y, S.vx, S.vy], S.t, dt, null);
+      S.x = ns[0]; S.y = ns[1]; S.vx = ns[2]; S.vy = ns[3]; S.t += dt;
+      S.dvUsed += 0.001; S.dvLeft -= 0.001;
+      lv.tick(S, lv, []);
+    }
+    return { heldAt7, pinned, refused, liftedHeld: S.flags.lift === true };
   })();
   chk('the T−7 hold is a real attitude check: un-aimed, the count will not pass it',
     early.heldAt7);
   chk('the pad is a pin AND a frozen clock — liftoff is t=0, which is the replay contract',
     early.pinned);
-  chk('ignition against a hold is an ABORT through the level\'s own fail()', early.aborted);
+  chk('W against a hold does not light: no liftoff, no fail, the propellant comes back', early.refused);
+  chk('W held down through the count lights the engine at zero', early.liftedHeld);
 }
 
 /* ============ §4 · aerobraking: the engine can't, the air can, the floor is real ============ */

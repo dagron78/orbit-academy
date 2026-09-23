@@ -540,11 +540,13 @@ console.log('\n--- 7. the live rival (debt R7) and the briefing note (debt R8) -
    this run") still demands the ★★★ clause be there when it is earned. */
 console.log('\n--- 8. a verdict only compares a run that finished ---');
 {
-  // (a) the exact shape the walk found: ignition against the launchpad's count hold
-  const P = boot('?mission=18&go=1');
-  flyLive(P, () => { P.INPUT.thrust = true; return true; }, 400);
+  // (a) a loss that burned something. The walk's original shape — ignition against L18's
+  // count hold — no longer ends a run at all (early W simply does not light), so the same
+  // shape is made the other way: burn retrograde into the ground.
+  const P = boot('?mission=2&go=1');
+  flyLive(P, () => { P.setLock('ret'); P.INPUT.thrust = true; return true; }, 200000);
   P.frames(1);
-  chk('the aborted launch is a loss that still burned something',
+  chk('the crashed run is a loss that still burned something',
     !!P.G.over && P.G.over.win === false && !!P.G.run && P.G.run.segs.length > 0,
     P.G.over ? P.G.over.win + ', ' + P.G.run.segs.length + ' seg(s), ' + P.G.run.dv + ' m/s' : 'never ended');
   P.UI.showResult();

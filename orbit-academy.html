@@ -2609,10 +2609,21 @@ const LEVELS=[
       // mission clock stays at T-0 until the engine actually lights.
       const dtc=S.t;
       if(S.dvUsed>0){
-        if((S.flags.cd===undefined?10:S.flags.cd)>0.05){ S.flags.early=true; return; }
+        const cdNow=S.flags.cd===undefined?10:S.flags.cd;
+        /* W before zero used to be an instant ABORT — a fail at T+0 for doing what the
+           objective says, one second early. The engine simply does not light until the
+           count reaches zero: the propellant goes back, the pad pin already undid the
+           motion, and the count says what it is waiting for. */
+        if(cdNow>0.05){ S.dvLeft+=S.dvUsed; S.dvUsed=0;
+          if(S.flags.earlyMsg!==(S.flags.hold||'count')){ S.flags.earlyMsg=S.flags.hold||'count';   // once per reason
+            UI.toast(S.flags.hold==='aim'?'Not yet — the count is HOLDING until you aim straight up (A/D). The engine lights at zero.':
+              S.flags.hold==='warp'?'Not yet — the count is HOLDING until you warp back to 1× (,). The engine lights at zero.':
+              'Not yet — T−'+Math.ceil(cdNow)+'. Keep W held down; the engine lights at zero.','warn'); }
+          }      // …and on to the count below: holding W must not freeze it
+        else {
         S.flags.lift=true;
         UI.toast('LIFTOFF. Straight up through the thick air — the guide column says when to bend.','good');
-        return;                       // this substep already flew free from the pad state
+        return; }                     // this substep already flew free from the pad state
       }
       let cd=S.flags.cd===undefined?10:S.flags.cd;
       let dA=S.att-up; dA=Math.atan2(Math.sin(dA),Math.cos(dA));
@@ -2665,7 +2676,6 @@ const LEVELS=[
     return rows;
   },
   fail(S,L){
-    if(S.flags.early) return 'ABORT — ignition with the count holding. The holds are not ceremony: a rocket committed at the wrong second cannot uncommit. R for a fresh count.';
     if(S.flags.cooked) return 'Burned up at '+Math.round(hyp(S.x,S.y)-R_E)+' km — too fast while the air was still thick. That is the shallow edge of the corridor: climb longer before you chase speed, and watch HEATING.';
     if(S.flags.lift&&S.t>10&&hyp(S.x,S.y)-R_E<0.05) return 'Down on the ground '+Math.round(S.t)+' seconds in. Sideways speed is what keeps you up — follow the GUIDE pitch and do not stop burning until periapsis clears 190 km.';
     if(S.flags.lift&&S.dvLeft<=0){ const o=elements(MU_E,S.x,S.y,S.vx,S.vy);

@@ -996,7 +996,7 @@ Above `atm.top` the model is exactly zero, so a 200 km orbit does not secretly d
   `S.t` at 0 — so liftoff IS t=0 and a recorded ascent re-flies from `setup()` alone
   (flyRecording never runs `tick`, and never needs to). MET therefore starts at
   liftoff, which is what MET means. The countdown's holds are real state checks
-  (attitude vertical at T−7, warp 1× at T−4); early ignition is an abort.
+  (attitude vertical at T−7, warp 1× at T−4); W before zero does not light the engine (Δv refunded, a toast names the hold) — it used to be an instant abort.
 - **The unlock chain walks graded levels:** winning a mission unlocks the next
   non-free, non-sandbox `n` (identical to n+1 for M1–M13), so M14 unlocks M18 across
   the free story levels. `SAVE.load` migrates the one value (`unlocked===15`) the old
