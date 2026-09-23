@@ -74,7 +74,7 @@ const html = fs.readFileSync(htmlPath, 'utf8');
 const css = html.match(/<style>([\s\S]*?)<\/style>/)[1].replace(/\/\*[\s\S]*?\*\//g, '');
 const src = html.match(/<script>\n([\s\S]*)<\/script>/)[1] +
   '\n;globalThis.__M={G,LEVELS,SAVE,UI,EXP,JOURNEY,ROUTE,startLevel,warpVal,warpLadderMax,' +
-  'narrowView,coarsePointer,NARROW_W,STRIP_CORE,stripRowsFor,HINTS,setLock,elements,dominant,relTo,GLASS,MIRROR,'
+  'narrowView,coarsePointer,NARROW_W,STRIP_CORE,stripRowsFor,HINTS,setLock,elements,dominant,relTo,GLASS,MIRROR,forTouch,WELL,HOLE,WAND,'
   + 'fmtKm,hyp,rk4,adaptDt,R_E,SAVE};\n';
 
 /* `w`/`h` are the viewport the page boots into — the harnesses have always stubbed
@@ -651,6 +651,20 @@ console.log('\n--- 12. the first five minutes: a lesson can be followed on glass
 chk('the node planner sits above the measured bar on a phone, not at a fixed offset',
   (() => { const blk = css.slice(css.indexOf('@media (max-width:760px){'));
     return /#nodePod\{bottom:calc\(var\(--barH/.test(blk.slice(0, blk.indexOf('\n  }'))); })());
+
+// On glass, no instruction names a key: every objective, tip and lab hint is rewritten to the
+// button that does the same job. The desktop keeps its keys, byte for byte.
+{
+  const T = boot('', 390, 844, null, true), D = boot('', 1440, 900);
+  const keyish = /\b(press|Press|hold|HOLD) [A-Z.,?⏎]\b|\((W|Q|E|J|K|R|N|X|F|,|\.)\)|W \/ SPACE|⏎|SHIFT|\bclick|\bscroll|A ?\/ ?D|← →|\bkey\b/;
+  const texts = [];
+  T.LEVELS.forEach(L => { L.objectives.forEach(o => texts.push(o.label)); texts.push(L.brief.tip); });
+  [T.WELL, T.HOLE, T.WAND].forEach(M => (M.LESSONS || []).forEach(l => texts.push(l.hint || '')));
+  const left = texts.map(t => T.forTouch(t)).filter(t => keyish.test(t));
+  chk('on a touch device no objective, tip or lab hint still names a keyboard key', left.length === 0,
+    left.slice(0, 3).join(' | '));
+  chk('…and a desktop reads them unchanged', texts.every(t => D.forTouch(t) === t));
+}
 
 console.log(ok ? '\nMOBILE: ALL PASS' : '\nMOBILE: FAILURES ABOVE');
 process.exit(ok ? 0 : 1);

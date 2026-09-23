@@ -624,6 +624,9 @@
     background:none;border:1px solid var(--line);color:var(--dim);border-radius:5px;
     font-size:11px;line-height:1;padding:3px 7px}
   .clpsBtn:hover{color:var(--ink);border-color:var(--dim)}
+  /* the pause screen's control list: keys for a mouse, the buttons for glass */
+  .touchOnly{display:none}
+  @media (pointer:coarse){ .touchOnly{display:block} .keysOnly{display:none} }
   .weyebrow{padding-right:26px}   /* "LESSON n OF N" ran under the collapse chip */
   .clps>:not(.pkeep):not(.clpsBtn){display:none!important}   /* beats #cPredict.on and the phone #wEnergy rules */
   .clps{padding-right:36px}
@@ -887,7 +890,14 @@
   <div class="card" style="max-width:460px;text-align:center">
     <div class="eyebrow">SIMULATION HOLD</div>
     <h2>Paused</h2>
-    <p class="meta" style="text-align:left;line-height:2">
+    <p class="meta touchOnly" style="text-align:left;line-height:2">
+      ⟲ ⟳ rotate · hold THRUST to burn · FINE = 10% thrust<br>
+      PRO / RET lock your nose along / against your travel · time warp −&nbsp;+<br>
+      drag = pan · pinch = zoom · twist two fingers = turn the ship<br>
+      tap the cyan path to plan a burn, drag the node to size it, ALIGN to aim at it<br>
+      ··· holds the rest: camera focus, Kepler sketch, pause, sound, explain, restart
+    </p>
+    <p class="meta keysOnly" style="text-align:left;line-height:2">
       ROTATE A/D or ←/→ · THRUST W/↑/SPACE (hold SHIFT = 10%)<br>
       Q prograde lock · E retrograde lock · ,/. time warp · X warp 1×<br>
       F cycle camera focus · scroll = zoom · drag = pan · R restart<br>
@@ -3324,6 +3334,36 @@ function narrowView(){ return (window.innerWidth||1024)<=NARROW_W; }
 function coarsePointer(){
   return !!(window.matchMedia&&window.matchMedia('(pointer:coarse)').matches);
 }
+/* Lesson text is written for a keyboard ("Press Q", "hold W", "FIRE (⏎)"). On glass there
+   are no keys, only the buttons — so every string a player reads as an instruction passes
+   through here and has its keys swapped for the button that does the same thing. Order
+   matters: whole phrases first, bare keys last. ··· is the touch sheet (GLASS). */
+const TOUCH_WORDS=[
+  [/← → set the muzzle speed and SHIFT\+← → walks it in whole km\/s, ⏎ ENTER fires, R starts the lesson over\./g,
+    '◀ ▶ set the muzzle speed, FIRE fires, and ↺ (under ···) starts the lesson over.'],
+  [/ \(← →, hold SHIFT for big steps\)/g,' (◀ ▶)'],
+  [/A \/ D, ← \/ →, or the ⟲ ⟳ buttons/g,'the ⟲ ⟳ buttons'],
+  [/THRUST \(W \/ SPACE\)/g,'THRUST'],
+  [/ \(⏎\)/g,''], [/press ⏎/g,'tap ◎ EXPOSE PLATE'],
+  [/Hold SHIFT \(FINE\)/g,'Use FINE'],
+  [/\b([Pp])ress Q\b/g,(m,p)=>(p==='P'?'T':'t')+'ap PRO'], [/\b([Pp])ress E\b/g,(m,p)=>(p==='P'?'T':'t')+'ap RET'],
+  [/\b([Pp])ress J\b/g,(m,p)=>(p==='P'?'T':'t')+'ap ALIGN'], [/\b([Pp])ress \.(?=\s)/g,(m,p)=>(p==='P'?'T':'t')+'ap +'],
+  [/\b([Pp])ress K\b/g,(m,p)=>(p==='P'?'T':'t')+'ap ◔ (under ···)'],
+  [/\b([Pp])ress \?(?=\s)/g,(m,p)=>(p==='P'?'T':'t')+'ap ? (under ···)'],
+  [/\b([Pp])ress R\b/g,(m,p)=>(p==='P'?'T':'t')+'ap ↺ (under ···)'],
+  [/\bhold \. /g,'keep tapping + '],
+  [/\b(hold|HOLD|Keep) W\b/g,(m,w)=>w+' THRUST'], [/\bW held\b/g,'THRUST held'],
+  [/ \(or the V key\)/g,''], [/ \/ the \. key/g,''], [/\bwith A\b/g,'with ⟲'],
+  [/\((A ?\/ ?D)\)/g,'(⟲ ⟳)'], [/\(Q\)/g,'(PRO)'], [/\(E\)/g,'(RET)'], [/\(J\)/g,'(ALIGN)'],
+  [/\(\.\)/g,'(+)'], [/\(,\)/g,'(−)'],
+  [/scroll or pinch/g,'pinch'], [/\bscroll\b/g,'pinch'], [/\bScroll\b/g,'Pinch'],
+  [/\bclick\b/g,'tap'], [/\bClick\b/g,'Tap'], [/\bCLICK\b/g,'TAP'],
+];
+function forTouch(s){
+  if(typeof s!=='string'||!coarsePointer()) return s;
+  for(const [a,b] of TOUCH_WORDS) s=s.replace(a,b);
+  return s;
+}
 
 const STARS=[]; (function(){ for(let i=0;i<420;i++) STARS.push({x:Math.random(),y:Math.random(),
   s:Math.random()<0.12?1.6:0.9, a:0.25+Math.random()*0.5}); })();
@@ -5069,6 +5109,7 @@ const stripRowsFor=L=>(L&&L.strip)||STRIP_CORE;
 const UI={
   toastTimes:{},
   toast(msg,cls){
+    msg=forTouch(msg);
     const now=performance.now();
     if(this.toastTimes[msg]&&now-this.toastTimes[msg]<4000) return;
     this.toastTimes[msg]=now;
@@ -5153,7 +5194,7 @@ const UI={
     $('mpName').textContent=L.name;
     const ul=$('objectives'); ul.innerHTML='';
     if(L.objectives.length===0){ const li=document.createElement('li'); li.textContent=STR.freeFlight; ul.appendChild(li); }
-    L.objectives.forEach(o=>{ const li=document.createElement('li'); li.textContent=o.label; ul.appendChild(li); });
+    L.objectives.forEach(o=>{ const li=document.createElement('li'); li.textContent=forTouch(o.label); ul.appendChild(li); });
     this.buildPredict(L);
     CLPS.apply('missionPanel',!L.predict&&CLPS.on('missionPanel'));   // the wager must be seen
     this.syncWarp(); this.refreshObjectives();
@@ -5290,7 +5331,7 @@ const UI={
       ['AP',o.ra!==null?fmtKm(o.ra-R):'ESCAPE'],['PE',fmtKm(o.rp-R)],
       ['ECC',o.e.toFixed(3)],['PERIOD',o.T?fmtDur(o.T):'—'],
     ];
-    const extra=L.hud?L.hud(S,L):[];
+    const extra=L.hud?L.hud(S,L).map(r=>[r[0],forTouch(r[1])]):[];
     rows.push(...extra);
     $('telTable').innerHTML=rows.map(r=>{ const k=EXPLAIN_ROW[r[0]];
       return '<tr><td'+(k?' data-explain="'+k+'"':'')+'>'+r[0]+'</td><td>'+r[1]+'</td></tr>'; }).join('');
@@ -5332,7 +5373,7 @@ const UI={
     if(L.tut&&!G.over){
       const i=G.objDone.findIndex(d=>!d);
       if(i>=0){ tp.style.display='block';
-        $('tutText').innerHTML='<b>'+(L.tutTitle||'FLIGHT SCHOOL')+' — STEP '+(i+1)+' OF '+L.objectives.length+'</b>'+L.objectives[i].label; }
+        $('tutText').innerHTML='<b>'+(L.tutTitle||'FLIGHT SCHOOL')+' — STEP '+(i+1)+' OF '+L.objectives.length+'</b>'+forTouch(L.objectives[i].label); }
       else tp.style.display='none';
     } else tp.style.display='none';
     // survey coaching: name the method in the house voice as the state changes
@@ -5432,8 +5473,8 @@ const UI={
     $('bfHist').textContent=L.brief.hist;
     const ul=$('bfObjs'); ul.innerHTML='';
     (L.objectives.length?L.objectives:[{label:STR.freeFlightObj}]).forEach(o=>{
-      const li=document.createElement('li'); li.textContent=o.label; ul.appendChild(li); });
-    $('bfTip').textContent=STR.f('flightTip',{tip:L.brief.tip});
+      const li=document.createElement('li'); li.textContent=forTouch(o.label); ul.appendChild(li); });
+    $('bfTip').textContent=STR.f('flightTip',{tip:forTouch(L.brief.tip)});
     /* Debt R8: a ?run= link is a race, and the briefing it lands on should say so before
        the player commits — the URL itself is opaque about what it carries. */
     $('bfMeta').innerHTML=(L.dv?STR.f('dvBudget',{dv:L.dv.toLocaleString('en-US')}):STR.noEngine)+(L.free?'':STR.f('starsUnder',{dv:L.stars[0].toLocaleString('en-US')}))
@@ -6764,7 +6805,7 @@ const WELL={
     $('wStep').textContent='LESSON '+(this.lesson+1)+' OF '+N;
     $('wLessonName').textContent=L.name;
     $('wLessonBody').innerHTML=L.body;
-    $('wLessonHint').innerHTML='<b>TRY IT — </b>'+L.hint;
+    $('wLessonHint').innerHTML='<b>TRY IT — </b>'+forTouch(L.hint);
     // act progress bar: one pip per lesson, tinted by act, filled up to current
     $('wActBar').innerHTML=this.LESSONS.map((l,k)=>
       '<i class="'+(k===this.lesson?'on':k<this.lesson?'done':'')+'"></i>').join('');
@@ -7469,7 +7510,7 @@ const HOLE={
     $('hStep').textContent='LESSON '+(this.lesson+1)+' OF '+N;
     $('hLessonName').textContent=L.name;
     $('hLessonBody').innerHTML=L.body;
-    $('hLessonHint').innerHTML='<b>TRY IT — </b>'+L.hint;
+    $('hLessonHint').innerHTML='<b>TRY IT — </b>'+forTouch(L.hint);
     $('hActBar').innerHTML=this.LESSONS.map((l,k)=>
       '<i class="'+(k===this.lesson?'on':k<this.lesson?'done':'')+'"></i>').join('');
     $('hPrev').disabled=this.lesson===0;
@@ -7843,7 +7884,7 @@ const WAND={
     $('nStep').textContent='LESSON '+(this.lesson+1)+' OF '+N;
     $('nLessonName').textContent=L.name;
     $('nLessonBody').innerHTML=L.body;
-    $('nLessonHint').innerHTML='<b>TRY IT — </b>'+L.hint;
+    $('nLessonHint').innerHTML='<b>TRY IT — </b>'+forTouch(L.hint);
     $('nActBar').innerHTML=this.LESSONS.map((l,k)=>
       '<i class="'+(k===this.lesson?'on':k<this.lesson?'done':'')+'"></i>').join('');
     $('nPrev').disabled=this.lesson===0;
