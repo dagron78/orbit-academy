@@ -863,6 +863,7 @@
   <div class="card" id="resultCard">
     <div class="eyebrow" id="rsTag"></div>
     <h2 id="rsTitle"></h2>
+    <div class="eyebrow" id="rsCheer" style="display:none;color:var(--good);margin-top:6px"></div>
     <div id="resultStars"></div>
     <div id="resultStats"></div>
     <div id="rpWrap" style="display:none">
@@ -1474,7 +1475,7 @@ const STR={
   nodeNoPath:'No trajectory to plan against yet.',
   nodeCleared:'Node cleared',
   nodePlaced:'⦿ Node at {type} {alt} — [ ] prograde · ; \' radial · J align · N next',
-  nodeDone:'✓ Maneuver executed — node complete',
+  nodeDone:'Maneuver executed — node complete',   // .toast.good draws the ✓
   // --- the replay panel ---
   thisRun:'THIS RUN', ghostRun:'GHOST',
   linkToRun:'🔗 LINK TO THIS RUN', linkCopied:'✓ LINK COPIED',
@@ -3396,7 +3397,16 @@ const HINTS={
   show(key,msg){ const h=SAVE.data.hints=SAVE.data.hints||{};
     if(h[key]) return false; h[key]=true; SAVE.store();
     this.q.push(STR.f('tip',{msg:msg})); this.pump(); return true; },
+  /* On a phone a toast drops below the mission panel (--panelH); while that panel is tall —
+     an open PREDICT FIRST card — "below" is on top of the pods the player needs next. So a
+     tip waits for the panel to tuck away, up to 20 s, rather than landing on the controls. */
+  held(){ const p=$('missionPanel');
+    if(!(UI.hudOn&&narrowView()&&p&&!p.classList.contains('clps'))) return false;
+    return (p.offsetHeight||0)>(window.innerHeight||800)*0.4; },
   pump(){ if(this.showing||!this.q.length) return;
+    if(this.held()&&(this.heldFor=(this.heldFor||0)+1)<=20){
+      this.showing=true; setTimeout(()=>{ this.showing=false; this.pump(); },1000); return; }
+    this.heldFor=0;
     this.showing=true; UI.toast(this.q.shift(),'warn');
     setTimeout(()=>{ this.showing=false; this.pump(); },this.GAP); },
 };
@@ -3591,7 +3601,7 @@ function checkEvents(){
     const ok=o.test(S,L);
     if(ok&&!G.objDone[i]){
       G.objDone[i]=true;
-      UI.toast('✓ '+o.label,'good'); AUD.blip(880,0.15,'triangle',0.06); UI.refreshObjectives();
+      UI.toast(o.label,'good');   // .toast.good::before draws the ✓ AUD.blip(880,0.15,'triangle',0.06); UI.refreshObjectives();
     } else if(!ok&&G.objDone[i]&&!o.sticky){
       G.objDone[i]=false; UI.refreshObjectives();
     }
@@ -3670,7 +3680,7 @@ function endLevel(win,msg,boom){
     G.over.stars=stars;
   }
   if(win&&L.free){ (SAVE.data.done=SAVE.data.done||{})['l'+L.n]=true; SAVE.store(); }
-  if(win) JOURNEY.celebrate();              // an act whose last beat this was gets its moment
+  if(win) JOURNEY.celebrate(true);          // an act whose last beat this was gets its moment — on the result card
   KEP.restorePref();                        // give a forced-on sketch back to the player's setting
   press($('kepBtn'),KEP.on);
   setTimeout(()=>UI.showResult(),boom?1300:700);
@@ -5002,12 +5012,16 @@ const JOURNEY={
      completed gets one toast + the win cue, persisted in SAVE.data.acts so it never
      repeats. Acts already complete at load are seeded silently (below, at script end),
      and Act VI stays silent — the campaign-complete celebration owns that moment. */
-  celebrate(){ const a=SAVE.data.acts=SAVE.data.acts||{};
+  /* onCard: the win came from endLevel, whose result screen opens 700 ms later at z-index 20
+     over the toasts (z 8) — the cheer was blurred out before it could be read. It rides on
+     the run's own result instead, and the result card prints it under MISSION COMPLETE. */
+  celebrate(onCard){ const a=SAVE.data.acts=SAVE.data.acts||{};
     const fresh=this.ACTS.filter(x=>!a[x.key]&&x.beats.every(b=>this.isDone(b)));
     if(!fresh.length) return;
     fresh.forEach(x=>a[x.key]=true); SAVE.store();
     if(fresh.length===1&&!SAVE.data.epilogueSeen){
-      AUD.win(); UI.toast(STR.f('actComplete',{roman:fresh[0].roman,title:fresh[0].title}),'good'); } },
+      const msg=STR.f('actComplete',{roman:fresh[0].roman,title:fresh[0].title});
+      AUD.win(); if(onCard&&G.over) G.over.cheer=msg; else UI.toast(msg,'good'); } },
   /* The Epilogue — the campaign's ending. Opening it closes the story (epilogueSeen),
      so it doubles as the completion marker: once seen, nextUp() is null and the Journey
      reads complete. Pure presentation — the open questions, and the Journal as reading list. */
@@ -5495,6 +5509,7 @@ const UI={
   showResult(){
     const L=G.L,S=G.S,ov=G.over;
     $('rsTag').textContent=missionTag(L);
+    $('rsCheer').textContent=ov.cheer||''; $('rsCheer').style.display=ov.cheer?'block':'none';
     if(ov.win){
       $('rsTitle').textContent=STR.missionComplete;
       $('rsTitle').style.color='var(--good)';

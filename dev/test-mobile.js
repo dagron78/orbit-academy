@@ -666,5 +666,21 @@ chk('the node planner sits above the measured bar on a phone, not at a fixed off
   chk('…and a desktop reads them unchanged', texts.every(t => D.forTouch(t) === t));
 }
 
+// A tip waits while a phone's mission panel is tall (an open PREDICT FIRST card): "below the
+// panel" is then on top of the pods. It lands once the panel tucks away.
+{
+  const H = boot('?mission=4&go=1', 390, 844);
+  H.frames(2); H.drainTimers(30000);                      // let the level's own opening tips clear
+  const panel = H.getEl('missionPanel'); panel.offsetHeight = 500;
+  H.HINTS.q.length = 0; H.HINTS.showing = false;             // nothing ahead of it: only the hold can delay it
+  H.HINTS.show('zzTest', 'HELD-TIP');
+  const shown = () => H.getEl('toasts').children.some(c => /HELD-TIP/.test(c.textContent));
+  H.drainTimers(3000);
+  const waited = !shown();
+  panel.classList.add('clps'); for (let i = 0; i < 30; i++) H.drainTimers(1000);
+  chk('a tip waits while the phone mission panel is tall, then lands once it tucks away',
+    waited && shown(), 'waited=' + waited + ' shown=' + shown());
+}
+
 console.log(ok ? '\nMOBILE: ALL PASS' : '\nMOBILE: FAILURES ABOVE');
 process.exit(ok ? 0 : 1);

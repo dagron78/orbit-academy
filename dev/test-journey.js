@@ -296,5 +296,16 @@ chk('NEXT STOP disables and reads campaign-complete', Z.els.jnyNextBtn.disabled 
 chk('the complete-state note celebrates the finish', /complete\./.test(Z.els.jnyNote.textContent) &&
   /reading list/.test(Z.els.jnyNote.textContent), Z.els.jnyNote.textContent);
 
+// An act finished by a MISSION win is cheered on the result card (the toast was drawn under
+// it at z 8 vs 20 and blurred out). A lab finish has no result card and keeps its toast (above).
+{
+  const Q = boot({ unlocked: 1, stars: {}, best: {}, wanderDone: true,
+    done: { 'l-4': true, 'l-1': true }, acts: { wanderers: true } });
+  Q.startLevel(Q.LEVELS.find(l => l.n === 0)); Q.endLevel(true);
+  chk('an act closed by a mission win rides on its result card, not a toast under it',
+    /ACT II — THE LAWGIVERS/.test(Q.G.over.cheer || '') &&
+    !Q.els.toasts.children.some(c => /ACT II/.test(c.textContent)), Q.G.over.cheer);
+}
+
 console.log(ok ? '\nJOURNEY: ALL PASS' : '\nJOURNEY: SOME FAILED');
 process.exitCode = ok ? 0 : 1;
