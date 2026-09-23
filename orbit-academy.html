@@ -5368,10 +5368,17 @@ const UI={
        and its first timeline button is a stop you already flew. */
     if(id==='levelScreen'){ const g=$('levelGrid');
       const kids=(g&&g.querySelectorAll)?g.querySelectorAll('button'):[];
-      for(const b of kids){ if(!b.disabled&&b.focus){ try{ b.focus(); return; }catch(err){} } } }
+      for(const b of kids){ if(!b.disabled&&b.focus){ try{ b.focus({preventScroll:true}); return; }catch(err){} } } }
+    /* preventScroll, and the card back to its top: a plain focus() scrolled every tall card
+       down to its primary button, so a phone briefing opened with its title off-screen and a
+       fresh Journey opened on Act VI. The Journey then brings its ▶ stop into view instead. */
+    const scr=$(id), card=scr&&scr.querySelector&&scr.querySelector('.card');
+    if(card) card.scrollTop=0;
+    const nx=id==='journeyScreen'&&scr.querySelector&&scr.querySelector('.jnyBeat.next');
+    if(nx&&nx.scrollIntoView) nx.scrollIntoView({block:'center'});
     const c=this.FOCUS[id]; if(!c) return;
     for(const k of c){ const e=$(k);
-      if(e&&e.focus&&e.style.display!=='none'&&!e.disabled&&(!e.closest||!e.closest('.clps'))){ try{ e.focus(); }catch(err){} return; } }
+      if(e&&e.focus&&e.style.display!=='none'&&!e.disabled&&(!e.closest||!e.closest('.clps'))){ try{ e.focus({preventScroll:true}); }catch(err){} return; } }
   },
   /* Back to the flight view, so W / A / D / SPACE have an owner again. */
   focusFlight(){ const c=$('space'); if(c&&c.focus) try{ c.focus(); }catch(e){} },
