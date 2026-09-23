@@ -188,6 +188,10 @@ console.log('--- 1. R13: every panel collapses, comes back, and persists ---');
   chk('a reload restores the collapsed state from the save',
     P.getEl('nLesson').classList.contains('clps') && P.getEl('missionPanel').classList.contains('clps') &&
     P.CLPS.btns.nLesson.textContent === '▸' && !P.getEl('telemetry').classList.contains('clps'));
+  chk('the chip counts an objective completed in flight, through the real completion path',
+    (() => { const Q = boot('?school&go=1', 1440, 900, { unlocked: 3, stars: {}, best: {} });
+      Q.frames(2); Q.G.L.objectives[0].test = () => true; Q.frames(3);
+      return /^OBJECTIVES 1\/9/.test(Q.getEl('mpMini').textContent); })());
   chk('an unanswered PREDICT FIRST card holds a collapsed mission panel open',
     (() => { const Q = boot('?mission=1&go=1', 1440, 900, { unlocked: 3, stars: {}, best: {}, ui: { missionPanel: true } });
       Q.frames(2); return !Q.getEl('missionPanel').classList.contains('clps'); })());

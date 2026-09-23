@@ -3601,7 +3601,7 @@ function checkEvents(){
     const ok=o.test(S,L);
     if(ok&&!G.objDone[i]){
       G.objDone[i]=true;
-      UI.toast(o.label,'good');   // .toast.good::before draws the ✓ AUD.blip(880,0.15,'triangle',0.06); UI.refreshObjectives();
+      UI.toast(o.label,'good'); AUD.blip(880,0.15,'triangle',0.06); UI.refreshObjectives();   // .toast.good::before draws the ✓
     } else if(!ok&&G.objDone[i]&&!o.sticky){
       G.objDone[i]=false; UI.refreshObjectives();
     }
