@@ -152,7 +152,7 @@ function startLevel(L){
      wider than the screen, with its muzzle under the HUD. Scale the opening frame to the width. */
   G.cam.zoom=L.zoom0*(narrowView()?Math.min(1,(window.innerWidth||1024)/600):1); G.cam.focus=L.focus0||'ship'; G.cam.panX=0; G.cam.panY=0;
   G.cam.auto=!!L.cannon; G.cam.ac=null; G.cam.at=0;   // the cannon frames its own shots (camAuto)
-  VIEW.snap();
+  VIEW.snap(); GLOBE.aim(L,G.S);
   UI.syncFocus();
   G.demo=false;
   KEP.reset(); NODE.clear(); G.predPulse=0;
