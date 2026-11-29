@@ -101,19 +101,20 @@ function doExpose(){ if(!G.L||!G.L.expose||G.mode!=='run'||G.demo) return;
   const S=G.S,L=G.L;
   if(L.survey){
     if(S.flags.found){ S.flags.discoveryRead=true; checkEvents(); return; }
+    if(!S.flags.begun){ S.flags.begun=true; G.rest=false; UI.updateHud(); return; }   // stage 1: start the survey
     if(!S.flags.readAnomaly){
       if(L._resid(S)<SUR_RESID) return;
       S.flags.readAnomaly=true; G.rest=false; UI.updateHud(); return;
     }
-    if(!S.flags.sightReady) return;   // the aim is the player's: this never writes S.att
+    if(!S.flags.sightReady||!S.flags.predicted) return;   // commit to an answer first; the aim is the player's: this never writes S.att
   }
   AUD.click();
   const r=G.L.expose(G.S,G.L);
   if(r.hit){ AUD.win(); G.cam.zoom=zoomLo();
     UI.toast(STR.f('surveyFound',{miss:Math.round(r.missDeg)}),'good'); UI.updateHud(); }
   else if(r.reason==='noise') UI.toast(STR.surveyNoise,'warn');
-  else { AUD.fail(); UI.updateHud();
-    UI.toast(STR.f('surveyMiss',{miss:Math.round(r.missDeg)}),'warn'); } }
+  else { AUD.fail(); S.flags.misses=(S.flags.misses||0)+1; UI.updateHud();   // two misses: the hint line comes out
+    UI.toast(STR.f(S.flags.misses>=2?'surveyMiss2':'surveyMiss',{miss:Math.round(r.missDeg)}),'warn'); } }
 
 $('startBtn').onclick=()=>{ AUD.init(); AUD.click(); ROUTE.start(); };
 // the beginner on-ramp IS Act I of the Journey — start (or resume) it rather than routing

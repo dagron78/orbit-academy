@@ -171,7 +171,8 @@ function elStub(id) {
     set className(v) { this.classList.s = new Set(String(v).split(/\s+/).filter(Boolean)); },
     appendChild(k) { this.children.push(k); return k; },
     removeChild(k) { const i = this.children.indexOf(k); if (i >= 0) this.children.splice(i, 1); },
-    remove() {}, addEventListener() {}, removeEventListener() {}, setAttribute() {},
+    remove() {}, addEventListener() {}, removeEventListener() {},
+    attrs: {}, setAttribute(k, v) { this.attrs[k] = String(v); }, getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; },
     getContext: () => ctxStub(), getBoundingClientRect: () => ({ left: 0, top: 0, width: 1440, height: 900 }),
     querySelectorAll: () => [], querySelector: () => null,
     focus() {}, blur() {} };
@@ -252,6 +253,18 @@ chk('the RESIDUAL is the level’s headline readout; the panel still reads ORBIT
 UI.updateHud(); UI.updateHud();
 chk('the survey pod does not flash ABEAM before the reversal (undefined force = plain toggle)',
   !P.els.surveyPod.classList.contains('abeam'));
+chk('the question is asked LATE: no predict card in the mission panel at launch, none in the pod yet',
+  IP.predict.late === true && !P.els.cPredict.classList.contains('on') && P.els.sAsk.style.display === 'none');
+
+// ---- stage 1, the tables: held at the start until the player starts the survey ----
+P.frames(2);
+const t0 = G.S.t;
+P.frames(600);
+chk('stage 1 holds the clock at the start, and the button says START', G.rest && G.S.t === t0 &&
+  /START THE SURVEY/.test(P.els.exposeBtn.innerHTML) && !P.els.exposeBtn.disabled &&
+  /1 \/ 5/.test(P.els.survStage.textContent), P.els.survStage.textContent);
+doExpose();
+chk('START releases the hold', G.S.flags.begun && !G.rest);
 
 // ---- a wrong aim finds empty sky (drive the level far enough to clear the noise gate) ----
 // Default launch handles the clock; no manual warp input.
@@ -265,15 +278,38 @@ P.frames(600);
 chk('reading the first clue holds the simulation indefinitely', G.rest && G.S.t===anomalyTime);
 doExpose();
 chk('continue releases the first hold', G.S.flags.readAnomaly && !G.rest);
-let motionFrames=guard;
-while(!G.S.flags.sightReady && motionFrames<3600){ P.frames(1); motionFrames++; }
-chk('automatic survey reaches the prediction in under one minute without warp input',
-  G.S.flags.sightReady && motionFrames/60<60, (motionFrames/60).toFixed(1)+' seconds of motion');
+let motionFrames=guard, pullFrames=0;
+while(!G.S.flags.sightReady && pullFrames<6000){ P.frames(1); pullFrames++; }
+motionFrames+=pullFrames;
+chk('automatic survey reaches the prediction in under 75 s of motion, no warp input',
+  G.S.flags.sightReady && motionFrames/60<75, (motionFrames/60).toFixed(1)+' seconds of motion');
+chk('stage 3 (follow the pull) gets real time to watch — at least 20 s, not the old ~5 s',
+  pullFrames/60 >= 20, (pullFrames/60).toFixed(1) + ' s');
+UI.updateHud();
+const pts = P.els.survTrace.getAttribute('points').split(' ').map(q => +q.split(',')[1]);
+chk('the pull graph shows the flip: forward (above the line) for years, then back below it',
+  pts.length > 50 && pts.filter(y => y < 39).length > 40 && pts[pts.length - 1] >= 39.9,
+  pts.length + ' samples, last y ' + pts[pts.length - 1]);
 const sightTime=G.S.t;
 P.frames(3600);
 chk('the discovery window stays open for a slow reader',G.rest && G.S.t===sightTime);
-chk('at the held observation the telescope gets its own ⟲ ⟳, and − / + warp never show',
-  P.els.survRotL.style.display === '' && P.els.survRotR.style.display === '' &&
+chk('at the reversal the question appears in the pod, and the telescope waits for an answer',
+  P.els.sAsk.style.display === '' && P.els.sChoices.children.length === 4 &&
+  P.els.survRotL.style.display === 'none' && P.els.exposeBtn.disabled && /4 \/ 5/.test(P.els.survStage.textContent));
+{ const a0 = G.S.att; doExpose();
+  chk('EXPOSE does nothing before the player commits', !G.S.flags.found && !G.S.flags.misses && G.S.att === a0); }
+// a wrong answer: its own nudge, which never names the answer
+P.els.sChoices.children[0].onclick();
+chk('a wrong answer gets its own nudge, which does not give the answer away',
+  G.S.flags.predicted && !G.S.flags.predOk && P.els.sReveal.className === 'on bad' &&
+  /neither ahead of you nor behind you/.test(P.els.sRevealTxt.innerHTML) &&
+  !/out from the Sun/.test(P.els.sRevealTxt.innerHTML) && P.els.sChoices.style.display === 'none');
+P.els.sChoices.children[1].onclick();
+chk('the answer is locked once given', G.S.flags.predOk === false);
+UI.updateHud();
+chk('answered: the telescope gets its own ⟲ ⟳ and EXPOSE, and − / + warp never show',
+  P.els.survRotL.style.display === '' && P.els.survRotR.style.display === '' && !P.els.exposeBtn.disabled &&
+  P.els.surveyPod.classList.contains('abeam') &&
   P.els.warpUp.style.display === 'none' && P.els.warpDn.style.display === 'none');
 const radial = Math.atan2(G.S.y, G.S.x);
 const sightOff = () => Math.abs(Math.atan2(Math.sin(G.S.att - radial), Math.cos(G.S.att - radial))) / DEG;
@@ -282,6 +318,9 @@ doExpose();
 chk('EXPOSE never aims for you: the bearing is untouched and the starting sight finds empty sky',
   G.S.att === startAtt && startOff > 8 && !G.S.flags.found && nep.hidden && G.rest && G.mode === 'run',
   'starting sight ' + startOff.toFixed(0) + '° off radial');
+doExpose();
+chk('two misses bring out the hint line (misses counted, still held)', G.S.flags.misses === 2 && G.rest &&
+  /hint line/.test(P.els.survObs.innerHTML));
 // the player turns the telescope with the real hold input while the clock stays held
 const turnKey = Math.sin(radial - G.S.att) > 0 ? 'rotL' : 'rotR';
 P.INPUT[turnKey] = true; let turn = 0;

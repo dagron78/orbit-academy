@@ -72,6 +72,7 @@ const STR={
   surveyFound:'◎ NEPTUNE — found within {miss}° of your sight line.',
   surveyNoise:'No firm anomaly yet — let the RESIDUAL climb clear of the noise before you call a discovery.',
   surveyMiss:'Empty sky — your sight was {miss}° off. The observation is held. Turn the telescope with A / D, ← / →, or the ⟲ ⟳ buttons and try again.',
+  surveyMiss2:'Empty sky again — {miss}° off. The mass is level with you, off to one side, and on the slower outer track. The dashed hint line shows that direction.',
   // --- display & access ---
   paletteSet:'Palette: {label}',
   motAuto:'FOLLOW MY SYSTEM', motAutoNote:'whatever this device already asks for',

@@ -73,7 +73,7 @@ const html = fs.readFileSync(htmlPath, 'utf8');
    assertion about what the game ships must not be satisfiable by prose about it. */
 const css = html.match(/<style>([\s\S]*?)<\/style>/)[1].replace(/\/\*[\s\S]*?\*\//g, '');
 const src = html.match(/<script>\n([\s\S]*)<\/script>/)[1] +
-  '\n;globalThis.__M={G,LEVELS,SAVE,UI,EXP,JOURNEY,ROUTE,startLevel,warpVal,warpLadderMax,' +
+  '\n;globalThis.__M={G,LEVELS,SAVE,UI,EXP,JOURNEY,ROUTE,startLevel,doExpose,warpVal,warpLadderMax,' +
   'narrowView,coarsePointer,NARROW_W,STRIP_CORE,stripRowsFor,HINTS,setLock,elements,dominant,relTo,GLASS,MIRROR,forTouch,WELL,HOLE,WAND,'
   + 'fmtKm,hyp,rk4,adaptDt,R_E,SAVE};\n';
 
@@ -211,6 +211,7 @@ console.log('\n--- 2. the strip carries the level’s own rows, with real values
     val(s, 'ECC') === null && val(s, 'PERIOD') === null && val(t, 'ECC') !== null);
 
   /* Live, not a first-frame snapshot: fly the survey and the strip must move with it. */
+  P.frames(2); P.doExpose();                              // stage 1: START THE SURVEY
   const before = val(stripPairs(P), 'RESIDUAL');
   P.G.warpIdx = P.warpLadderMax(L);
   chk('this level reaches the 25,000,000x rung, so the drift is reachable in a test',

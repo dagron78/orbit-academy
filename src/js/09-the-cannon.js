@@ -656,6 +656,7 @@ const LEVELS=[
   rings:[{r:AU,w:2e5,label:'EARTH · 1 AU'},
          {r:URA_A,w:2e5,label:'YOUR SURVEY ORBIT · 19.2 AU'}],
   setup(){ this.rails[0].hidden=true;                 // re-hide the planet on every (re)start
+    this._rp0=null;                                    // the discovery replay restarts too
     /* The telescope rides along the path (a prograde lock) until the player turns it. A fixed
        bearing would drift onto the answer: att π/2 sat 2° off Neptune at the reversal, so the
        plate found it untouched. Prograde is always ~90° off the radial the player must find. */
@@ -675,6 +676,9 @@ const LEVELS=[
     const px=a[0]+L.mu*S.x/r3, py=a[1]+L.mu*S.y/r3;
     const vh=hyp(S.vx,S.vy)||1, rh=hyp(S.x,S.y)||1;
     return {tan:(px*S.vx+py*S.vy)/vh, rad:(px*S.x+py*S.y)/rh, mag:hyp(px,py)}; },
+  /* The clock, by stage: the gap builds quickly, but the pull — the part the player has to
+     reason from — gets ~30 s of wall clock instead of the ~5 s it had at a flat 25,000,000×. */
+  surveyWarp(S){ return S.flags.readAnomaly?6000000:25000000; },
   _abeam(S,L){ const p=L._pull(S,L); return p.rad>0&&Math.abs(p.tan)<0.15*Math.abs(p.rad); },
   /* Sight the empty sky. Pure (only S + the level): reads the telescope bearing S.att,
      compares it to the true bearing to the hidden mass, and reveals Neptune only if the
@@ -689,14 +693,22 @@ const LEVELS=[
   objectives:[
    {label:'Compare predicted and observed positions — find the unexplained gap', sticky:true,
     test:(S,L)=>L._resid(S)>=SUR_RESID},
-   {label:'Follow the pull, predict a direction, reveal Neptune, and finish the discovery', sticky:true, needsPrev:true,
+   {label:'Follow the pull, predict where the hidden mass is, and find it with the telescope', sticky:true, needsPrev:true,
     test:(S)=>!!S.flags.discoveryRead}],
   tick(S,L){ L._twinStep(S);
+    // Stage 1 (the timetable) holds on the first substep until the player starts the survey.
+    if(!S.flags.begun&&!G.demo){ G.rest=true; return; }
     // Hold each piece of evidence until the player has read it. Physics stays unchanged.
     if(L._resid(S)>=SUR_RESID&&!S.flags.readAnomaly) G.rest=true;
     const p=L._pull(S,L);
+    /* The history of the along-track pull: the survey pod graphs it, the map's arrow scales
+       by its peak, and the discovery replay walks it. One sample per 0.2 simulated years. */
+    const lg=S.flags.log||(S.flags.log=[]);
+    if(!lg.length||S.t-lg[lg.length-1].t>=0.2*HAL_YR){ lg.push({t:S.t,x:S.x,y:S.y,tan:p.tan});
+      S.flags.tanMax=Math.max(S.flags.tanMax||0,Math.abs(p.tan)); }
     if(S.flags.readAnomaly&&p.rad>0&&p.tan<=0&&!S.flags.sightReady){
       S.flags.sightReady=true; G.rest=true;
+      lg.push({t:S.t,x:S.x,y:S.y,tan:p.tan});          // the graph ends AT the flip, not up to 0.2 yr before it
       UI.announce('The pull has changed direction. Observation held — take your time to aim.');
     }
   },
@@ -706,19 +718,26 @@ const LEVELS=[
     const bd=((S.att/Math.PI*180)%360+360)%360;
     return [['RESIDUAL',fmtKm(L._resid(S))],['TUG',tug],['SIGHT',bd.toFixed(0)+'°']]; },
   fail(S,L){ return null; },
-  predict:{
-    q:'Your residual is climbing — and the tug pulls you AHEAD of the timetable first. The unseen mass is…',
+  /* Asked LATE: at the reversal, in the survey pod, after the evidence — not at launch,
+     when there is nothing yet to reason from. Each wrong choice carries its own nudge, and
+     none of them names the answer: the telescope plate is the test of the prediction. */
+  predict:{ late:true,
+    q:'For years something pulled you <b>forward</b>. Now it pulls you <b>back</b>: you have just passed it. Where is the hidden mass right now?',
     choices:[
-     {t:'Ahead of you on the outer track, dragging you forward as you close on it',ok:true},
-     {t:'Behind you, holding you back'},
-     {t:'Sunward of you, pulling you down the well'}],
-    good:'You are on the faster inner track, catching up — so the hidden mass sits ahead and drags you forward. Once you pass it, it holds you back. The reversal (◉ ABEAM) is the one instant it lies straight out from the Sun: that is this model\'s simplified geometry, and where your telescope should point.',
-    bad:'A pull from behind would slow you — but you are running AHEAD of schedule, so the mass is ahead of you, dragging you forward as you gain on it. When the tug flips to BEHIND, you have just passed it: at that reversal it sits straight out from the Sun, and that is where you aim.'},
+     {t:'Straight ahead of you, along your orbit',
+      why:'If it were still ahead, it would still be pulling you forward. Right now the pull along your path is zero, so the mass is neither ahead of you nor behind you.'},
+     {t:'Straight out from the Sun, beyond your orbit',ok:true},
+     {t:'Between you and the Sun, inside your orbit',
+      why:'Level with you, yes. But think about who caught whom. You were pulled forward first and back second, so YOU caught IT up. A world inside your orbit moves faster than you and would have overtaken you instead.'},
+     {t:'Behind you, along your orbit',
+      why:'You have only just passed it. At this instant the pull along your path is zero, so the mass is not behind you yet. It is level with you, off to one side.'}],
+    good:'A pull that is neither forward nor back points sideways, so the mass is level with you. And you were catching it up, so it moves slower than you: it is on an outer orbit, straight out from the Sun.',
+    bad:'Not quite. Use the two clues: the pull along your path is zero right now, and you were the one catching up. Then aim the telescope where those two clues point.'},
   brief:{
-    phys:'Two positions start together: the orbit predicted from the Sun alone, and the observed orbit with all gravity acting. Their growing gap is a clue to an unseen mass. Compare them, follow the pull, predict a direction, and expose a telescope plate. About 2–3 minutes; time advances automatically and holds at each clue.',
+    phys:'Your survey craft rides Uranus’s orbit. Two positions start together: where the Sun’s gravity alone says you should be (the tables), and where you really are. If they drift apart, something else is pulling on you. Watch the gap, follow the pull, predict where the hidden mass is, and point a telescope there. About 2–3 minutes; years pass automatically and the clock holds at every clue.',
     hist:'In 1846, Urbain Le Verrier calculated where an unknown planet must be to explain discrepancies in Uranus’s orbit. Johann Galle and Heinrich d’Arrest found Neptune near his predicted position on 23 September. John Couch Adams independently investigated the same problem. This mission is a simplified gravity experiment, not a reconstruction of their calculations: you ride a survey orbit and use the reversal of a gravitational pull to choose a direction.',
-    tip:'Read the magnified position comparison. Continue when you understand the discrepancy. At the next held observation, aim away from the Sun, then expose. You cannot miss the moment while reading.'},
-  fact:'A prediction became a planet. Le Verrier calculated a position from discrepancies in Uranus’s observed orbit; Galle and d’Arrest then found Neptune near it. Here, a simplified survey and a changing gravitational pull let you make the same kind of leap: from evidence, to a prediction, to a telescope confirmation.',
+    tip:'The clock holds at every clue, so you cannot miss a moment while reading. Once the gap appears, watch the amber arrow on your craft: it is the extra pull along your path, and what it does next is the whole clue.'},
+  fact:'A prediction became a planet. Uranus ran ahead of its tables until about 1822, then fell behind: it had passed Neptune. Le Verrier calculated a position from those discrepancies; on 23 September 1846, the first night they looked, Galle and d’Arrest found Neptune about 1° from it. Here, a simplified survey and a changing gravitational pull let you make the same kind of leap: from evidence, to a prediction, to a telescope confirmation.',
   resultStat:(S,L)=>{ const np=railPos(L.rails[0],S.t);
     return ['NEPTUNE FOUND AT',(((Math.atan2(np[1],np[0])/Math.PI*180)%360+360)%360).toFixed(0)+'° ECLIPTIC']; }},
 

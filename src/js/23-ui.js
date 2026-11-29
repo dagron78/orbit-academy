@@ -113,7 +113,7 @@ const UI={
     if(L.objectives.length===0){ const li=document.createElement('li'); li.textContent=STR.freeFlight; ul.appendChild(li); }
     L.objectives.forEach(o=>{ const li=document.createElement('li'); li.textContent=forTouch(o.label); ul.appendChild(li); });
     this.buildPredict(L);
-    CLPS.apply('missionPanel',!L.predict&&CLPS.on('missionPanel'));   // the wager must be seen
+    CLPS.apply('missionPanel',!(L.predict&&!L.predict.late)&&CLPS.on('missionPanel'));   // the wager must be seen
     this.syncWarp(); this.refreshObjectives();
   },
   /* Predict-first card for story levels, in the mission panel — the same device the
@@ -122,7 +122,8 @@ const UI={
      date the prediction line is mathematically incapable of drawing. */
   buildPredict(L){
     const box=$('cPredict');
-    if(!L.predict){ box.classList.remove('on'); return; }
+    $('sAsk').style.display='none'; $('sChoices').innerHTML='';   // the survey's own late card resets per run
+    if(!L.predict||L.predict.late){ box.classList.remove('on'); return; }   // late: asked in the survey pod instead
     box.classList.add('on');
     $('cPredictQ').innerHTML=L.predict.q;
     const rv=$('cReveal'); rv.className=''; rv.classList.remove('on');
@@ -142,6 +143,31 @@ const UI={
         // answered and read: the panel goes back to wherever the player (or the phone) keeps it
         setTimeout(()=>{ if(G.L===L){ CLPS.apply('missionPanel',CLPS.on('missionPanel')); UI.fitHud(); } },6000); };
       wrap.appendChild(b); });
+  },
+  /* The survey's question, asked in its own pod at the reversal (L.predict.late). Same
+     card styling as every other wager; each wrong choice carries its own nudge. Once
+     answered, the choices fold away so the pod is short enough to aim past on a phone. */
+  surveyAsk(L){
+    const P=L.predict, wrap=$('sChoices'), rv=$('sReveal');
+    $('sVerdict').textContent=''; $('sRevealTxt').innerHTML='';
+    rv.className=''; wrap.innerHTML=''; wrap.style.display='';
+    P.choices.forEach(c=>{
+      const b=document.createElement('button'); b.innerHTML=c.t;
+      b.onclick=()=>{ if(G.S.flags.predicted) return; AUD.click();
+        G.S.flags.predicted=true; G.S.flags.predOk=!!c.ok;
+        wrap.style.display='none';
+        rv.className='on '+(c.ok?'good':'bad');
+        $('sVerdict').textContent=c.ok?'CALLED IT.':'BETTER:';
+        $('sRevealTxt').innerHTML=forTouch(c.ok?P.good:(c.why||P.bad));
+        UI.updateHud(); UI.fitHud(); };
+      wrap.appendChild(b); });
+  },
+  surveyGraph(f){
+    const lg=f.log||[], n=lg.length, m=f.tanMax||1;
+    if(!n) return;
+    const t1=lg[n-1].t||1, X=t=>120+t/t1*192, Y=v=>40-v/m*24;
+    $('survTrace').setAttribute('points',lg.map(p=>X(p.t).toFixed(1)+','+Y(p.tan).toFixed(1)).join(' '));
+    $('survNow').setAttribute('cx',X(lg[n-1].t).toFixed(1)); $('survNow').setAttribute('cy',Y(lg[n-1].tan).toFixed(1));
   },
   /* Cells are rebuilt only when the label set changes (a new level, or a level whose hud()
      rows come and go); otherwise just the values are written, so this costs a handful of
@@ -310,27 +336,36 @@ const UI={
     } else tp.style.display='none';
     // survey coaching: name the method in the house voice as the state changes
     if(L.survey&&!G.over){
-      const sp=$('surveyPod'), found=S.flags.found, o1=G.objDone[0];
-      const ready=S.flags.sightReady, read=S.flags.readAnomaly;
-      $('survStage').textContent=(found?'4 / 4 · DISCOVERY':ready?'3 / 4 · TEST YOUR PREDICTION':read?'2 / 4 · FOLLOW THE PULL':'1 / 4 · SPOT THE DISCREPANCY')+' · ABOUT 2–3 MIN';
+      const sp=$('surveyPod'), f=S.flags, found=f.found, o1=G.objDone[0];
+      const begun=f.begun, ready=f.sightReady, read=f.readAnomaly, asked=ready&&!found, aiming=asked&&f.predicted;
+      $('survStage').textContent=(found?'5 / 5 · DISCOVERY':ready?'4 / 5 · PREDICT, THEN LOOK':read?'3 / 5 · FOLLOW THE PULL'
+        :begun?'2 / 5 · WATCH THE GAP':'1 / 5 · THE TABLES')+' · ABOUT 2–3 MIN';
       $('survDot').setAttribute('cx',180+Math.min(120,L._resid(S)/SUR_RESID*55));
-      const gap=fmtKm(L._resid(S));
+      $('survEvidence').style.display=read?'none':'';        // the gap is stages 1–2's clue…
+      $('survGraph').style.display=read&&!found?'':'none';    // …the pull's history is stages 3–4's
+      if(read) this.surveyGraph(f);
+      const gap=fmtKm(L._resid(S)), yrs=(S.t/HAL_YR).toFixed(1);
       let msg;
-      if(found) msg='<b>There it is: Neptune.</b> You chose where to look before the planet appeared. The unexplained motion was evidence of another world. Observe the revealed planet, then finish.';
-      else if(ready) msg='<b>The pull has reversed. The sky is held still.</b> In this simplified model, the unseen mass is now straight out from the Sun, beyond your ship. Turn the telescope with A / D, ← / →, or the ⟲ ⟳ buttons until its dotted line points that way; then expose a plate.';
-      else if(!read&&o1) msg='<b>The positions disagree by '+gap+'. Why?</b> The hollow dot is the Sun-only prediction; the solid dot is the measured position. An unseen source of gravity is pulling the survey off its timetable.';
-      else if(read) msg='<b>Something ahead is pulling us forward.</b> Watch the survey sweep around the Sun. We will hold the observation when that forward pull reverses — a clue to where the mass lies. '+(S.t/HAL_YR).toFixed(1)+' simulated years elapsed.';
-      else msg='<b>Same starting orbit. Different outcomes.</b> Watch the solid dot separate from the prediction: '+gap+' of unexplained motion. Years are compressed automatically; no clock controls needed.';
+      if(found) msg='<b>There it is: Neptune.</b> The replay shows why it worked: Neptune was there the whole time, pulling you forward while you caught up and holding you back once you passed. In 1846 Le Verrier reasoned this out for Uranus with pen and paper, and Galle found Neptune about 1° from his prediction on the first night of looking.';
+      else if(aiming) msg='<b>Now test it.</b> Turn the telescope with A / D, ← / →, or the ⟲ ⟳ buttons until its dotted line points where you predicted, then expose a plate.'+(f.misses>=2?' Follow the dashed hint line.':'');
+      else if(asked) msg='<b>The pull just flipped. The clock is held.</b> '+L.predict.q;
+      else if(read) msg='<b>Follow the pull.</b> The amber arrow on your craft is the extra pull along your path, and the graph keeps its history. Watch what it does. The clock will hold if it changes direction. '+yrs+' years so far.';
+      else if(o1) msg='<b>You are '+gap+' ahead of the tables.</b> The Sun alone cannot explain that: something else is pulling you forward along your path. Uranus did exactly this, running ahead of its tables from its discovery in 1781 until about 1822.';
+      else if(begun) msg='<b>Watching the tables…</b> If only the Sun pulls on you, the ring and the dot stay together. The gap on the map is magnified so you can see it. '+yrs+' years so far.';
+      else msg='<b>The tables.</b> The amber ring is where the Sun’s gravity alone says you should be: the tables astronomers computed for Uranus. The blue dot is where you really are. Right now they agree. Start the survey and watch whether they stay together.';
       $('survObs').innerHTML=forTouch(msg);
-      $('exposeBtn').disabled=!found&&!ready&&(!o1||read);
-      $('exposeBtn').innerHTML=(found?'FINISH DISCOVERY':ready?'◎ EXPOSE PLATE':o1&&!read?'FOLLOW THE UNSEEN PULL':'COLLECTING OBSERVATIONS…')+'<small>⏎ ENTER</small>';
-      sp.classList.toggle('abeam',!!(ready&&!found));   // !!: an undefined force makes toggle() flip every HUD tick
-      $('survRotL').style.display=$('survRotR').style.display=ready&&!found?'':'none';
+      const eb=$('exposeBtn');
+      eb.disabled=!found&&!aiming&&!(begun?o1&&!read:true);
+      eb.innerHTML=(found?'FINISH DISCOVERY':aiming?'◎ EXPOSE PLATE':asked?'ANSWER FIRST':!begun?'▶ START THE SURVEY'
+        :o1&&!read?'FOLLOW THE PULL':read?'WATCHING THE PULL…':'COLLECTING OBSERVATIONS…')+'<small>⏎ ENTER</small>';
+      if(asked&&!f.asked){ f.asked=true; this.surveyAsk(L); }
+      $('sAsk').style.display=asked?'':'none';
+      sp.classList.toggle('abeam',!!aiming);   // !!: an undefined force makes toggle() flip every HUD tick
+      $('survRotL').style.display=$('survRotR').style.display=aiming?'':'none';
       /* On a phone the panel, its predict card and this pod together covered the whole sky at
          the one moment the player has to aim at it. The magnified gap is stage 1's clue, so it
          goes once read; the panel folds once at the sighting (not saved — its ▸ reopens it). */
       if(narrowView()){
-        $('survEvidence').style.display=read?'none':'';
         if(ready&&!found&&!S.flags.skyCleared){ S.flags.skyCleared=true; CLPS.apply('missionPanel',true); }
       }
     }

@@ -209,13 +209,58 @@ function render(now){
   // attitude across the sky. The player aims this at the empty sky the residual points to.
   if(L.survey){
     const [sx,sy]=w2s(S.x,S.y), a=-S.att, len=Math.max(W,H)*1.4;
-    const tw=S.flags.twin;
-    if(tw){ const [tx,ty]=w2s(tw.x,tw.y);
+    const tw=S.flags.twin, f=S.flags;
+    /* screen-space unit vector of a world direction (w2s is affine, so a long lever is exact) */
+    const sdir=(dx,dy)=>{ const k=1e12/(hyp(dx,dy)||1), [ax,ay]=w2s(S.x+dx*k,S.y+dy*k), d=hyp(ax-sx,ay-sy)||1;
+      return [(ax-sx)/d,(ay-sy)/d]; };
+    if(tw&&!f.found){
+      /* The gap is ~100,000 km on a 30 AU map — a hundredth of a pixel. The ring is drawn at
+         a MAGNIFIED offset (true direction, exaggerated length) so "ahead of the tables" is
+         something the player sees open up; the pod says it is magnified. */
+      const rs=L._resid(S), [ux,uy]=rs>0?sdir(tw.x-S.x,tw.y-S.y):[0,0], mag=Math.min(46,rs/SUR_RESID*32);
+      const tx=sx+ux*mag, ty=sy+uy*mag;
       ctx.strokeStyle=PC.a('amber',0.9); ctx.lineWidth=2;
       ctx.beginPath(); ctx.arc(tx,ty,9,0,Math.PI*2); ctx.stroke();
       ctx.fillStyle=PC.a('amber',0.9); ctx.font='11px monospace';
       LBL.put('○ PREDICTED · SUN ALONE',tx+14,ty-18);
       ctx.fillStyle=PC.a('cyan',0.95); LBL.put('● OBSERVED SURVEY',sx+14,sy+24);
+    }
+    // the extra pull ALONG the path — the one component the timing clue measures
+    if(G.objDone[0]&&!f.found){
+      const p=L._pull(S,L), m=f.tanMax||Math.abs(p.tan)||1, [vx,vy]=sdir(S.vx,S.vy);
+      const len=Math.max(-60,Math.min(60,p.tan/m*60)), ex=sx+vx*len, ey=sy+vy*len;
+      ctx.strokeStyle=PC.a('amber',0.95); ctx.fillStyle=PC.a('amber',0.95); ctx.lineWidth=3;
+      if(Math.abs(len)>4){
+        ctx.beginPath(); ctx.moveTo(sx,sy); ctx.lineTo(ex,ey); ctx.stroke();
+        const sg=Math.sign(len), hx=-vy, hy=vx;      // arrowhead
+        ctx.beginPath(); ctx.moveTo(ex+vx*sg*7,ey+vy*sg*7); ctx.lineTo(ex+hx*6,ey+hy*6); ctx.lineTo(ex-hx*6,ey-hy*6); ctx.fill();
+      }
+      ctx.font='10px monospace';
+      LBL.put(f.sightReady?'◉ PULL FLIPPED':len>=0?'EXTRA PULL ▲ FORWARD':'EXTRA PULL ▼ BACK',ex+vx*Math.sign(len||1)*12-20,ey+vy*Math.sign(len||1)*12-10);
+    }
+    // two misses: the hint line comes out — straight away from the Sun
+    if(f.misses>=2&&!f.found){
+      const [ox,oy]=sdir(S.x,S.y);
+      ctx.strokeStyle=PC.a('gold',0.55); ctx.setLineDash([8,6]); ctx.lineWidth=1.5;
+      ctx.beginPath(); ctx.moveTo(sx,sy); ctx.lineTo(sx+ox*len,sy+oy*len); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle=PC.a('gold',0.8); ctx.font='10px monospace'; LBL.put('HINT',sx+ox*90+6,sy+oy*90);
+    }
+    /* The discovery replay: Neptune's real path over the whole survey, and a line walking
+       the two worlds forward together — it was there all along, and the pull pointed at it. */
+    if(f.found&&f.log&&f.log.length>1){
+      const nep=L.rails[0], lg=f.log, n=lg.length;
+      if(L._rp0===null||L._rp0===undefined) L._rp0=now;
+      ctx.strokeStyle=PC.a('gold',0.5); ctx.setLineDash([3,5]); ctx.lineWidth=1.2; ctx.beginPath();
+      lg.forEach((q,i)=>{ const np=railPos(nep,q.t), [a,b]=w2s(np[0],np[1]); i?ctx.lineTo(a,b):ctx.moveTo(a,b); });
+      ctx.stroke(); ctx.setLineDash([]);
+      const k=Math.max(0,Math.min(n-1,Math.floor(((now-L._rp0)/6000%1.15)*n))), q=lg[k], np=railPos(nep,q.t);
+      const [ax,ay]=w2s(q.x,q.y), [bx,by]=w2s(np[0],np[1]);
+      ctx.strokeStyle=PC.a('amber',0.85); ctx.lineWidth=1.6;
+      ctx.beginPath(); ctx.moveTo(ax,ay); ctx.lineTo(bx,by); ctx.stroke();
+      ctx.fillStyle=PC.a('cyan',0.95); ctx.beginPath(); ctx.arc(ax,ay,4,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle=PC.a('gold',0.95); ctx.beginPath(); ctx.arc(bx,by,4,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle=PC.a('amber',0.9); ctx.font='10px monospace';
+      LBL.put('REPLAY · YEAR '+(q.t/HAL_YR).toFixed(0)+' · THE PULL',(ax+bx)/2+8,(ay+by)/2);
     }
     const found=S.flags.found;
     ctx.strokeStyle=found?PC.a('good',0.55):PC.a('cyan',0.5);

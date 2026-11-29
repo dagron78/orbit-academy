@@ -27,23 +27,23 @@
   #wPredict .pq,#hPredict .pq,#nPredict .pq,#cPredict .pq{font-family:var(--sans);font-size:12px;line-height:1.5;color:var(--ink);margin:0 0 9px}
   #wPredict .pq b,#hPredict .pq b,#nPredict .pq b,#cPredict .pq b{color:var(--amber)}
   #wPredict .plabel,#hPredict .plabel,#nPredict .plabel,#cPredict .plabel{font-size:9px;letter-spacing:.18em;color:var(--amber);margin-bottom:6px}
-  #wChoices,#hChoices,#nChoices,#cChoices{display:flex;flex-direction:column;gap:6px}
-  #wChoices button,#hChoices button,#nChoices button,#cChoices button{text-align:left;background:#101a2c;border:1px solid var(--line);color:var(--ink);
+  #wChoices,#hChoices,#nChoices,#cChoices,#sChoices{display:flex;flex-direction:column;gap:6px}
+  #wChoices button,#hChoices button,#nChoices button,#cChoices button,#sChoices button{text-align:left;background:#101a2c;border:1px solid var(--line);color:var(--ink);
     border-radius:6px;padding:8px 11px;font-family:var(--sans);font-size:12px;line-height:1.35;transition:.12s}
-  #wChoices button:hover:not(:disabled),#hChoices button:hover:not(:disabled),#nChoices button:hover:not(:disabled),#cChoices button:hover:not(:disabled){border-color:var(--amber)}
-  #wChoices button:disabled,#hChoices button:disabled,#nChoices button:disabled,#cChoices button:disabled{cursor:default}
-  #wChoices button.right,#hChoices button.right,#nChoices button.right,#cChoices button.right{border-color:var(--good);background:rgba(var(--goodRGB),.13);color:var(--good)}
-  #wChoices button.wrong,#hChoices button.wrong,#nChoices button.wrong,#cChoices button.wrong{border-color:var(--bad);background:rgba(var(--badRGB),.12);color:var(--bad);opacity:.75}
+  #wChoices button:hover:not(:disabled),#hChoices button:hover:not(:disabled),#nChoices button:hover:not(:disabled),#cChoices button:hover:not(:disabled),#sChoices button:hover:not(:disabled){border-color:var(--amber)}
+  #wChoices button:disabled,#hChoices button:disabled,#nChoices button:disabled,#cChoices button:disabled,#sChoices button:disabled{cursor:default}
+  #wChoices button.right,#hChoices button.right,#nChoices button.right,#cChoices button.right,#sChoices button.right{border-color:var(--good);background:rgba(var(--goodRGB),.13);color:var(--good)}
+  #wChoices button.wrong,#hChoices button.wrong,#nChoices button.wrong,#cChoices button.wrong,#sChoices button.wrong{border-color:var(--bad);background:rgba(var(--badRGB),.12);color:var(--bad);opacity:.75}
   /* the graded answer was green-vs-red and nothing else — the one place in the game where a
      learner is told they were wrong, which is the worst place to say it in hue alone */
-  #wChoices button.right::before,#hChoices button.right::before,#nChoices button.right::before,#cChoices button.right::before{content:"✓ ";font-weight:700}
-  #wChoices button.wrong::before,#hChoices button.wrong::before,#nChoices button.wrong::before,#cChoices button.wrong::before{content:"✗ ";font-weight:700}
-  #wReveal,#hReveal,#nReveal,#cReveal{display:none;margin-top:9px;font-family:var(--sans);font-size:11.5px;line-height:1.5;color:var(--ink)}
-  #wReveal.on,#hReveal.on,#nReveal.on,#cReveal.on{display:block}
-  #wReveal .verdict,#hReveal .verdict,#nReveal .verdict,#cReveal .verdict{font-weight:700;letter-spacing:.02em}
-  #wReveal.good .verdict,#hReveal.good .verdict,#nReveal.good .verdict,#cReveal.good .verdict{color:var(--good)} #wReveal.bad .verdict,#hReveal.bad .verdict,#nReveal.bad .verdict,#cReveal.bad .verdict{color:var(--amber)}
+  #wChoices button.right::before,#hChoices button.right::before,#nChoices button.right::before,#cChoices button.right::before,#sChoices button.right::before{content:"✓ ";font-weight:700}
+  #wChoices button.wrong::before,#hChoices button.wrong::before,#nChoices button.wrong::before,#cChoices button.wrong::before,#sChoices button.wrong::before{content:"✗ ";font-weight:700}
+  #wReveal,#hReveal,#nReveal,#cReveal,#sReveal{display:none;margin-top:9px;font-family:var(--sans);font-size:11.5px;line-height:1.5;color:var(--ink)}
+  #wReveal.on,#hReveal.on,#nReveal.on,#cReveal.on,#sReveal.on{display:block}
+  #wReveal .verdict,#hReveal .verdict,#nReveal .verdict,#cReveal .verdict,#sReveal .verdict{font-weight:700;letter-spacing:.02em}
+  #wReveal.good .verdict,#hReveal.good .verdict,#nReveal.good .verdict,#cReveal.good .verdict,#sReveal.good .verdict{color:var(--good)} #wReveal.bad .verdict,#hReveal.bad .verdict,#nReveal.bad .verdict,#cReveal.bad .verdict,#sReveal.bad .verdict{color:var(--amber)}
   /* the HUD layers are pointer-events:none, so the wager's buttons have to opt back in */
-  #cChoices button{pointer-events:auto}
+  #cChoices button,#sChoices button{pointer-events:auto}
   #cDone{display:none;margin-top:9px;pointer-events:auto;background:var(--amber);color:#1a1006;border:1px solid var(--amber);
     border-radius:6px;padding:6px 13px;font-size:11px;font-weight:700}
   #cDone.on{display:block}

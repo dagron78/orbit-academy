@@ -46,7 +46,7 @@ function step(realDt){
   if(!L||!S) return;
   const demoWarp=G.demo?DEMO.WARP:0;
   let warp=demoWarp||(PACE.on?PACE.tick(L,S,realDt):warpVal());
-  if(L.survey&&!G.demo) warp=25000000; // ~27 seconds of orbital motion; clues hold for reading
+  if(L.survey&&!G.demo) warp=L.surveyWarp(S); // the level paces its own stages; clues hold for reading
   const thr=INPUT.thrust&&!G.demo&&S.dvLeft>0;
   /* An ion engine burns for weeks: a level may raise the thrust-warp ceiling
      (L.thrustWarpMax) and the burning substep size (L.burnDt) together — every
