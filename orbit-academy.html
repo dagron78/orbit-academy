@@ -745,6 +745,8 @@
   @media (max-width:760px){
     #missionPanel,#missionPanel:has(#cPredict.on){max-height:calc(100dvh - var(--stripH,52px) - var(--barH,150px) - 22px);overflow-y:auto;pointer-events:auto}
   }
+  /* A phone has room for one message over the scene, not a stack of three: the newest wins. */
+  @media (max-width:760px){ #toasts .toast:not(:last-child){display:none} }
 </style>
 
 <!-- tabindex so the flight keys have somewhere to live. Tabbing to a bar control moves focus
