@@ -35,6 +35,9 @@ lead angles, and transfer times match textbook values.
     cross-links in publish copies only): in the game copy, point `const DOCS_URL` at the
     hosted Field Guide URL; in the guide copy, point the header `.backlink` href at the
     hosted game URL. Publish the guide first if its URL ever changes.
+    **Since 28 Nov 2026 there is a third cross-link:** `const VEHICLES_URL` in the game (the
+    Journal's 🚀 THE SPACECRAFT button) → the hosted vehicle reference, and `vehicles.html`'s
+    `.backlink` → the hosted game. Same rule: swap in publish copies only.
 
     > **⚠ All three artifacts were re-minted on 3 Sep 2026 and every URL above is NEW.** The
     > previously documented ones (`f6567131…` game, `fd9bff4c…` guide, `8380762c…` vehicles)

@@ -9,7 +9,10 @@ Screenshots are cited by name only. They lived in that session's scratchpad and 
 - **1a. Invisible Planet pacing (`c9d54f9`): merged, with aiming restored** (branch `planet-aiming`). `doExpose()` no longer aims; the survey pod carries its own ⟲ ⟳; the telescope starts on a prograde lock (a fixed `att:π/2` had drifted to 2° off Neptune, so an untouched plate won); − / + warp are hidden on the survey; on a phone the evidence graphic goes once read and the mission panel folds at the sighting, which also clears the pod/predict-card overlap.
 - **1b. Guided pacing: parked, not merged.** Committed as-is to branch `guided-pacing-wip` (all its known problems are in that commit message). Revisit only if guided pacing proves wanted, and then as opt-in.
 
-## 2. Confusing flows
+## 2. Confusing flows — FIXED 28 Nov 2026 (branch `flows-and-visuals`, commit `e2d1c88`)
+
+Every item below was fixed and pinned by a test. Kept for the record.
+
 - **Journey order.** START FLYING (new player) opens Newton's Cannon, but the Journey's first stop is The Wanderer, so NEXT STOP then points backwards. `basicsBtn`'s own comment says to avoid exactly this.
 - **Journey return path.** A mission launched from the Journey has no route back to it. The result screen on a fail, and the pause screen's MISSIONS button, both go to the mission grid, and the grid has no Journey button. Meanwhile the briefing's MISSIONS button (`bfBackBtn`) opens the Journey when the briefing came from there.
 - **Flight School result.** The result text says "Mission 01 awaits" while the button says NEXT STOP · The Comet.
@@ -24,7 +27,10 @@ Screenshots are cited by name only. They lived in that session's scratchpad and 
 - **After the campaign.** The disabled "★ CAMPAIGN COMPLETE" button still looks live, and the title screen still shows "NEW TO ORBITS? START WITH GRAVITY".
 - **Result card.** The failure reason sits at the bottom, under the replay block. The debrief's "at apoapsis, 160 km" reads wrong for a burn at the starting periapsis.
 
-## 3. Visuals
+## 3. Visuals — FIXED 28 Nov 2026 (branch `flows-and-visuals`, commits `06bc47d`, `8ee6212`)
+
+Every item below was addressed; the title also gained a new hero backdrop. One partial: the desktop cannon's shots are still small at full-globe zoom, but each landing is now marked with its distance.
+
 - **Title screen.** The Earth and orbiting ship draw behind the tagline and the START button. The Explore buttons don't line up. On phone, the Explore row is clipped at both edges.
 - **Desktop cannon.** The shots are tiny, a 928 km arc is about 50 px, drawn over the white polar ice cap. Launch sites for M1 and M18 also sit on the ice cap and read as a glitch.
 - **Canvas label collisions:**
