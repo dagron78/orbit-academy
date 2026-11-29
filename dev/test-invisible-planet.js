@@ -249,6 +249,9 @@ UI.updateHud();
 chk('the RESIDUAL is the level’s headline readout; the panel still reads ORBIT · SUN',
   /RESIDUAL/.test(P.els.telTable.innerHTML) && /TUG/.test(P.els.telTable.innerHTML) &&
   P.els.telTitle.textContent === 'ORBIT · SUN');
+UI.updateHud(); UI.updateHud();
+chk('the survey pod does not flash ABEAM before the reversal (undefined force = plain toggle)',
+  !P.els.surveyPod.classList.contains('abeam'));
 
 // ---- a wrong aim finds empty sky (drive the level far enough to clear the noise gate) ----
 // Default launch handles the clock; no manual warp input.

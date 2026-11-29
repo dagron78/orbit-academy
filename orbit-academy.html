@@ -6257,7 +6257,7 @@ const UI={
       $('survObs').innerHTML=forTouch(msg);
       $('exposeBtn').disabled=!found&&!ready&&(!o1||read);
       $('exposeBtn').innerHTML=(found?'FINISH DISCOVERY':ready?'◎ EXPOSE PLATE':o1&&!read?'FOLLOW THE UNSEEN PULL':'COLLECTING OBSERVATIONS…')+'<small>⏎ ENTER</small>';
-      sp.classList.toggle('abeam',ready&&!found);
+      sp.classList.toggle('abeam',!!(ready&&!found));   // !!: an undefined force makes toggle() flip every HUD tick
       $('survRotL').style.display=$('survRotR').style.display=ready&&!found?'':'none';
       /* On a phone the panel, its predict card and this pod together covered the whole sky at
          the one moment the player has to aim at it. The magnified gap is stage 1's clue, so it
