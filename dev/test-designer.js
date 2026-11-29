@@ -218,6 +218,15 @@ let P0, DEF, DEFWIRE;
   DEF = D.norm(P.WORK.DEF);
   chk('the mission the workshop opens on is a legal one', D.validate(DEF).length === 0,
     JSON.stringify(D.validate(DEF).map(p => p.msg)));
+  { /* "eccentricity under 0.02" ticked ✓ at launch: the start is a circle, e=0. A held goal
+       after a latched one now waits its turn — and that cannot move a win, since every win
+       needs the latch. */
+    const Ld = D.build(DEF), st = Ld.setup(), done = Ld.objectives.map(() => false);
+    const S0 = { t: 0, x: st.x, y: st.y, vx: st.vx, vy: st.vy, att: 0, lock: null, dvLeft: 1, dvUsed: 0, flags: {} };
+    D.judge(Ld, S0, done);
+    chk('the default mission ticks nothing at launch — the round-off waits for the apoapsis',
+      Ld.objectives[1].needsPrev === true && !done[1], JSON.stringify(done));
+  }
 
   /* The start state is ONE NUMBER, so the campaign's knife-edge start states (README's tuned
      table) are not expressible here at all. Checked by sweeping altitudes and requiring every

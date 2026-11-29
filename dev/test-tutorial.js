@@ -225,10 +225,13 @@ if (!loadErr) {
   }
   report('title screen has the 🍎 basics button', html.includes('id="basicsBtn"'));
   els.basicsBtn.onclick();
-  report('basics button starts Act I of the Journey — The Wanderer, not a bypass',
-    G.mode === 'wander');
-  WAND.close();
-  report('closing the Journey-launched Wanderer returns to the Journey (not the title)',
+  /* The 🍎 door and START FLYING are one door: a Journey launch of the next unflown gravity
+     lesson. (It used to launch The Wanderer, Act I — while START FLYING launched the cannon,
+     Act II, so the two doors into the same on-ramp disagreed about where it began.) */
+  report('basics button launches the cannon as a Journey stop', G.mode === 'brief' &&
+    G.pendingLevel && G.pendingLevel.n === -4 && G.fromJourney === true);
+  els.bfBackBtn.onclick();
+  report('backing out of that briefing returns to the Journey (not the grid or the title)',
     G.mode === 'journey');
   // the lesson arc itself runs on the grid path — its n+1 chaining is what this suite pins
   UI.openBriefing(LEVELS.find(l => l.n === -4));

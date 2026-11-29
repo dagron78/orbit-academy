@@ -46,7 +46,7 @@ const win = { innerWidth: 1440, innerHeight: 900, devicePixelRatio: 2,
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'orbit-academy.html'), 'utf8');
 const src = html.match(/<script>\n([\s\S]*)<\/script>/)[1] +
-  '\n;globalThis.__J={JRNL,KEP,WELL,HOLE,WAND,G,SAVE,LEVELS,startLevel,endLevel};\n';
+  '\n;globalThis.__J={JRNL,KEP,WELL,HOLE,WAND,G,SAVE,LEVELS,startLevel,endLevel,checkEvents};\n';
 const sandbox = { document: doc, window: win, localStorage: win.localStorage, performance: win.performance,
   requestAnimationFrame: win.requestAnimationFrame,
   setTimeout: () => 0, clearTimeout() {}, console,
@@ -56,7 +56,7 @@ sandbox.globalThis = sandbox; sandbox.self = sandbox; sandbox.top = sandbox;
 vm.createContext(sandbox);
 try { vm.runInContext(src, sandbox, { filename: 'orbit-academy.html<script>' }); }
 catch (e) { console.error('FAIL  page script threw on load:\n', e); process.exit(1); }
-const { JRNL, KEP, WELL, HOLE, WAND, G, SAVE, LEVELS, startLevel, endLevel } = sandbox.__J;
+const { JRNL, KEP, WELL, HOLE, WAND, G, SAVE, LEVELS, startLevel, endLevel, checkEvents } = sandbox.__J;
 
 let ok = true;
 const chk = (name, cond, detail) => {
@@ -77,19 +77,22 @@ chk('every mission-card mapping points at a real card and level',
 // every card is reachable: mission hooks + the tool/lab hooks wired in code
 const hooked = new Set([...Object.values(JRNL.MISSION_CARDS).flatMap(cardsOf),
   'kepler', 'oberth', 'noether', 'schwarzschild', 'einstein', 'hawking', 'kondratyuk',
-  'copernicus', 'tycho']);
+  'copernicus', 'tycho', 'galileo']);   // galileo: the cannon's first landing, in checkEvents()
 chk('every card has an unlock path', JRNL.DATA.every(d => hooked.has(d.k)),
   JRNL.DATA.filter(d => !hooked.has(d.k)).map(d => d.k).join(',') || 'all reachable');
 
 // ---- unlock flow ----
 chk('journal starts empty', Object.keys(JRNL.got()).length === 0);
 // winning a mapped level unlocks its mind
+/* The fold must not cost a card, and the two minds must not share one hint: Galileo is the
+   first landing (the shot beside the dropped ball), Newton is the orbit that wins the lesson. */
 startLevel(LEVELS.find(l => l.n === -4));
+G.S.flags.down = true; G.rest = false; checkEvents();
+chk('the cannon’s first landing unlocks Galileo — before the lesson is won',
+  JRNL.got().galileo === true && !JRNL.got().newton);
 endLevel(true);
 chk('winning Newton’s Cannon unlocks Newton', JRNL.got().newton === true);
-/* The fold must not cost a card: the lesson that absorbed Galileo's control experiment
-   still hands over Galileo, not just the headline name. */
-chk('…and Galileo too — one lesson, both minds it teaches', JRNL.got().galileo === true);
+chk('no two locked cards share a hint', new Set(JRNL.DATA.map(d => d.hint)).size === JRNL.DATA.length);
 chk('…and it persists to localStorage', JSON.parse(store['orbit-academy-v1']).journal.newton === true);
 const toasts = els.toasts.children.map(c => c.textContent).join(' | ');
 chk('unlock announces itself with a toast', toasts.includes('Newton'), toasts);

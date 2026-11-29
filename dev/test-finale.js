@@ -102,6 +102,9 @@ chk('the epilogue prose is substantial and in the house voice (no lorem)',
 chk('…and names the open questions the campaign set up',
   /dark matter/i.test(body) && /Hawking/i.test(body) && /gravitational waves/i.test(body) &&
   /Le Verrier|Uranus/i.test(body));
+chk('a save that has flown almost nothing is not told it "flew the whole story"',
+  !/flown the whole story/.test(body) && /This is where the story ends/.test(body));
+chk('…and the {lead} slot never leaks', !body.includes('{lead}'));
 chk('…and points at the next instruments listening (LISA, pulsar timing)',
   /LISA/.test(body) && /pulsar/i.test(body));
 chk('with minds missing, the epilogue nudges at the locked Journal cards',
@@ -166,7 +169,7 @@ chk('every act got its completion mark along the way',
   Object.keys(Q.SAVE.data.acts).length === 6);
 Q.JOURNEY.open();
 chk('the completed Journey reads campaign-complete and celebrates',
-  Q.els.jnyNextBtn.textContent === '★ CAMPAIGN COMPLETE' && Q.els.jnyNextBtn.disabled &&
+  Q.els.jnyNextBtn.textContent === '✦ REVISIT THE EPILOGUE' && !Q.els.jnyNextBtn.disabled &&
   /complete\./.test(Q.els.jnyNote.textContent) && /reading list/.test(Q.els.jnyNote.textContent));
 // the campaign completes on beats, not cards — the walk skips intermediate lab lessons, so
 // it collects the mission + last-lesson minds (not every card; that is test-journal's job).

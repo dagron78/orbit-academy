@@ -322,7 +322,8 @@ let indep;                                      // the suite's own re-fly of the
     frames(1);
     const o = en(), t = p.cur;
     const shown = parseFloat(els.wkTot.textContent);
-    if (Math.abs(shown - o.eps) > 0.06) meterOff++;         // wkTot prints toFixed(1)
+    // the tube reads from the well's floor (PHI0), so TOTAL = MOVING + HEIGHT on screen
+    if (Math.abs(shown - (o.eps - WELL.PHI0)) > 0.06) meterOff++;   // wkTot prints toFixed(1)
     const dE = o.eps - prev.eps;
     if (dE > 0.02) {
       const inBurn = segs.some(s => t >= s.t0 - 1e-6 && prev.t <= s.t1 + 1e-6);
@@ -333,6 +334,9 @@ let indep;                                      // the suite's own re-fly of the
   chk('the replay runs to completion on the one frame loop', p.done, frames_n + ' frames');
   chk('the DOM meter shows the energy of the replayed state, every frame', meterOff === 0,
       meterOff + ' frames off');
+  const mT = +els.wkTot.textContent, mM = +els.wkMove.textContent, mH = +els.wkHt.textContent;
+  chk('the meter adds up: TOTAL = MOVING + HEIGHT, all measured from the same floor',
+      Math.abs(mT - (mM + mH)) <= 0.11, mT + ' = ' + mM + ' + ' + mH);
   const inFirst = rises.filter(t => t <= segs[0].t1 + 1e-6).length;
   const inSecond = rises.filter(t => t >= segs[1].t0 - 1e-6).length;
   chk('TOTAL rises inside BOTH burn windows and nowhere else',
@@ -359,6 +363,18 @@ let indep;                                      // the suite's own re-fly of the
   chk('the lab still opens as a lab afterwards', G.mode === 'well' && WELL.rep === null &&
       els.wPrev.style.display === '' && els.wNext.style.display === '' && finite(st()));
   WELL.close();
+}
+
+{ /* predict FIRST: a lesson with a PREDICT FIRST card holds NEXT until it is answered */
+  WELL.open(); const i = WELL.LESSONS.findIndex(l => l.predict);
+  WELL.setLesson(i);
+  chk('a lab lesson with PREDICT FIRST holds NEXT until answered', els.wNext.disabled === true);
+  els.wNext.onclick();
+  chk('…the N key (which calls the same handler) cannot skip it either', WELL.lesson === i);
+  WELL.answerPredict(0);
+  chk('…and any answer opens it', els.wNext.disabled === false);
+  WELL.setLesson(WELL.LESSONS.findIndex(l => !l.predict));
+  chk('a lesson without a card never holds NEXT', els.wNext.disabled === false);
 }
 
 console.log(ok ? '\nWELL: ALL PASS' : '\nWELL: FAILURES');

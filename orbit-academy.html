@@ -129,6 +129,8 @@
   #surveyPod.abeam #survObs{color:var(--good)}
   #surveyPod.abeam #exposeBtn{border-color:var(--good);color:var(--good);animation:survpulse 1s infinite}
   @keyframes survpulse{0%,100%{opacity:1}50%{opacity:.5}}
+  #rsWhy{font-size:14px;line-height:1.55;color:var(--ink);text-align:left;margin:12px 0 4px;
+    padding:10px 12px;border-left:3px solid var(--bad);background:rgba(var(--badRGB),.08);border-radius:4px}
   #epiStats{font-family:var(--mono,monospace);font-size:11px;letter-spacing:.14em;color:var(--gold);
     text-transform:uppercase;margin:2px 0 14px}
   .epiNudge{font-style:italic;color:var(--dim);border-top:1px solid var(--line);
@@ -316,6 +318,7 @@
   .jnyBeat.done:hover{border-color:var(--good)}
   .jnyBeat.next{border-color:var(--amber);background:rgba(var(--amberRGB),.07)}
   .jnyBeat.next .mark{color:var(--amber)} .jnyBeat.next:hover{border-color:var(--gold)}
+  .jnyBeat.skip{border-style:dashed} .jnyBeat.skip .mark{color:var(--cyan)} .jnyBeat.skip:hover{border-color:var(--cyan)}
   .jnyBeat.lockd,.jnyBeat.coming{opacity:.45;cursor:default}
   .jnyBeat.coming .bname small{color:var(--faint)}
 
@@ -810,6 +813,7 @@
         <button class="ghostbtn" id="holeBtn2">● EVENT HORIZON LAB</button>
         <button class="ghostbtn" id="designBtn2">🛠 WORKSHOP</button>
         <button class="ghostbtn" id="journalBtn2" aria-label="Academy Journal">📖</button>
+        <button class="ghostbtn" id="lvJourneyBtn">📖 JOURNEY</button>
         <button class="ghostbtn" id="backTitleBtn">TITLE</button></span></div>
   </div>
 </div>
@@ -878,6 +882,7 @@
   <div class="card" id="resultCard">
     <div class="eyebrow" id="rsTag"></div>
     <h2 id="rsTitle"></h2>
+    <p id="rsWhy" style="display:none"></p>
     <div class="eyebrow" id="rsCheer" style="display:none;color:var(--good);margin-top:6px"></div>
     <div id="resultStars"></div>
     <div id="resultStats"></div>
@@ -1027,7 +1032,7 @@
         <div id="wEarth"></div>
       </div>
       <div id="wTubeKeys">
-        <div class="kk kFree">FREE — escaped</div>
+        <div class="kk kFree">FREE — escaped at 62.6</div>
         <div class="kk kTot">TOTAL<b id="wkTot">—</b></div>
         <div class="kk kMove">MOVING energy<b id="wkMove">—</b></div>
         <div class="kk kHt">HEIGHT energy<b id="wkHt">—</b></div>
@@ -1393,6 +1398,7 @@ const SIGNALS=[
   {key:'dv.low',       sels:['#dvPod.low'],      cue:'⚠',  what:'the Δv budget nearly spent'},
   {key:'beat.done',    sels:['.jnyBeat.done'],   cue:'✓',  what:'a Journey stop already flown'},
   {key:'beat.next',    sels:['.jnyBeat.next'],   cue:'▶',  what:'the Journey stop you are up to'},
+  {key:'beat.skip',    sels:['.jnyBeat.skip'],   cue:'◦',  what:'a Journey stop left behind, still open'},
   {key:'beat.coming',  sels:['.jnyBeat.coming'], cue:'⋯',  what:'a Journey stop not yet written'},
   {key:'act.done',     sels:['.jnyAct.done'],    cue:'✓',  what:'a finished act'},
   {key:'survey.abeam', sels:['#surveyPod.abeam'],cue:'◉ ABEAM', what:'the survey aligned with the hidden mass'},
@@ -1584,7 +1590,7 @@ const STR={
   wsTag:'DESIGNED IN THE WORKSHOP',
   wsBriefPhys:'A mission designed in the Workshop. You begin on a circular orbit {alt} km above the Earth '+
     'with {dv} m/s of Δv, and nothing else in the sky — no Moon, no rails, just you and the planet. {goals}',
-  wsBriefHist:'Every mission in this academy is validated by being flown — scripted pilots fly all fourteen '+
+  wsBriefHist:'Every mission in this academy is validated by being flown — scripted pilots fly every one '+
     'and re-derive each claim. A designed mission is held to the same standard: this one carries the burn '+
     'schedule of a reference flight that completed it, and the game re-flew that schedule before letting you in.',
   wsBriefTip:'A reference pilot completed this on {ref} m/s, and that run is your ghost — the hollow ○ is '+
@@ -1937,7 +1943,7 @@ const LEVELS=[
   objectives:[
    {label:'Aim low and FIRE (⏎) — a slow shot falls and lands, like anything thrown', sticky:true,
     test:()=>CANNON.beats.fell},
-   {label:'Wind the MUZZLE speed up (← →, hold SHIFT for big steps) and fire again — the landing point slides away around the planet', sticky:true, needsPrev:true,
+   {label:'Wind the MUZZLE speed up (← →, hold SHIFT for big steps) and fire again — slide the landing point at least 1,000 km around the planet', sticky:true, needsPrev:true,
     test:()=>CANNON.beats.far},
    {label:'Keep going. Find the speed where the ground curves away as fast as you fall, and it never lands', sticky:true, needsPrev:true,
     test:()=>CANNON.beats.orbit}],
@@ -2018,7 +2024,7 @@ const LEVELS=[
     phys:'Nine steps, ten minutes: camera, attitude, thrust, prograde lock, time warp — then the professional’s tool, the maneuver node: plan a burn on your path, see the orbit it buys, and fly the plan. Fuel here is counted as Δv — “delta-v”, change in velocity: the total speed your propellant can still buy. Everything you need for the missions ahead. You start in a safe circular parking orbit 400 km up; nothing here can hurt you except your own creativity.',
     hist:'Every astronaut starts in the simulator. NASA calls it proficiency training; pilots call it learning which way is up when there is no up.',
     tip:'Follow the amber prompt at the bottom of the screen — each step checks itself off the moment you perform it.'},
-  fact:'Flight school complete. You now know more orbital mechanics than most action movies — Mission 01 awaits.'},
+  fact:'Flight school complete. You now know more orbital mechanics than most action movies — and every control the missions ahead will ask of you.'},
 
 { n:1, name:'First Leap', patch:'🚀', tag:'FREEDOM 7 · NASA · 1961',
   ship:'mercury',
@@ -2958,7 +2964,7 @@ const LEVELS=[
 
    THE SLICE IS THE REFUSAL. Every level in this game is validated by being FLYABLE — that is
    not a testing convention, it is why the campaign's physics is trustworthy; test-play.js
-   flies a scripted pilot through all fourteen missions and re-derives each claim. An
+   flies a scripted pilot through every mission and re-derives each claim. An
    authoring tool that lets somebody publish "Δv 10 m/s, reach GEO" breaks that property in
    the worst possible way: silently, for somebody else, in a URL a teacher has already
    emailed to thirty students. So there is a SOLVER IN THE LOOP, and 🔗 LINK stays dead until
@@ -3095,7 +3101,12 @@ const DSGN={
     let rMax=r0;
     for(const g of spec.goals){ const K=this.KINDS[g.k];
       if(K.radial) rMax=Math.max(rMax,R_E+(K.n>1?g.b:g.a)); }
-    const objectives=spec.goals.map(g=>this.objective(g));
+    /* A held goal (not sticky) after a latched one waits its turn: the starting circle is
+       e=0, so "eccentricity under 0.02" ticked ✓ at launch on the default mission. Win moments
+       cannot move — every win needs the latch, and once latched the held goal is judged as before. */
+    const objectives=spec.goals.map((g,i)=>{ const o=this.objective(g);
+      if(!o.sticky&&i>0&&this.KINDS[spec.goals[i-1].k].sticky) o.needsPrev=true;
+      return o; });
     const goalT=2*Math.PI*Math.sqrt(rMax*rMax*rMax/MU_E);
     const L={
       n:this.nOf(spec), sandbox:true, name:spec.name, patch:'🛠', badge:'WORKSHOP', tag:STR.wsTag,
@@ -3608,7 +3619,8 @@ function checkEvents(){
   if(L.tick) L.tick(S,L,G.objDone);
   /* The shot is spent: stop integrating, keep the lesson open, and let the pod ask for the
      next one. G.rest rather than endLevel, because landing is a RESULT here, not a failure. */
-  if(L.cannon&&S.flags.down&&!G.rest){ G.rest=true; AUD.blip(180,0.18,'sine',0.05); CANNON.sync(); }
+  if(L.cannon&&S.flags.down&&!G.rest){ G.rest=true; AUD.blip(180,0.18,'sine',0.05); CANNON.sync();
+    JRNL.unlock('galileo'); }   // the first landing, beside the dropped ball, is Galileo's half
   // objectives
   let allDone=L.objectives.length>0;
   L.objectives.forEach((o,i)=>{
@@ -4864,10 +4876,10 @@ const JRNL={
    {k:'tycho',n:'Tycho Brahe',y:'1546–1601',init:'TB',hint:'Finish the 🔴 The Wanderer journey',
     note:'Measured the pre-telescopic sky to about an arcminute — the data Kepler’s laws were later wrung out of. He rejected the moving Earth on an honest test: it should shift the nearby stars across the year, and he could measure no shift. The stars were simply farther away than anyone had dared assume.',
     q:'“Non haberi sed esse” — not to seem, but to be'},
-   {k:'galileo',n:'Galileo Galilei',y:'1564–1642',init:'GG',hint:'Fly NEWTON’S CANNON (Basics 1)',
+   {k:'galileo',n:'Galileo Galilei',y:'1564–1642',init:'GG',hint:'Land your first shot in NEWTON’S CANNON, beside the dropped ball',
     note:'Saw that the fall and the sideways travel are two separate stories happening at once — the insight your first thrown orbit was built on.',
     q:'“Philosophy is written in this grand book, the universe… It is written in the language of mathematics.”'},
-   {k:'newton',n:'Isaac Newton',y:'1643–1727',init:'IN',hint:'Fly NEWTON’S CANNON (Basics 1)',
+   {k:'newton',n:'Isaac Newton',y:'1643–1727',init:'IN',hint:'Put a cannonball into orbit (NEWTON’S CANNON)',
     note:'Realized the Moon is a cannonball that never lands: the same pull that drops an apple bends every orbit you will ever fly.',
     q:'“If I have seen further it is by standing on the shoulders of giants.”'},
    {k:'kepler',n:'Johannes Kepler',y:'1571–1630',init:'JK',hint:'Switch on the ◔ Kepler sketch in flight',
@@ -4915,7 +4927,7 @@ const JRNL={
   ],
   /* A level may carry more than one card since the cannon absorbed Galileo's dropped ball
      and Newton's own thought experiment into a single lesson. */
-  MISSION_CARDS:{'-4':['galileo','newton'],2:'tsiolkovsky',5:'hohmann',7:'johnson',8:'euler',13:'lagrange',16:'halley',17:'leverrier'},
+  MISSION_CARDS:{'-4':'newton',2:'tsiolkovsky',5:'hohmann',7:'johnson',8:'euler',13:'lagrange',16:'halley',17:'leverrier'},
   from:'title',
   got(){ return SAVE.data.journal=SAVE.data.journal||{}; },
   unlock(k){ const j=this.got();
@@ -5015,10 +5027,22 @@ const JOURNEY={
     const L=this.level(b.n);
     return L.free ? !!(SAVE.data.done&&SAVE.data.done['l'+b.n]) : !!SAVE.data.stars['l'+b.n];
   },
-  nextUp(){ return this.flat().find(b=>b.kind!=='coming'&&!this.isDone(b))||null; },
+  /* NEXT means forward. START FLYING drops a new player into Newton's Cannon, Act II, so
+     "the first unfinished stop" sent them from the cannon straight back to The Wanderer in
+     Act I. So the walk starts from the stop last LAUNCHED from the Journey (SAVE.data.jFrom):
+     next is the first open stop from there on, and a stop left behind stays open on the
+     timeline (see build) until the walk wraps back to it. A save that never launched one —
+     every save before this — starts from 0, which is exactly the old "first unfinished" rule,
+     so stops added to the campaign later are still offered first to returning players. */
+  from(){ const f=this.flat(); return Math.max(0,Math.min(SAVE.data.jFrom|0,f.length-1)); },
+  nextUp(){ const f=this.flat(), open=b=>b.kind!=='coming'&&!this.isDone(b);
+    return f.slice(this.from()).find(open)||f.find(open)||null; },
+  // the two gravity lessons: START FLYING and the title's NEW TO ORBITS door both lead here
+  basics(){ return this.ACTS[1].beats.find(b=>b.kind==='level'&&b.n<0&&!this.isDone(b))||null; },
   beatName(b){ return b.kind==='level'?this.level(b.n).name:b.label; },
   launch(b){
     if(!b||b.kind==='coming') return false;
+    SAVE.data.jFrom=this.flat().indexOf(b); SAVE.store();   // the walk continues from here
     UI.hideScreens();
     if(b.kind==='well'){ WELL.open('journey'); return true; }
     if(b.kind==='wander'){ WAND.open('journey'); return true; }
@@ -5061,7 +5085,7 @@ const JOURNEY={
     if(!G.demo) startDemo();
   },
   EPILOGUE_HTML:
-    '<p>You have flown the whole story now — from a ball dropped through thin air to a photograph of a shadow no light escapes. Every leg of it was a prediction someone staked their name on: Halley’s comet, Le Verrier’s pen, Einstein’s forty-three arcseconds. The method never changed. Watch carefully, compute honestly, say what you should see — and then look.</p>'+
+    '<p>{lead} — from a ball dropped through thin air to a photograph of a shadow no light escapes. Every leg of it was a prediction someone staked their name on: Halley’s comet, Le Verrier’s pen, Einstein’s forty-three arcseconds. The method never changed. Watch carefully, compute honestly, say what you should see — and then look.</p>'+
     '<p>The story is not finished, because the sky still misbehaves. Galaxies spin as though held by matter no telescope can find; we call it <b>dark matter</b> and cannot yet say what it is. Stephen Hawking showed that black holes must faintly glow and slowly die — the mathematics is clean, but no instrument has ever caught that light. Each of these is somebody’s Uranus, drifting off its computed path: an error that is really a signal, waiting for whoever reads it right. And some predictions have already come home — gravitational waves, Einstein’s ripples in spacetime, were finally heard in 2015, a century after he wrote them down. The listening has only begun: LISA will fly laser arms millions of kilometres long between three spacecraft, and pulsar astronomers, timing the galaxy’s steadiest clocks, have already caught the first hints of a slower gravitational hum rolling through everything.</p>'+
     '<p>The Journal you filled is a list of people who were once as new to this as you were — and every one of them unlocked by <i>doing</i> the thing they discovered, not by reading that they had. The next entry is blank.</p>',
   buildEpilogue(){
@@ -5071,7 +5095,8 @@ const JOURNEY={
     $('epiStops').textContent=flown+' / '+beats.length+' stops flown';
     $('epiMinds').textContent=minds+' / '+all+' minds collected';
     // the reading list doubles as unfinished business: point at the locked cards, once
-    $('epiBody').innerHTML=this.EPILOGUE_HTML+(minds<all
+    const lead=flown>=beats.length?'You have flown the whole story now':'This is where the story ends';
+    $('epiBody').innerHTML=this.EPILOGUE_HTML.replace('{lead}',lead)+(minds<all
       ?'<p class="epiNudge">'+(all-minds)+' of the '+all+' minds are still locked — each locked card in the Journal names the deed that earns it.</p>':'');
   },
   closeEpilogue(){ this.open(); },
@@ -5080,18 +5105,19 @@ const JOURNEY={
     UI.showHud(false); this.build(); UI.showScreen('journeyScreen'); if(!G.demo) startDemo(); },
   close(){ G.mode='title'; UI.showScreen('titleScreen'); },
   build(){
-    const next=this.nextUp();
+    const next=this.nextUp(), front=this.from();
     let done=0,total=0;
     $('jnyTimeline').innerHTML=this.ACTS.map(a=>{
       const rows=a.beats.map(b=>{
         const coming=b.kind==='coming', d=this.isDone(b), isNext=b===next;
+        const skip=!coming&&!d&&!isNext&&this.flat().indexOf(b)<front;   // left behind: still open
         if(!coming){ total++; if(d) done++; }
         const L=b.kind==='level'?this.level(b.n):null;
         const name=L?L.name:b.label, sub=L?missionTag(L):b.sub, patch=L?L.patch:b.patch;
         const st=(L&&!L.free)?(SAVE.data.stars['l'+b.n]||0):null;
-        const cls='jnyBeat '+(d?'done':isNext?'next':coming?'coming':'lockd');
-        const mark=d?'✓':isNext?'▶':coming?'⋯':'·';
-        return '<button class="'+cls+'" data-i="'+this.flat().indexOf(b)+'"'+((coming||(!d&&!isNext))?' disabled':'')+'>'+
+        const cls='jnyBeat '+(d?'done':isNext?'next':skip?'skip':coming?'coming':'lockd');
+        const mark=d?'✓':isNext?'▶':skip?'◦':coming?'⋯':'·';
+        return '<button class="'+cls+'" data-i="'+this.flat().indexOf(b)+'"'+((coming||(!d&&!isNext&&!skip))?' disabled':'')+'>'+
           '<span class="mark">'+mark+'</span><span class="bpatch">'+patch+'</span>'+
           '<span class="bname">'+name+'<small>'+sub+'</small></span>'+
           (st!==null&&st>0?'<span class="bst">'+'★'.repeat(st)+'</span>':'')+'</button>';
@@ -5117,8 +5143,7 @@ const JOURNEY={
       ? done+' / '+total+' stops flown · finished stops replay freely · FREE FLIGHT keeps every mission open'
       : '✦ '+total+' / '+total+' stops flown — A Brief History of Falling, complete. The Journal is your reading list; the next entry is blank.';
     const nb=$('jnyNextBtn');
-    nb.disabled=!next;
-    nb.textContent=next?('NEXT STOP · '+this.beatName(next)+' ▶'):'★ CAMPAIGN COMPLETE';
+    nb.textContent=next?('NEXT STOP · '+this.beatName(next)+' ▶'):'✦ REVISIT THE EPILOGUE';
   },
 };
 
@@ -5547,6 +5572,7 @@ const UI={
   showResult(){
     const L=G.L,S=G.S,ov=G.over;
     $('rsTag').textContent=missionTag(L);
+    $('rsLevelsBtn').textContent=G.journeyRun?'📖 JOURNEY':'MISSIONS';
     $('rsCheer').textContent=ov.cheer||''; $('rsCheer').style.display=ov.cheer?'block':'none';
     if(ov.win){
       $('rsTitle').textContent=STR.missionComplete;
@@ -5562,6 +5588,7 @@ const UI={
         '<div>'+STR.missionTime+'<b>'+fmtDur(S.t)+'</b></div>'+
         (extra?'<div>'+extra[0]+'<b>'+extra[1]+'</b></div>':'');
       $('resultFact').textContent=L.fact||'';
+      $('rsWhy').style.display='none';
       /* D2: the Journey sequences the campaign. A run launched from the Journey advances
          the Journey (this also closes the old gap where the result screen offered no way
          back to it); a grid run keeps the convenient n+1. */
@@ -5584,7 +5611,9 @@ const UI={
       $('resultStars').style.display='none';
       $('resultStats').innerHTML='<div>'+STR.dvRemaining+'<b>'+Math.round(S.dvLeft*1000).toLocaleString('en-US')+' m/s</b></div>'+
         '<div>MISSION TIME<b>'+fmtDur(S.t)+'</b></div>';
-      $('resultFact').textContent=ov.msg||'';
+      // what went wrong is the first thing a failed pilot needs, not the last thing under the replay
+      $('rsWhy').textContent=forTouch(ov.msg||''); $('rsWhy').style.display=ov.msg?'block':'none';
+      $('resultFact').textContent='';
       $('rsNextBtn').style.display='none';
     }
     // the designer's own loop is design → fly → fix, so a designed mission's result card
@@ -5752,10 +5781,17 @@ const DEBRIEF={
     const rows=[], p=track?track.pts:null;
     // turning points of |r| along the flown path
     const aps=[];
-    if(p) for(let i=3;i<p.length-3;i+=3){
-      const a=hyp(p[i-2],p[i-1]), b=hyp(p[i+1],p[i+2]), d=hyp(p[i+4],p[i+5]);
-      if((b>=a&&b>=d)||(b<=a&&b<=d)) aps.push({t:p[i],r:b,hi:b>=a});
-    }
+    /* Repeated samples first: the recorder can log a point twice (t=0, a paused frame), and the
+       old `>=` turning-point test crowned the repeat an apsis — "at apoapsis, 160 km" for a burn
+       at the starting periapsis. Then strict turning points. The START is an apsis too, but only
+       if the path leaves it level (flight-path angle under ~0.3°): Apollo 13 starts mid-coast. */
+    const T=[],R=[],X=[],Y=[];
+    if(p) for(let i=0;i<p.length;i+=3){ const r=hyp(p[i+1],p[i+2]);
+      if(!R.length||r!==R[R.length-1]){ T.push(p[i]); R.push(r); X.push(p[i+1]); Y.push(p[i+2]); } }
+    if(R.length>1&&Math.abs(R[1]-R[0])<0.005*hyp(X[1]-X[0],Y[1]-Y[0]))
+      aps.push({t:T[0],r:R[0],hi:R[1]<R[0]});
+    for(let i=1;i<R.length-1;i++){ const a=R[i-1],b=R[i],d=R[i+1];
+      if((b>a&&b>d)||(b<a&&b<d)) aps.push({t:T[i],r:b,hi:b>a}); }
     const accel=L.accel;
     rec.segs.forEach((s,i)=>{
       const dur=s.t1-s.t0;
@@ -6352,6 +6388,7 @@ $('briefBtn').onclick=()=>{ AUD.click(); if(G.mode==='run'){ G.mode='paused'; } 
 function setLock(m){ if(!G.S)return; G.S.lock=m;
   press($('proBtn'),m==='pro'); press($('retBtn'),m==='retro'); }
 function togglePause(){
+  $('psLevelsBtn').textContent=G.journeyRun?'📖 JOURNEY':'MISSIONS';
   if(G.mode==='run'){ G.mode='paused'; UI.showScreen('pauseScreen'); AUD.thrust(false); }
   else if(G.mode==='paused'){ G.mode='run'; UI.hideScreens(); }
 }
@@ -6384,8 +6421,7 @@ $('startBtn').onclick=()=>{ AUD.init(); AUD.click(); ROUTE.start(); };
 // the beginner on-ramp IS Act I of the Journey — start (or resume) it rather than routing
 // around The Wanderer; with Act I finished, the button simply opens the Journey
 $('basicsBtn').onclick=()=>{ AUD.init(); AUD.click();
-  const b=JOURNEY.ACTS[0].beats.find(x=>!JOURNEY.isDone(x));
-  if(b) JOURNEY.launch(b); else JOURNEY.open(); };
+  const b=JOURNEY.basics(); if(b) JOURNEY.launch(b); else JOURNEY.open(); };
 $('backTitleBtn').onclick=()=>{ AUD.click(); G.mode='title'; UI.showScreen('titleScreen'); };
 $('bfBackBtn').onclick=()=>{ AUD.click();
   if(G.resumeAfterBrief){ G.resumeAfterBrief=false; G.mode='run'; UI.hideScreens(); }
@@ -6400,10 +6436,13 @@ $('jnyTitleBtn').onclick=()=>{ AUD.click(); JOURNEY.close(); };
 $('epiBackBtn').onclick=()=>{ AUD.click(); JOURNEY.closeEpilogue(); };
 $('epiTitleBtn').onclick=()=>{ AUD.click(); G.mode='title'; UI.showScreen('titleScreen'); };
 $('epiJournalBtn').onclick=()=>{ AUD.click(); JRNL.open('epilogue'); };
-$('jnyNextBtn').onclick=()=>{ AUD.init(); AUD.click(); JOURNEY.launch(JOURNEY.nextUp()); };
+$('jnyNextBtn').onclick=()=>{ AUD.init(); AUD.click();
+  const nx=JOURNEY.nextUp(); if(nx) JOURNEY.launch(nx); else JOURNEY.openEpilogue(); };
 $('jnyTimeline').onclick=e=>{ const r=e.target&&e.target.closest?e.target.closest('.jnyBeat'):null;
   if(!r||r.disabled) return; AUD.init(); AUD.click(); JOURNEY.launch(JOURNEY.flat()[+r.dataset.i]); };
-$('rsLevelsBtn').onclick=()=>{ AUD.click(); goLevels(); };
+// a Journey run goes back to the Journey; the grid is where grid runs came from
+const backOut=()=>{ if(G.journeyRun) JOURNEY.open(); else goLevels(); };
+$('rsLevelsBtn').onclick=()=>{ AUD.click(); backOut(); };
 $('rsRetryBtn').onclick=()=>{ AUD.click(); UI.hideScreens(); startLevel(G.L); };
 $('rsNextBtn').onclick=()=>{ AUD.click();
   if($('rsNextBtn').dataset.journey==='1'){ UI.hideScreens(); JOURNEY.launch(JOURNEY.nextUp()); return; }
@@ -6411,7 +6450,8 @@ $('rsNextBtn').onclick=()=>{ AUD.click();
   if(nx){ UI.hideScreens(); UI.openBriefing(nx); } };
 $('psResumeBtn').onclick=()=>{ AUD.click(); togglePause(); };
 $('psRestartBtn').onclick=()=>{ AUD.click(); UI.hideScreens(); startLevel(G.L); };
-$('psLevelsBtn').onclick=()=>{ AUD.click(); goLevels(); };
+$('psLevelsBtn').onclick=()=>{ AUD.click(); backOut(); };
+$('lvJourneyBtn').onclick=()=>{ AUD.click(); JOURNEY.open(); };
 
 /* Is the keyboard currently talking to a control rather than to the ship? If it is, the
    flight keys must keep their hands off — this is the bug that made the game unusable by
@@ -6882,7 +6922,7 @@ const WELL={
     this.reset();
   },
   buildPredict(L){
-    const box=$('wPredict');
+    const box=$('wPredict'); $('wNext').disabled=!!L.predict;   // predict FIRST: NEXT waits for an answer
     if(!L.predict){ box.classList.remove('on'); return; }
     box.classList.add('on');
     $('wPredictQ').innerHTML=L.predict.q;
@@ -6900,7 +6940,7 @@ const WELL={
     for(let i=0;i<btns.length;i++){ btns[i].disabled=true;
       if(P.choices[i].ok) btns[i].classList.add('right');
       else if(i===idx) btns[i].classList.add('wrong'); }
-    const ok=!!P.choices[idx].ok;
+    const ok=!!P.choices[idx].ok; $('wNext').disabled=false;
     const rv=$('wReveal'); rv.className='on '+(ok?'good':'bad');
     $('wVerdict').textContent=ok?'✓ Correct.':'✗ Not quite.';
     $('wRevealTxt').innerHTML=ok?P.good:P.bad;
@@ -7282,7 +7322,9 @@ const WELL={
     $('wTotal').style.bottom='calc('+clamp(fE,0,100)+'% - 1px)';
     const tc=esc?PC.good:PC.cyan;
     $('wTotal').style.background=tc; $('wTotal').style.boxShadow='0 0 8px '+tc;
-    $('wkTot').textContent=(esc?'+':'')+E.toFixed(1);  $('wkTot').style.color=tc;
+    // the tube is drawn from the well's floor, so its three numbers are too: TOTAL = MOVING + HEIGHT
+    // (the TECHNICAL table keeps physics' own zero at infinity, where E is negative while bound)
+    $('wkTot').textContent=(climb+KE).toFixed(1);  $('wkTot').style.color=tc;
     $('wkMove').textContent=KE.toFixed(1);
     $('wkHt').textContent=climb.toFixed(1);
     // total-energy state line: locked while coasting, moving while the engine burns
@@ -7351,7 +7393,7 @@ const WELL={
     $('wReset').onclick=()=>{ AUD.click(); this.reset(); };
     $('wExit').onclick=()=>{ AUD.click(); this.close(); };
     $('wPrev').onclick=()=>{ if(this.rep) return; AUD.click(); this.setLesson(this.lesson-1); };
-    $('wNext').onclick=()=>{ if(this.rep) return; AUD.click(); this.setLesson(this.lesson+1); };
+    $('wNext').onclick=()=>{ if(this.rep||$('wNext').disabled) return; AUD.click(); this.setLesson(this.lesson+1); };
     press($('wSpin'),this.cam.spin);
     // look around
     let drag=null;
@@ -7495,12 +7537,12 @@ const HOLE={
         'and at the ISCO simply <b>falls off the edge</b>. The light of quasars — the brightest steady '+
         'objects in the universe — is the scream of matter crossing this line.',
       hint:'You are parked just outside the ISCO. Give the shortest RETRO tap you can manage — then watch the cyan prediction line.',
-      predict:{ q:'You are circling just <b>inside</b> 3 r<sub>s</sub> and get bumped a tiny bit backwards. What happens?',
+      predict:{ q:'You are circling just <b>outside</b> 3 r<sub>s</sub>, right at the edge, and get bumped a tiny bit backwards. What happens?',
         choices:[{t:'The orbit becomes a slightly smaller circle'},
                  {t:'It becomes a gentle oval, like around Earth'},
                  {t:'You spiral all the way in — no stable orbit exists there',ok:true}],
-        good:'Exactly — inside the ISCO a nudge does not make an oval, it makes a death spiral. Stability itself has an innermost edge.',
-        bad:'Around Earth you’d get an oval. Here, inside 3 r_s, the pull steepens faster than sideways motion can fight: any nudge becomes a spiral in.' },
+        good:'Exactly — this close to the edge, a bump that would make a gentle oval around Earth leaves too little sideways motion for any stable orbit, and below 3 r<sub>s</sub> there is nothing to catch you. Stability itself has an innermost edge.',
+        bad:'Around Earth you’d get an oval. Here, at the edge of 3 r<sub>s</sub>, the pull steepens faster than sideways motion can fight: even a tiny bump tips you over and you spiral in.' },
       setup(){ return HOLE.circState(3.4*HOLE.RS); } },
 
     { tag:'ALBERT EINSTEIN · 1915', name:'The rosette',
@@ -7582,7 +7624,7 @@ const HOLE={
     $('hNext').textContent=this.lesson===N-1?'FINISH ✓':'NEXT ▶';
     this.buildPredict(L); this.reset(); },
   buildPredict(L){
-    const box=$('hPredict');
+    const box=$('hPredict'); $('hNext').disabled=!!L.predict;   // predict FIRST: NEXT waits for an answer
     if(!L.predict){ box.classList.remove('on'); return; }
     box.classList.add('on');
     $('hPredictQ').innerHTML=L.predict.q;
@@ -7590,7 +7632,7 @@ const HOLE={
     const wrap=$('hChoices'); wrap.innerHTML='';
     L.predict.choices.forEach(c=>{
       const b=document.createElement('button'); b.innerHTML=c.t;
-      b.onclick=()=>{ AUD.click();
+      b.onclick=()=>{ AUD.click(); $('hNext').disabled=false;
         for(const k of wrap.children){ k.disabled=true; }
         b.classList.add(c.ok?'right':'wrong');
         rv.classList.add('on',c.ok?'good':'bad');
@@ -7777,7 +7819,7 @@ const HOLE={
     $('hReset').onclick=()=>{ AUD.click(); this.reset(); };
     $('hExit').onclick=()=>{ AUD.click(); this.close(); };
     $('hPrev').onclick=()=>{ AUD.click(); this.setLesson(this.lesson-1); };
-    $('hNext').onclick=()=>{ AUD.click(); this.setLesson(this.lesson+1); };
+    $('hNext').onclick=()=>{ if($('hNext').disabled) return; AUD.click(); this.setLesson(this.lesson+1); };
     this.cv.addEventListener('wheel',e=>{ e.preventDefault();
       this.userZoom=clamp(this.userZoom*Math.exp(e.deltaY*0.0014),0.15,6); },{passive:false});
     window.addEventListener('keydown',e=>{
@@ -7959,7 +8001,7 @@ const WAND={
     // the payoff control announces itself the moment it becomes the lesson
     if(L.flip&&this.lesson===2) UI.toast(STR.wandFlipLive,'warn'); },
   buildPredict(L){
-    const box=$('nPredict');
+    const box=$('nPredict'); $('nNext').disabled=!!L.predict;   // predict FIRST: NEXT waits for an answer
     if(!L.predict){ box.classList.remove('on'); return; }
     box.classList.add('on');
     $('nPredictQ').innerHTML=L.predict.q;
@@ -7967,7 +8009,7 @@ const WAND={
     const wrap=$('nChoices'); wrap.innerHTML='';
     L.predict.choices.forEach(c=>{
       const b=document.createElement('button'); b.innerHTML=c.t;
-      b.onclick=()=>{ AUD.click(); this.predicted=true;
+      b.onclick=()=>{ AUD.click(); this.predicted=true; $('nNext').disabled=false;
         for(const k of wrap.children){ k.disabled=true; }
         b.classList.add(c.ok?'right':'wrong');
         rv.classList.add('on',c.ok?'good':'bad');
@@ -8199,7 +8241,7 @@ const WAND={
     $('nReset').onclick=()=>{ AUD.click(); this.reset(); };
     $('nExit').onclick=()=>{ AUD.click(); this.close(); };
     $('nPrev').onclick=()=>{ AUD.click(); this.setLesson(this.lesson-1); };
-    $('nNext').onclick=()=>{ AUD.click(); this.setLesson(this.lesson+1); };
+    $('nNext').onclick=()=>{ if($('nNext').disabled) return; AUD.click(); this.setLesson(this.lesson+1); };
     window.addEventListener('keydown',e=>{
       if(G.mode!=='wander'||e.repeat) return;
       const k=e.key.toLowerCase();
@@ -8383,15 +8425,16 @@ const ROUTE={
   dressTitle(){
     const fresh=this.isNewPlayer();
     $('startBtn').textContent=fresh?'▶ START FLYING':'START TRAINING';
-    $('basicsBtn').style.display=fresh?'none':'';      // START FLYING already is that door
+    // START FLYING already is that door; and once both gravity lessons are flown it is no one's
+    $('basicsBtn').style.display=fresh||!JOURNEY.basics()?'none':'';
     $('journeyBtn').style.display=fresh?'':'none';
   },
   /* START TRAINING / START FLYING. A first-timer goes straight into The Fall; everyone else
      gets the Journey, unchanged. */
   start(){
     if(!this.isNewPlayer()){ JOURNEY.open(); return; }
-    const L=this.level(-4);
-    if(L) this.fly(L,false); else JOURNEY.open();
+    // launched AS a Journey stop, so its result card's NEXT walks the Journey forward
+    const b=JOURNEY.basics(); if(!b||!JOURNEY.launch(b)) JOURNEY.open();
   },
 };
 $('journeyBtn').onclick=()=>{ AUD.init(); AUD.click(); JOURNEY.open(); };

@@ -7,7 +7,7 @@ NASA/SpaceX flights (an R-7 pad start flown up through a live atmosphere → Fre
 JWST-style L1 station-keeping → a Friendship 7 reentry flown blind on Katherine
 Johnson's arithmetic → Sternfeld's bi-elliptic → MRO aerobraking at Mars → Dawn's
 ion spiral → DART), plus a
-four-lesson **Gravity Basics** on-ramp (Newton's cannonball, made playable), a
+two-lesson **Gravity Basics** on-ramp (Newton's cannon, made playable), a
 Flight School tutorial, a free-flight sandbox, two standalone teaching labs
 (**Energy Well** and **Event Horizon**), a live **Kepler equal-areas overlay**,
 a collectible **Academy Journal** of the scientists behind it all, **The Wanderer** —

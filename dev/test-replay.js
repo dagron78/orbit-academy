@@ -571,5 +571,45 @@ console.log('\n--- 8. a verdict only compares a run that finished ---');
     'over=' + JSON.stringify(Q.G.over && Q.G.over.win));
 }
 
+console.log('\n--- 9. review flows: which apsis a burn was at, why a run failed, the way back ---');
+{
+  const F = boot(), E = F.getEl;
+  /* A track that STARTS at periapsis and logs t=0 twice — the recorder's real habit. The old
+     turning-point test (b>=a) crowned the repeat an apoapsis: "at apoapsis, 160 km". */
+  const rp = F.R_E + 160, pts = [0, 0, rp, 0, 0, rp];
+  for (let k = 1; k <= 60; k++) { const th = k * 0.05, r = rp + 200 * (1 - Math.cos(th));
+    pts.push(k * 30, -r * Math.sin(th), r * Math.cos(th)); }
+  const L3 = F.LEVELS.find(l => l.n === 3);
+  const out = F.DEBRIEF.build(L3, { segs: [{ t0: 0, t1: 10 }], tEnd: 1800, dv: 200 }, { pts }, null, null, true);
+  chk('a burn at the starting periapsis is named periapsis, not apoapsis',
+    /^at periapsis, 160/.test(out.rows[0][3]), out.rows[0][3]);
+
+  // a repeated sample mid-climb (a paused frame) is not a turning point either
+  const pts2 = pts.slice(); pts2.splice(3 * 31, 0, pts[3 * 30], pts[3 * 30 + 1], pts[3 * 30 + 2]);
+  const mid = F.DEBRIEF.build(L3, { segs: [{ t0: pts[3 * 30], t1: pts[3 * 30] + 5 }], tEnd: 1800, dv: 5 },
+    { pts: pts2 }, null, null, true);
+  chk('a repeated sample mid-climb is not called an apsis', !/apoapsis|periapsis/.test(mid.rows[0][3]), mid.rows[0][3]);
+
+  // a track that starts mid-climb (Apollo 13 starts mid-coast) has no apsis at its start
+  const pts3 = [];
+  for (let k = 0; k <= 40; k++) { const th = 1.5 + k * 0.03, r = rp + 200 * (1 - Math.cos(th));
+    pts3.push(k * 30, -r * Math.sin(th), r * Math.cos(th)); }
+  const mc = F.DEBRIEF.build(L3, { segs: [{ t0: 0, t1: 5 }], tEnd: 1200, dv: 5 }, { pts: pts3 }, null, null, true);
+  chk('a run that starts mid-climb does not call its start an apsis', !/apoapsis|periapsis/.test(mc.rows[0][3]), mc.rows[0][3]);
+
+  F.startLevel(L3); F.G.journeyRun = false;
+  F.endLevel(false, 'Burned up at 20 km — too fast while the air was still thick.'); F.UI.showResult();
+  chk('a failed run says why under the title, not below the replay',
+    E('rsWhy').style.display === 'block' && /Burned up/.test(E('rsWhy').textContent) &&
+    E('resultFact').textContent === '', E('rsWhy').textContent);
+  chk('a grid run\'s way out still says MISSIONS', E('rsLevelsBtn').textContent === 'MISSIONS');
+  F.G.journeyRun = true; F.UI.showResult();
+  chk('a Journey run\'s way out says JOURNEY', E('rsLevelsBtn').textContent === '📖 JOURNEY');
+  E('rsLevelsBtn').onclick();
+  chk('…and leads back to the Journey, not the grid', F.G.mode === 'journey');
+  F.G.over = null; F.startLevel(L3); F.G.journeyRun = true; F.endLevel(true); F.UI.showResult();
+  chk('a won run hides the failure line', E('rsWhy').style.display === 'none');
+}
+
 console.log(ok ? '\nREPLAY: ALL PASS' : '\nREPLAY: FAILURES ABOVE');
 process.exit(ok ? 0 : 1);

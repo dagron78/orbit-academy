@@ -188,6 +188,7 @@ chk('finishing The Wanderer sets wanderDone', SAVE.data.wanderDone === true &&
 chk('completing an act\'s last beat celebrates the act — once, persisted in SAVE.data.acts',
   SAVE.data.acts.wanderers === true &&
   P.els.toasts.children.some(c => /ACT I — THE WANDERERS/.test(c.textContent)));
+JOURNEY.launch(JOURNEY.flat().find(b => b.n === -4));   // the walk continues from the stop launched
 startLevel(LEVELS.find(l => l.n === -4)); endLevel(true);
 chk('winning a free level records it in SAVE.data.done', SAVE.data.done['l-4'] === true);
 chk('…and persists', JSON.parse(P.store['orbit-academy-v1']).done['l-4'] === true);
@@ -262,9 +263,21 @@ chk('START FLYING drops a brand-new player straight into The Fall',
   R.G.mode === 'brief' && R.G.pendingLevel && R.G.pendingLevel.n === -4);
 R.els.journeyBtn.onclick();
 chk('the Journey door on the title screen opens the Journey', R.G.mode === 'journey');
+/* START FLYING is a Journey launch of the cannon (Act II), so the walk goes FORWARD from it.
+   It used to be "first unfinished stop", which sent a new player from the cannon straight
+   back to The Wanderer in Act I — the review's "NEXT STOP points backwards". */
+chk('START FLYING is a Journey launch: the walk now continues from the cannon',
+  R.SAVE.data.jFrom === R.JOURNEY.flat().findIndex(b => b.n === -4));
+R.startLevel(R.G.pendingLevel); R.endLevel(true);
+chk('after a new player\'s cannon, NEXT STOP is One Special Speed — forward, not back to Act I',
+  R.JOURNEY.nextUp().n === -1, R.JOURNEY.beatName(R.JOURNEY.nextUp()));
+R.JOURNEY.open();
+chk('the Wanderer they skipped stays open on the timeline: ◦ mark, clickable, not locked',
+  /class="jnyBeat skip" data-i="0">/.test(R.els.jnyTimeline._html) &&
+  !/class="jnyBeat skip" data-i="0" disabled/.test(R.els.jnyTimeline._html));
 R.els.basicsBtn.onclick();
-chk('the 🍎 basics button starts Act I — The Wanderer — for a brand-new player',
-  R.G.mode === 'wander');
+chk('the 🍎 basics button goes on to the next unflown gravity lesson',
+  R.G.mode === 'brief' && R.G.pendingLevel.n === -1);
 
 /* ---------------- everything done (incl. the Epilogue) → journey complete state ---------------- */
 /* A campaign finished BEFORE P6 shipped is finished no longer — five new stops exist,
@@ -291,8 +304,10 @@ chk('…its six acts are seeded complete at load, silently (no ACT toast in arre
   !Z.els.toasts.children.some(c => /ACT [IV]+ —/.test(c.textContent)));
 chk('all stops flown (Epilogue seen): nextUp is null', Z.JOURNEY.nextUp() === null);
 Z.JOURNEY.open();
-chk('NEXT STOP disables and reads campaign-complete', Z.els.jnyNextBtn.disabled &&
-  Z.els.jnyNextBtn.textContent === '★ CAMPAIGN COMPLETE');
+chk('a finished campaign\'s button is live and revisits the ending, not a dead ★ COMPLETE',
+  !Z.els.jnyNextBtn.disabled && Z.els.jnyNextBtn.textContent === '✦ REVISIT THE EPILOGUE');
+Z.els.jnyNextBtn.onclick();
+chk('…and it opens the Epilogue', Z.G.mode === 'epilogue');
 chk('the complete-state note celebrates the finish', /complete\./.test(Z.els.jnyNote.textContent) &&
   /reading list/.test(Z.els.jnyNote.textContent), Z.els.jnyNote.textContent);
 
