@@ -123,6 +123,8 @@
   #survObs b{color:var(--ink)}
   #exposeBtn{pointer-events:auto;background:#101a2c;border:1px solid var(--cyan);color:var(--cyan);
     border-radius:6px;padding:9px 18px;font-size:13px;letter-spacing:.08em}
+  #survRow{display:flex;justify-content:center;gap:8px}
+  #survRotL,#survRotR{pointer-events:auto;min-width:44px;min-height:44px}
   #surveyPod.abeam{border-color:var(--good);box-shadow:0 0 0 1px var(--good),0 0 24px rgba(var(--goodRGB),.32)}
   #surveyPod.abeam #survObs{color:var(--good)}
   #surveyPod.abeam #exposeBtn{border-color:var(--good);color:var(--good);animation:survpulse 1s infinite}
@@ -726,7 +728,11 @@
     <text x="8" y="77" fill="currentColor" font-size="10">Position gap magnified · not to scale</text>
   </svg>
   <div id="survObs"></div>
-  <button class="kbtn" id="exposeBtn">◎ EXPOSE PLATE<small>⏎ ENTER</small></button>
+  <div id="survRow">
+    <button class="kbtn" id="survRotL" aria-label="Turn telescope left" style="display:none">⟲<small>A / ←</small></button>
+    <button class="kbtn" id="exposeBtn">◎ EXPOSE PLATE<small>⏎ ENTER</small></button>
+    <button class="kbtn" id="survRotR" aria-label="Turn telescope right" style="display:none">⟳<small>D / →</small></button>
+  </div>
 </div>
 
 <div class="hud" id="nodePod" data-explain="node" style="display:none">
@@ -1504,7 +1510,7 @@ const STR={
   // --- the survey (L17) ---
   surveyFound:'◎ NEPTUNE — found within {miss}° of your sight line.',
   surveyNoise:'No firm anomaly yet — let the RESIDUAL climb clear of the noise before you call a discovery.',
-  surveyMiss:'Empty sky — your sight was {miss}° off. The observation is held. Aim away from the Sun with A / D and try again.',
+  surveyMiss:'Empty sky — your sight was {miss}° off. The observation is held. Turn the telescope with A / D, ← / →, or the ⟲ ⟳ buttons and try again.',
   // --- display & access ---
   paletteSet:'Palette: {label}',
   motAuto:'FOLLOW MY SYSTEM', motAutoNote:'whatever this device already asks for',
@@ -2521,7 +2527,10 @@ const LEVELS=[
   rings:[{r:AU,w:2e5,label:'EARTH · 1 AU'},
          {r:URA_A,w:2e5,label:'YOUR SURVEY ORBIT · 19.2 AU'}],
   setup(){ this.rails[0].hidden=true;                 // re-hide the planet on every (re)start
-    return {x:URA_A,y:0,vx:0,vy:SUR_V0,att:Math.PI/2}; },
+    /* The telescope rides along the path (a prograde lock) until the player turns it. A fixed
+       bearing would drift onto the answer: att π/2 sat 2° off Neptune at the reversal, so the
+       plate found it untouched. Prograde is always ~90° off the radial the player must find. */
+    return {x:URA_A,y:0,vx:0,vy:SUR_V0,att:null,lock:'pro'}; },
   /* The twin: the SAME craft integrated against the Sun ALONE — the ephemeris the survey
      team computed before anyone knew Neptune was there. Residual = observed − this. Same
      rk4, run inside the level's own tick, exactly the ghost:true trick the cannon uses. */
@@ -2559,7 +2568,7 @@ const LEVELS=[
     const p=L._pull(S,L);
     if(S.flags.readAnomaly&&p.rad>0&&p.tan<=0&&!S.flags.sightReady){
       S.flags.sightReady=true; G.rest=true;
-      UI.toast('The pull has changed direction. Observation held — take your time to aim.','good');
+      UI.announce('The pull has changed direction. Observation held — take your time to aim.');
     }
   },
   // fmtKm handles the residual; the tug and sight bearing live in their own rows
@@ -5218,6 +5227,7 @@ const UI={
        (hiding the six buttons individually would leave an empty bordered box behind). */
     $('flightPod').style.display=L.dv?'':'none';
     $('surveyPod').style.display=L.survey?'block':'none';   // the sighting affordance, survey levels only
+    $('warpDn').style.display=$('warpUp').style.display=L.survey?'none':'';   // step() owns the survey clock
     $('mpTag').textContent=missionTag(L);
     $('mpName').textContent=L.name;
     const ul=$('objectives'); ul.innerHTML='';
@@ -5413,14 +5423,22 @@ const UI={
       const gap=fmtKm(L._resid(S));
       let msg;
       if(found) msg='<b>There it is: Neptune.</b> You chose where to look before the planet appeared. The unexplained motion was evidence of another world. Observe the revealed planet, then finish.';
-      else if(ready) msg='<b>The pull has reversed. The sky is held still.</b> In this simplified model, the unseen mass is now straight out from the Sun. Use that geometry to aim; then expose a plate.';
+      else if(ready) msg='<b>The pull has reversed. The sky is held still.</b> In this simplified model, the unseen mass is now straight out from the Sun, beyond your ship. Turn the telescope with A / D, ← / →, or the ⟲ ⟳ buttons until its dotted line points that way; then expose a plate.';
       else if(!read&&o1) msg='<b>The positions disagree by '+gap+'. Why?</b> The hollow dot is the Sun-only prediction; the solid dot is the measured position. An unseen source of gravity is pulling the survey off its timetable.';
       else if(read) msg='<b>Something ahead is pulling us forward.</b> Watch the survey sweep around the Sun. We will hold the observation when that forward pull reverses — a clue to where the mass lies. '+(S.t/HAL_YR).toFixed(1)+' simulated years elapsed.';
       else msg='<b>Same starting orbit. Different outcomes.</b> Watch the solid dot separate from the prediction: '+gap+' of unexplained motion. Years are compressed automatically; no clock controls needed.';
-      $('survObs').innerHTML=msg;
+      $('survObs').innerHTML=forTouch(msg);
       $('exposeBtn').disabled=!found&&!ready&&(!o1||read);
-      $('exposeBtn').innerHTML=(found?'FINISH DISCOVERY':ready?(S.flags.aimed?'◎ EXPOSE PLATE':'AIM AWAY FROM THE SUN'):o1&&!read?'FOLLOW THE UNSEEN PULL':'COLLECTING OBSERVATIONS…')+'<small>⏎ ENTER</small>';
+      $('exposeBtn').innerHTML=(found?'FINISH DISCOVERY':ready?'◎ EXPOSE PLATE':o1&&!read?'FOLLOW THE UNSEEN PULL':'COLLECTING OBSERVATIONS…')+'<small>⏎ ENTER</small>';
       sp.classList.toggle('abeam',ready&&!found);
+      $('survRotL').style.display=$('survRotR').style.display=ready&&!found?'':'none';
+      /* On a phone the panel, its predict card and this pod together covered the whole sky at
+         the one moment the player has to aim at it. The magnified gap is stage 1's clue, so it
+         goes once read; the panel folds once at the sighting (not saved — its ▸ reopens it). */
+      if(narrowView()){
+        $('survEvidence').style.display=read?'none':'';
+        if(ready&&!found&&!S.flags.skyCleared){ S.flags.skyCleared=true; CLPS.apply('missionPanel',true); }
+      }
     }
   },
   SCREENS:['titleScreen','journeyScreen','epilogueScreen','levelScreen','briefScreen','resultScreen',
@@ -6126,6 +6144,9 @@ bindHold($('thrustBtn'),()=>{INPUT.thrust=true;press($('thrustBtn'),true);},
   ()=>{INPUT.thrust=false;press($('thrustBtn'),false);});
 bindHold($('rotL'),()=>INPUT.rotL=true,()=>INPUT.rotL=false);
 bindHold($('rotR'),()=>INPUT.rotR=true,()=>INPUT.rotR=false);
+// L17 has no engine, so the flight pod (and its ⟲ ⟳) is hidden; the survey pod carries its own
+bindHold($('survRotL'),()=>INPUT.rotL=true,()=>INPUT.rotL=false);
+bindHold($('survRotR'),()=>INPUT.rotR=true,()=>INPUT.rotR=false);
 $('proBtn').onclick=()=>{ AUD.click(); setLock(G.S.lock==='pro'?null:'pro'); };
 $('retBtn').onclick=()=>{ AUD.click(); setLock(G.S.lock==='retro'?null:'retro'); };
 $('fineBtn').onclick=()=>{ AUD.click(); INPUT.fineLatch=!INPUT.fineLatch; press($('fineBtn'),INPUT.fineLatch); };
@@ -6349,17 +6370,14 @@ function doExpose(){ if(!G.L||!G.L.expose||G.mode!=='run'||G.demo) return;
       if(L._resid(S)<SUR_RESID) return;
       S.flags.readAnomaly=true; G.rest=false; UI.updateHud(); return;
     }
-    if(!S.flags.sightReady) return;
-    if(!S.flags.aimed){
-      S.lock=null; S.att=Math.atan2(S.y,S.x); S.flags.aimed=true; UI.updateHud(); return;
-    }
+    if(!S.flags.sightReady) return;   // the aim is the player's: this never writes S.att
   }
   AUD.click();
   const r=G.L.expose(G.S,G.L);
   if(r.hit){ AUD.win(); G.cam.zoom=zoomLo();
     UI.toast(STR.f('surveyFound',{miss:Math.round(r.missDeg)}),'good'); UI.updateHud(); }
   else if(r.reason==='noise') UI.toast(STR.surveyNoise,'warn');
-  else { AUD.fail(); G.S.flags.aimed=false; UI.updateHud();
+  else { AUD.fail(); UI.updateHud();
     UI.toast(STR.f('surveyMiss',{miss:Math.round(r.missDeg)}),'warn'); } }
 
 $('startBtn').onclick=()=>{ AUD.init(); AUD.click(); ROUTE.start(); };

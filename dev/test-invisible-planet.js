@@ -179,7 +179,7 @@ function elStub(id) {
 const html = fs.readFileSync(path.join(__dirname, '..', 'orbit-academy.html'), 'utf8');
 const src = html.match(/<script>\n([\s\S]*)<\/script>/)[1] +
   '\n;globalThis.__C={G,LEVELS,SAVE,JRNL,JOURNEY,UI,startLevel,endLevel,warpVal,warpLadderMax,' +
-  'zoomLo,w2s,render,ctx,focusList,dominant,doExpose,railPos,hyp};\n';
+  'zoomLo,w2s,render,ctx,focusList,dominant,doExpose,railPos,hyp,INPUT};\n';
 
 function boot(seed) {
   const els = {}, store = {};
@@ -269,14 +269,23 @@ chk('automatic survey reaches the prediction in under one minute without warp in
 const sightTime=G.S.t;
 P.frames(3600);
 chk('the discovery window stays open for a slow reader',G.rest && G.S.t===sightTime);
+chk('at the held observation the telescope gets its own ⟲ ⟳, and − / + warp never show',
+  P.els.survRotL.style.display === '' && P.els.survRotR.style.display === '' &&
+  P.els.warpUp.style.display === 'none' && P.els.warpDn.style.display === 'none');
+const radial = Math.atan2(G.S.y, G.S.x);
+const sightOff = () => Math.abs(Math.atan2(Math.sin(G.S.att - radial), Math.cos(G.S.att - radial))) / DEG;
+const startAtt = G.S.att, startOff = sightOff();
 doExpose();
-chk('aim action derives bearing from the Sun, without revealing the planet',
-  Math.abs(G.S.att-Math.atan2(G.S.y,G.S.x))<1e-10 && nep.hidden && !G.S.flags.found);
-G.S.att+=40*DEG;
-doExpose();
-chk('wrong aim leaves the held observation available for retry',
-  !G.S.flags.found && nep.hidden && G.rest && G.mode==='run');
-doExpose(); // re-aim using the visible geometry
+chk('EXPOSE never aims for you: the bearing is untouched and the starting sight finds empty sky',
+  G.S.att === startAtt && startOff > 8 && !G.S.flags.found && nep.hidden && G.rest && G.mode === 'run',
+  'starting sight ' + startOff.toFixed(0) + '° off radial');
+// the player turns the telescope with the real hold input while the clock stays held
+const turnKey = Math.sin(radial - G.S.att) > 0 ? 'rotL' : 'rotR';
+P.INPUT[turnKey] = true; let turn = 0;
+while (sightOff() > 2 && turn < 600) { P.frames(1); turn++; }
+P.INPUT.rotL = P.INPUT.rotR = false;
+chk('the player turns the telescope onto the radial line while the observation is held',
+  sightOff() <= 2 && G.S.t === sightTime, sightOff().toFixed(1) + '° after ' + turn + ' frames');
 // Use the actual button handler for the telescope exposure.
 P.els.exposeBtn.onclick();
 chk('correct plate reveals Neptune but holds the scene for inspection',

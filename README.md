@@ -416,8 +416,19 @@ attitude, drawn as a sight-line beam), sight straight out, and press **⏎** to 
 `L.expose` reveals Neptune only if the residual is real **and** the aim is within 8° of the
 true bearing. There is deliberately **no direction-arrow to follow**: away from conjunction
 the tug does *not* point at the planet (verified — 40° off at the survey's start), so the only
-robust play is to read the reversal and reason out the geometry. A wrong aim, or the right aim
-at the wrong time, finds empty sky (coaching, non-terminal — press R to re-run the survey).
+robust play is to read the reversal and reason out the geometry. A wrong aim finds empty sky
+and reports how many degrees off it was; the observation stays held for another try.
+
+**Paced, but the aim is the player's (Sep–Nov 2026).** The clock is automatic: `step()` forces
+`25,000,000×` and the − / + warp buttons are hidden. The tick holds the sim (`G.rest`) twice —
+when the residual first clears `SUR_RESID` (the pod shows the magnified gap; EXPOSE reads
+FOLLOW THE UNSEEN PULL and releases it) and at the tug's reversal (`sightReady`). At that
+second hold the survey pod shows its own ⟲ ⟳ (the flight pod is hidden on `dv:0` levels, so a
+phone had no way to turn), and `doExpose()` **never writes `S.att`**. The telescope starts on a
+prograde lock rather than a fixed bearing: the old `att:π/2` drifted to 2° off Neptune by the
+reversal, so an untouched plate found it. On a phone the evidence graphic goes once read and
+the mission panel folds once at the sighting, or the panel, its predict card and the pod
+together cover the whole sky. `test-invisible-planet.js` pins all of it.
 
 **The one shared-render change this slice is authorised to make: a `b.hidden` flag**,
 `undefined` for every existing rail, honoured at all four leak points Slice 4 mapped —
@@ -429,8 +440,8 @@ of them and is `noPred:true`. `setup()` re-hides the planet on every restart; `e
 clears the flag on a find, and Neptune's orbit, disc, label and focus entry all return.
 
 **Reuses, not re-invents, Slice 4's outer-solar-system assets:** the `25,000,000×` warp rung
-(84-year orbit; the survey to conjunction is ~21 years ≈ under a minute of wall clock, and the
-tug's reversal auto-eases warp to `5,000,000×` so the moment stays catchable) and per-level
+(84-year orbit; the survey to conjunction is ~21 years ≈ 27 s of wall clock, and the reversal
+is held rather than eased, so it cannot be missed) and per-level
 `zoomMin` (`5e-8`, to frame a 30 AU find). Both are now shared by the **two** outer-solar-system
 story levels; `test-comet.js`'s exclusivity assertions were widened from "L16 only" to "story
 levels only", still pinning that **no mission** reaches either.

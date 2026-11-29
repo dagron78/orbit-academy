@@ -4,23 +4,10 @@ A full browser review ran on 22 Sep 2026. It played every area at desktop (1440�
 
 Screenshots are cited by name only. They lived in that session's scratchpad and are gone, so reproduce each item before fixing it.
 
-## 1. Unmerged work: decide before anything else
+## 1. Unmerged work: SETTLED 28 Nov 2026
 
-### 1a. Invisible Planet pacing: `c9d54f9`
-This commit is on the local branches `improve-invisible-planet-pacing` and `paced-mission-guides`. It is not pushed and not merged. It merges cleanly onto `main` and the suite passes.
-
-- **Blocker: the game aims the telescope for the player.** `doExpose()` sets `S.att=atan2(S.y,S.x)` on the "AIM AWAY FROM THE SUN" press. The mission is then won by pressing one button four times, which took 29 s in the browser. Yet the win text says "You chose where to look." Keep the held clues and the evidence card, but restore player aiming with a graded miss.
-- On phone, `#surveyPod` covers the mission panel's PREDICT FIRST card and hides its third answer.
-- The level forces 25,000,000× warp inside `step()`, but the − and + warp buttons stay visible and do nothing.
-
-### 1b. Guided pacing: uncommitted in `~/Games`
-This work adds `GUIDE`, `#missionGuide` and `dev/test-guided-pacing.js`. Its author should decide whether guided pacing is wanted at all.
-
-- Unfinished: 4 of its own checks fail (L5, L18, L19, L20 don't finish within 5 min). It also breaks the access, finale, replay, routing and tutorial suites.
-- **Data-loss bug:** `endLevel(true)` returns early until FINISH MISSION is pressed. A player who wins and then leaves through pause → MISSIONS loses the stars and the unlock. The same early return crashes `showResult` in finale and replay.
-- It is on by default for every LAUNCH. Guided pacing should be opt-in.
-- The M8 guide waits for a Moon lead of 138.5°, but the briefing says ≈131°. The per-mission plans are hard-coded by `n`, with their own magic numbers, and will drift from the mission definitions.
-- ALIGN and the M18 pitch mode fly the player's decisions for them, the same concern as 1a.
+- **1a. Invisible Planet pacing (`c9d54f9`): merged, with aiming restored** (branch `planet-aiming`). `doExpose()` no longer aims; the survey pod carries its own ⟲ ⟳; the telescope starts on a prograde lock (a fixed `att:π/2` had drifted to 2° off Neptune, so an untouched plate won); − / + warp are hidden on the survey; on a phone the evidence graphic goes once read and the mission panel folds at the sighting, which also clears the pod/predict-card overlap.
+- **1b. Guided pacing: parked, not merged.** Committed as-is to branch `guided-pacing-wip` (all its known problems are in that commit message). Revisit only if guided pacing proves wanted, and then as opt-in.
 
 ## 2. Confusing flows
 - **Journey order.** START FLYING (new player) opens Newton's Cannon, but the Journey's first stop is The Wanderer, so NEXT STOP then points backwards. `basicsBtn`'s own comment says to avoid exactly this.
