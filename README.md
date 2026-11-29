@@ -55,7 +55,10 @@ lead angles, and transfer times match textbook values.
     > account's artifact list, so republishing in place was impossible. Anything shared before
     > that date points at a dead link.
 
-    Game republished **22 Sep 2026 from merged `main` at `44f3944`** (Field Guide and vehicles
+    Game republished **29 Nov 2026 from `main` at `1494493`** (version 4; Field Guide and vehicles
+    not republished) — the predict card's GOT IT button, plus everything on `main` since 22 Sep.
+    Verified by reading the hosted copy back: carries `#cDone` and the hosted DOCS_URL/VEHICLES_URL.
+    Previously game republished **22 Sep 2026 from merged `main` at `44f3944`** (Field Guide and vehicles
     unchanged, not republished) — the top-six review fixes: screens open at their top, phone
     panels start collapsed, the node pod clears the phone bar, M18's early W no longer aborts,
     touch wording (`forTouch`), and the act cheer on the result card. Verified by reading the
