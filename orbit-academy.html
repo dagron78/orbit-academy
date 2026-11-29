@@ -3511,6 +3511,7 @@ function startLevel(L){
   /* zoom0 was framed for a desktop window; on a phone the cannon's Earth came out ~640px across,
      wider than the screen, with its muzzle under the HUD. Scale the opening frame to the width. */
   G.cam.zoom=L.zoom0*(narrowView()?Math.min(1,(window.innerWidth||1024)/600):1); G.cam.focus=L.focus0||'ship'; G.cam.panX=0; G.cam.panY=0;
+  G.cam.auto=!!L.cannon; G.cam.ac=null; G.cam.at=0;   // the cannon frames its own shots (camAuto)
   UI.syncFocus();
   G.demo=false;
   KEP.reset(); NODE.clear(); G.predPulse=0;
@@ -4437,8 +4438,31 @@ function shipSprite(L){
 function focusList(){ const l=['ship','earthc'];
   if(G.L) for(const b of G.L.rails){ if(b.hidden) continue; l.push(b.key); }   // a hidden body isn't in the focus cycle
   return l; }
+/* The cannon's camera. At full-globe zoom a 300 km shot was a speck in a 60 px sliver at the top
+   of the screen. So it frames the action instead — the muzzle, the ball in flight, the aimed arc
+   and the last two spent arcs — and eases there in log-space: close on the first shots, pulling
+   back as they reach farther, the whole planet by the shot that never lands. The player's own
+   zoom, pan or focus change hands the camera back (G.cam.auto=false); RECENTER returns it. */
+function camAuto(now){
+  const L=G.L,S=G.S; if(!G.cam.auto||!L||!L.cannon||!S) return;
+  let x0=-150,x1=150,y0=R_E+100,y1=R_E+100;
+  const add=(x,y)=>{ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; };
+  const scan=(a,step)=>{ if(a) for(let i=0;i<a.length;i+=step) add(a[i],a[i+1]); };
+  scan(S.trail,8); if(G.pred&&G.pred.pts) scan(G.pred.pts,4);
+  CANNON.arcs.slice(-2).forEach(a=>scan(a,8));
+  add(S.x,S.y);
+  y0=Math.min(y0,R_E-60);                               // keep a strip of ground in view
+  const bw=Math.max(x1-x0,300), bh=Math.max(y1-y0,200);
+  const zt=clamp(Math.min(W*0.62/bw,H*0.52/bh),L.zoom0*(narrowView()?Math.min(1,W/600):1),0.55);
+  const cx=(x0+x1)/2, cy=(y0+y1)/2;
+  const dt=G.cam.at?Math.min(0.1,(now-G.cam.at)/1000):1; G.cam.at=now;
+  const k=1-Math.exp(-dt*2.2);
+  G.cam.zoom=Math.exp(Math.log(G.cam.zoom)+(Math.log(zt)-Math.log(G.cam.zoom))*k);
+  const ac=G.cam.ac||[cx,cy]; G.cam.ac=[ac[0]+(cx-ac[0])*k, ac[1]+(cy-ac[1])*k];
+}
 function focusPos(){
   const f=G.cam.focus,L=G.L,S=G.S;
+  if(G.cam.auto&&G.cam.ac&&L&&L.cannon) return G.cam.ac;
   if(f==='ship'||!L) return [S.x,S.y];
   if(f==='earthc'||f==='sunc') return [0,0];
   const b=L.rails.find(b=>b.key===f);
@@ -4447,7 +4471,7 @@ function focusPos(){
 }
 /* R15: the focus target used to be announced only in a transient toast; this is the one
    name both the toast and the persistent bottom-bar label read. */
-function focusName(){ return G.cam.focus==='ship'?'SHIP'
+function focusName(){ return G.cam.auto&&G.L&&G.L.cannon?'AUTO':G.cam.focus==='ship'?'SHIP'
   :(G.cam.focus==='earthc'||G.cam.focus==='sunc')?(G.L?G.L.central.name:'EARTH')   // 'sunc' read "SUNC"
   :G.cam.focus.toUpperCase(); }
 function w2s(x,y){ return [ (W/2+G.cam.panX+(x-G.cam.cx)*G.cam.zoom)*1, (H/2+G.cam.panY-(y-G.cam.cy)*G.cam.zoom)*1 ]; }
@@ -4512,6 +4536,7 @@ function render(now){
   }
   ctx.restore();
   if(!L||!S) return;
+  camAuto(now||0);
   const [fx,fy]=focusPos(); G.cam.cx=fx; G.cam.cy=fy;
   const z=G.cam.zoom;
 
@@ -4956,7 +4981,15 @@ const SURF=(()=>{
     ctx.save(); ctx.beginPath(); ctx.arc(sx,sy,pr,0,Math.PI*2); ctx.clip();
     ctx.globalAlpha=fade;
     ctx.translate(sx,sy); ctx.rotate(rot); ctx.drawImage(j.cv,-pr,-pr,2*pr,2*pr);
-    if(k==='earth'){ const c=ready('clouds'); if(c){ ctx.rotate(rot*0.6); ctx.globalAlpha=fade*Math.min(1,(performance.now()-c.t0)/700);
+    /* close in, a 768 px texture is stretched many times over: a crisp detail tile, fixed to the
+       surface and spinning with it, fades in on huge discs, and the clouds thin so they read as
+       weather below you rather than fog */
+    const big=Math.min(1,Math.max(0,(pr-900)/1500));
+    if(big>0&&detail()){ ctx.save(); const ks=pr/2600; ctx.scale(ks,ks);
+      ctx.globalAlpha=fade*big*0.6; ctx.globalCompositeOperation='soft-light'; ctx.fillStyle=detailPat;
+      ctx.fillRect(-pr/ks,-pr/ks,2*pr/ks,2*pr/ks); ctx.restore(); }
+    if(k==='earth'){ const c=ready('clouds'); if(c){ ctx.rotate(rot*0.6);
+      ctx.globalAlpha=fade*Math.min(1,(performance.now()-c.t0)/700)*(1-0.55*big);
       ctx.drawImage(c.cv,-pr,-pr,2*pr,2*pr); ctx.globalAlpha=fade; } }
     ctx.setTransform(DPR,0,0,DPR,0,0);
     if(k!=='sun'){
@@ -4979,7 +5012,7 @@ const SURF=(()=>{
     // atmospheres, outside the clip: Earth's blue rim brightest toward the sun, a thin Martian haze
     const atm={earth:[120,185,255,0.55,0.10],mars:[235,170,130,0.22,0.05],neptune:[140,190,255,0.32,0.07]}[k];
     if(atm){ const [lx,ly]=light(sx,sy), [r,g,b,a,w0]=atm;
-      const w=Math.min(w0*1.2,(8+pr*w0*0.35)/pr);   // thin on a huge disc (the title's limb), visible on a small one
+      const bp=Math.min(8+pr*w0*0.35,46), w=Math.min(w0*1.2,bp/pr);   // a limb band in PIXELS: thin on a huge disc, visible on a small one
       ctx.save(); ctx.globalAlpha=fade;
       const ag=ctx.createRadialGradient(sx,sy,pr*0.985,sx,sy,pr*(1+w));
       ag.addColorStop(0,`rgba(${r},${g},${b},${a})`); ag.addColorStop(1,`rgba(${r},${g},${b},0)`);
@@ -4988,9 +5021,20 @@ const SURF=(()=>{
       const dg=ctx.createRadialGradient(sx+lx*pr*0.6,sy+ly*pr*0.6,0,sx+lx*pr*0.6,sy+ly*pr*0.6,pr*1.1);
       dg.addColorStop(0,`rgba(${r},${g},${b},${a*0.35})`); dg.addColorStop(1,`rgba(${r},${g},${b},0)`);
       ctx.globalCompositeOperation='screen'; ctx.fillStyle=dg;
-      ctx.beginPath(); ctx.arc(sx,sy,pr*(1+w),0,Math.PI*2); ctx.arc(sx,sy,pr*0.96,0,Math.PI*2,true); ctx.fill();
+      ctx.beginPath(); ctx.arc(sx,sy,pr*(1+w),0,Math.PI*2); ctx.arc(sx,sy,Math.max(pr*0.9,pr-bp*1.5),0,Math.PI*2,true); ctx.fill();
       ctx.restore(); }
     return true; }
+
+  let detailPat=null, detailTried=false;
+  function detail(){ if(detailTried) return detailPat; detailTried=true;
+    const cv=document.createElement?document.createElement('canvas'):null, g=cv&&cv.getContext?cv.getContext('2d'):null;
+    if(!g||!g.createImageData||!g.createPattern) return null;
+    const N=256; cv.width=cv.height=N; const img=g.createImageData(N,N), d=img.data;
+    for(let y=0;y<N;y++) for(let x=0;x<N;x++){ const o=(y*N+x)*4;    // tileable: noise on a torus
+      const a=x/N*Math.PI*2, b=y/N*Math.PI*2;
+      const n=fbm(Math.cos(a)*2.2+5,Math.sin(a)*2.2,Math.cos(b)*2.2+Math.sin(b)*2.2*0.0+9+Math.sin(b)*2.2,5);
+      const v=Math.max(0,Math.min(255,128+(n-0.5)*260)); put(d,o,v,v,v); }
+    g.putImageData(img,0,0); detailPat=ctx.createPattern(cv,'repeat'); return detailPat; }
 
   /* the sky behind it all: a faint Milky Way band, generated once like the worlds */
   let band=null;
@@ -5703,7 +5747,7 @@ const UI={
     if(!L||!S||G.demo) return;
     /* R15: the recenter chip appears only once the camera is genuinely off its focus.
        This is its one writer, at the HUD's own 8 Hz. */
-    { const rc=$('recenterBtn'), off=Math.abs(G.cam.panX)+Math.abs(G.cam.panY)>40;
+    { const rc=$('recenterBtn'), off=Math.abs(G.cam.panX)+Math.abs(G.cam.panY)>40||(G.L&&G.L.cannon&&!G.cam.auto);   // the cannon: back to auto-framing
       const want=off?'':'none';
       if(rc.style.display!==want) rc.style.display=want; }
     const dom=dominant(L,S);
@@ -6515,13 +6559,14 @@ $('retBtn').onclick=()=>{ AUD.click(); setLock(G.S.lock==='retro'?null:'retro');
 $('fineBtn').onclick=()=>{ AUD.click(); INPUT.fineLatch=!INPUT.fineLatch; press($('fineBtn'),INPUT.fineLatch); };
 $('warpUp').onclick=()=>{ AUD.click(); if(G.warpIdx<warpLadderMax(G.L)) G.warpIdx++; UI.syncWarp(); };
 $('warpDn').onclick=()=>{ AUD.click(); if(G.warpIdx>0) G.warpIdx--; UI.syncWarp(); };
-$('focusBtn').onclick=()=>{ AUD.click(); const l=focusList(); G.cam.focus=l[(l.indexOf(G.cam.focus)+1)%l.length];
+$('focusBtn').onclick=()=>{ AUD.click(); G.cam.auto=false; const l=focusList(); G.cam.focus=l[(l.indexOf(G.cam.focus)+1)%l.length];
   G.cam.panX=0;G.cam.panY=0; UI.syncFocus(); UI.toast(STR.f('camera',{name:focusName()})); };
 /* R15: a stray drag used to strand the camera with no way back short of cycling F through
    the whole focus list. Recenter = zero the pan, keep the focus. Reachable three ways —
    the chip (which only appears once the camera is actually off), SHIFT+F, double-click. */
 $('recenterBtn').onclick=()=>{ AUD.click(); recenterCam(); };
-function recenterCam(){ if(!G.cam.panX&&!G.cam.panY) return;
+function recenterCam(){ if(G.L&&G.L.cannon&&!G.cam.auto){ G.cam.auto=true; G.cam.panX=0; G.cam.panY=0; G.cam.at=0; return; }
+  if(!G.cam.panX&&!G.cam.panY) return;
   G.cam.panX=0; G.cam.panY=0; UI.toast(STR.f('recentered',{name:focusName()})); }
 $('pauseBtn').onclick=()=>togglePause();
 $('muteBtn').onclick=()=>{ AUD.init(); AUD.muted=!AUD.muted; SAVE.data.muted=AUD.muted; SAVE.store();
@@ -6863,7 +6908,7 @@ window.addEventListener('keyup',e=>{
 function zoomLo(){ return (G.L&&G.L.zoomMin)||1.5e-6; }
 cv.addEventListener('wheel',e=>{ e.preventDefault();
   const f=Math.exp(-e.deltaY*0.0016);
-  G.cam.zoom=clamp(G.cam.zoom*f,zoomLo(),1.2);
+  G.cam.zoom=clamp(G.cam.zoom*f,zoomLo(),1.2); G.cam.auto=false;
 },{passive:false});
 let dragging=null, nodeDrag=null, pathHitAt=0;
 cv.addEventListener('pointerdown',e=>{
@@ -6898,7 +6943,7 @@ cv.addEventListener('pointermove',e=>{
     return;
   }
   if(!dragging) return;
-  G.cam.panX+=e.clientX-dragging.x; G.cam.panY+=e.clientY-dragging.y;
+  G.cam.panX+=e.clientX-dragging.x; G.cam.panY+=e.clientY-dragging.y; G.cam.auto=false;
   dragging={x:e.clientX,y:e.clientY}; });
 window.addEventListener('pointerup',()=>{ dragging=null; nodeDrag=null; });
 /* Two-finger gestures. Pinch-zoom was already here; twisting the same two fingers now turns
@@ -6920,7 +6965,7 @@ cv.addEventListener('touchstart',e=>{
 cv.addEventListener('touchmove',e=>{
   if(e.touches.length!==2) return;
   if(pinch!==null){ const d=touchSpan(e);
-    G.cam.zoom=clamp(G.cam.zoom*d/pinch,zoomLo(),1.2); pinch=d; }
+    G.cam.zoom=clamp(G.cam.zoom*d/pinch,zoomLo(),1.2); pinch=d; G.cam.auto=false; }
   if(twist&&G.mode==='run'&&!G.demo&&G.S){
     const a=touchAngle(e);
     let d=a-twist.a; d=Math.atan2(Math.sin(d),Math.cos(d));   // shortest way round, not ±2π
