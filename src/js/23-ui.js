@@ -165,7 +165,7 @@ const UI={
   surveyGraph(f){
     const lg=f.log||[], n=lg.length, m=f.tanMax||1;
     if(!n) return;
-    const t1=lg[n-1].t||1, X=t=>120+t/t1*192, Y=v=>40-v/m*24;
+    const t1=lg[n-1].t||1, X=t=>112+t/t1*200, Y=v=>40-v/m*28;
     $('survTrace').setAttribute('points',lg.map(p=>X(p.t).toFixed(1)+','+Y(p.tan).toFixed(1)).join(' '));
     $('survNow').setAttribute('cx',X(lg[n-1].t).toFixed(1)); $('survNow').setAttribute('cy',Y(lg[n-1].tan).toFixed(1));
   },
@@ -342,7 +342,7 @@ const UI={
         :begun?'2 / 5 · WATCH THE GAP':'1 / 5 · THE TABLES')+' · ABOUT 2–3 MIN';
       $('survDot').setAttribute('cx',180+Math.min(120,L._resid(S)/SUR_RESID*55));
       $('survEvidence').style.display=read?'none':'';        // the gap is stages 1–2's clue…
-      $('survGraph').style.display=read&&!found?'':'none';    // …the pull's history is stages 3–4's
+      $('survGraph').style.display=read&&!found&&!(aiming&&narrowView())?'':'none';   // …the pull's history is stages 3–4's (a phone drops it to aim)
       if(read) this.surveyGraph(f);
       const gap=fmtKm(L._resid(S)), yrs=(S.t/HAL_YR).toFixed(1);
       let msg;
@@ -350,7 +350,7 @@ const UI={
       else if(aiming) msg='<b>Now test it.</b> Turn the telescope with A / D, ← / →, or the ⟲ ⟳ buttons until its dotted line points where you predicted, then expose a plate.'+(f.misses>=2?' Follow the dashed hint line.':'');
       else if(asked) msg='<b>The pull just flipped. The clock is held.</b> '+L.predict.q;
       else if(read) msg='<b>Follow the pull.</b> The amber arrow on your craft is the extra pull along your path, and the graph keeps its history. Watch what it does. The clock will hold if it changes direction. '+yrs+' years so far.';
-      else if(o1) msg='<b>You are '+gap+' ahead of the tables.</b> The Sun alone cannot explain that: something else is pulling you forward along your path. Uranus did exactly this, running ahead of its tables from its discovery in 1781 until about 1822.';
+      else if(o1) msg='<b>You are '+gap+' off the tables:</b> ahead of where they put you, and a little farther from the Sun. The Sun alone cannot explain that, so something else is pulling on you. Uranus did exactly this, running ahead of its tables from its discovery in 1781 until about 1822.';
       else if(begun) msg='<b>Watching the tables…</b> If only the Sun pulls on you, the ring and the dot stay together. The gap on the map is magnified so you can see it. '+yrs+' years so far.';
       else msg='<b>The tables.</b> The amber ring is where the Sun’s gravity alone says you should be: the tables astronomers computed for Uranus. The blue dot is where you really are. Right now they agree. Start the survey and watch whether they stay together.';
       $('survObs').innerHTML=forTouch(msg);
@@ -358,7 +358,10 @@ const UI={
       eb.disabled=!found&&!aiming&&!(begun?o1&&!read:true);
       eb.innerHTML=(found?'FINISH DISCOVERY':aiming?'◎ EXPOSE PLATE':asked?'ANSWER FIRST':!begun?'▶ START THE SURVEY'
         :o1&&!read?'FOLLOW THE PULL':read?'WATCHING THE PULL…':'COLLECTING OBSERVATIONS…')+'<small>⏎ ENTER</small>';
-      if(asked&&!f.asked){ f.asked=true; this.surveyAsk(L); }
+      /* At the reversal the craft sits on the map's edge and the sky to aim at is off screen,
+         so the camera centres on the craft for the question and the aim (doExpose hands it
+         back to the Sun for the discovery replay). */
+      if(asked&&!f.asked){ f.asked=true; this.surveyAsk(L); G.cam.focus='ship'; G.cam.panX=G.cam.panY=0; this.syncFocus(); }
       $('sAsk').style.display=asked?'':'none';
       sp.classList.toggle('abeam',!!aiming);   // !!: an undefined force makes toggle() flip every HUD tick
       $('survRotL').style.display=$('survRotR').style.display=aiming?'':'none';

@@ -437,8 +437,34 @@ the tug does *not* point at the planet (verified — 40° off at the survey's st
 robust play is to read the reversal and reason out the geometry. A wrong aim finds empty sky
 and reports how many degrees off it was; the observation stays held for another try.
 
-**Paced, but the aim is the player's (Sep–Nov 2026).** The clock is automatic: `step()` forces
-`25,000,000×` and the − / + warp buttons are hidden. The tick holds the sim (`G.rest`) twice —
+**The five-stage rework (29 Nov 2026, branch `invisible-planet-rework`).** A fresh play-through
+found the mission handed the player the answer: the predict card asked before any evidence
+existed, its reveal and the stage-3 coaching both said "straight out from the Sun", the clue was
+one word in the TUG row, and the whole thing ran in ~33 s (stage 3 in ~5 s). Now:
+1. **The tables** — held at launch (`flags.begun`; `tick` sets `G.rest` on its first substep,
+   START THE SURVEY releases it) with the ring-vs-dot explained.
+2. **Watch the gap** — the predicted ring is drawn at a *magnified* offset in the gap's true
+   direction (`min(46px, resid/SUR_RESID·32)`), so it visibly opens. The hold's text says
+   *ahead and farther out*, because it is both (measured at the 16-yr hold: ~56,000 km ahead,
+   ~79,000 km outward).
+3. **Follow the pull** — `L.surveyWarp(S)` drops the clock to 6,000,000× once read (27.5 s of
+   watching, pinned ≥ 20 s by the suite). An amber arrow on the craft shows **only the
+   along-track** part of the tug (scaled by `flags.tanMax`), and `#survGraph` plots its history
+   from `flags.log` (one sample per 0.2 yr, plus one AT the flip). This keeps the rule below —
+   it is not a direction to follow; it says forward or back and nothing else.
+4. **Predict, then look** — the question is `predict:{late:true}`: hidden in the mission panel
+   (`buildPredict`) and asked in the survey pod at the reversal (`UI.surveyAsk`), where the
+   camera centres on the craft. Each wrong choice carries its own `why` nudge, none naming the
+   answer; EXPOSE and ⟲ ⟳ wait for a commit. Two misses (`flags.misses`) bring out a dashed
+   HINT line (and `surveyMiss2`).
+5. **Discovery** — the camera frames the Sun–Neptune midpoint and replays the log: Neptune's
+   real path over the survey and a line walking the two worlds forward together.
+
+The Wager rule in `test-play.js` still holds (L17 carries a well-formed `predict`); the
+`late` flag only moves where it is asked.
+
+**Paced, but the aim is the player's (Sep–Nov 2026).** The clock is automatic: `step()` takes
+`L.surveyWarp(S)` (was a flat `25,000,000×`) and the − / + warp buttons are hidden. The tick holds the sim (`G.rest`) — at launch (above), then
 when the residual first clears `SUR_RESID` (the pod shows the magnified gap; EXPOSE reads
 FOLLOW THE UNSEEN PULL and releases it) and at the tug's reversal (`sightReady`). At that
 second hold the survey pod shows its own ⟲ ⟳ (the flight pod is hidden on `dv:0` levels, so a
@@ -466,7 +492,8 @@ levels only", still pinning that **no mission** reaches either.
 
 **Discoverability** (binding — this asks the player to do arithmetic on a residual, the least
 intuitive thing the campaign has ever asked): a `#surveyPod` affordance with the EXPOSE button
-that **pulses at ABEAM**; a live coaching line that narrates the method as the state changes
+that **pulses once the player has answered at the reversal** (it flashed for the whole of stage 1
+until 29 Nov 2026: `classList.toggle(c, undefined)` is a plain toggle); a live coaching line that narrates the method as the state changes
 (building → pulled ahead → abeam → held back); objective labels that name the method; a
 one-time `HINTS.show('invisible',…)` on first entry; and three telemetry rows — **RESIDUAL**,
 **TUG**, **SIGHT** — with Explain-Mode entries into a new Field Guide `residuals` section.

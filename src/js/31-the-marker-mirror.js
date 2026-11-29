@@ -110,7 +110,8 @@ function doExpose(){ if(!G.L||!G.L.expose||G.mode!=='run'||G.demo) return;
   }
   AUD.click();
   const r=G.L.expose(G.S,G.L);
-  if(r.hit){ AUD.win(); G.cam.zoom=zoomLo();
+  if(r.hit){ AUD.win(); G.cam.zoom=zoomLo(); if(L.survey){ const np=railPos(L.rails[0],S.t);   // the replay needs the Sun AND Neptune: frame their midpoint
+    G.cam.focus='sunc'; G.cam.panX=-np[0]*G.cam.zoom/2; G.cam.panY=np[1]*G.cam.zoom/2; UI.syncFocus(); }
     UI.toast(STR.f('surveyFound',{miss:Math.round(r.missDeg)}),'good'); UI.updateHud(); }
   else if(r.reason==='noise') UI.toast(STR.surveyNoise,'warn');
   else { AUD.fail(); S.flags.misses=(S.flags.misses||0)+1; UI.updateHud();   // two misses: the hint line comes out

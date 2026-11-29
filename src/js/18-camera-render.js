@@ -260,7 +260,7 @@ function render(now){
       ctx.fillStyle=PC.a('cyan',0.95); ctx.beginPath(); ctx.arc(ax,ay,4,0,Math.PI*2); ctx.fill();
       ctx.fillStyle=PC.a('gold',0.95); ctx.beginPath(); ctx.arc(bx,by,4,0,Math.PI*2); ctx.fill();
       ctx.fillStyle=PC.a('amber',0.9); ctx.font='10px monospace';
-      LBL.put('REPLAY · YEAR '+(q.t/HAL_YR).toFixed(0)+' · THE PULL',(ax+bx)/2+8,(ay+by)/2);
+      LBL.put('REPLAY · YEAR '+(q.t/HAL_YR).toFixed(0),(ax+bx)/2+8,(ay+by)/2);
     }
     const found=S.flags.found;
     ctx.strokeStyle=found?PC.a('good',0.55):PC.a('cyan',0.5);
