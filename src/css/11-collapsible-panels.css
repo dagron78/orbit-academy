@@ -1,0 +1,47 @@
+  /* ---------- collapsible panels (Visibility slice, debt R13) ----------
+     Every HUD/lesson panel gets a collapse control. Collapsed, a panel keeps only its
+     .pkeep children (title row, and the goal line where one exists) plus the button —
+     nothing is removed from the DOM, exactly as the Journey's prose clamp does it. The
+     fixed widths give way so a collapsed chip is only as wide as its title. */
+  .clpsBtn{position:absolute;top:4px;right:5px;z-index:2;pointer-events:auto;
+    background:none;border:1px solid var(--line);color:var(--dim);border-radius:5px;
+    font-size:11px;line-height:1;padding:3px 7px}
+  .clpsBtn:hover{color:var(--ink);border-color:var(--dim)}
+  /* the pause screen's control list: keys for a mouse, the buttons for glass */
+  .touchOnly{display:none}
+  @media (pointer:coarse){ .touchOnly{display:block} .keysOnly{display:none} }
+  .weyebrow{padding-right:26px}   /* "LESSON n OF N" ran under the collapse chip */
+  .clps>:not(.pkeep):not(.clpsBtn){display:none!important}   /* beats #cPredict.on and the phone #wEnergy rules */
+  .clps{padding-right:36px}
+  .wpanel.clps,#telemetry.clps,#nodePod.clps,#missionPanel.clps{width:auto;min-width:0;max-width:300px}
+  #mpMini{display:none}
+  #missionPanel.clps #mpMini{display:block;font-size:10px;color:var(--dim);letter-spacing:.08em;margin-top:3px}
+  /* R15: the recenter chip and the persistent focus label */
+  #focusVal{min-width:56px;text-align:center;font-size:12px;color:var(--ink);letter-spacing:.04em}
+
+  /* Touch targets. Keyed off the pointer, not the width, so a tablet gets them too and a
+     mouse never does — the desktop layout is a committed design and this slice is about
+     size, not style. 44px is the Apple/WCAG floor; these controls were 34-36px tall. */
+  @media (max-width:760px),(pointer:coarse){
+    .kbtn{min-height:44px;min-width:44px}
+    .clpsBtn{min-height:44px;min-width:44px}
+    /* the padding beside it was sized for the 22px desktop chip; at 44px it sat on the title */
+    .clps,#tutPrompt{padding-right:56px!important}   /* id padding rules otherwise win */
+    .weyebrow{padding-right:46px}
+    .kbtn.hold{min-width:76px}
+    .wnav button{min-height:44px;padding:6px 15px}
+    #briefBtn{min-height:44px;padding:3px 12px}
+    #exposeBtn{min-height:44px}
+    .ghostbtn{min-height:44px}
+    #nFlip{min-height:44px}
+    /* Slice 5 measured these at 390px and found them short: .bigbtn is 39px, and it is the
+       PRIMARY action on nearly every screen — LAUNCH, NEXT MISSION, RESUME, NEXT STOP, DONE.
+       It was missed in slice 2 because that slice measured the bottom bar, which has no
+       .bigbtn on it. .optbtn is new here and its shortest row measured 37px. */
+    .bigbtn{min-height:44px}
+    .optbtn{min-height:44px}
+    .jnyMore{min-height:44px}
+    /* the workshop's fields are controls too — a number box you cannot hit is a mission you
+       cannot design (P5; same lesson .bigbtn taught slice 5) */
+    .dsRow input,.dsRow select{min-height:44px}
+  }

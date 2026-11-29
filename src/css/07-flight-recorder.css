@@ -1,0 +1,27 @@
+  /* ---------- flight recorder (slice 3) ---------- */
+  #rpWrap{border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+    padding:12px 0;margin:14px 0}
+  #rpCv{display:block;width:100%;height:190px;border-radius:8px;background:#050a14;
+    border:1px solid var(--line)}
+  #rpLegend{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;margin-top:9px;
+    font-size:9.5px;letter-spacing:.11em;color:var(--dim)}
+  #rpLegend span{display:flex;align-items:center;gap:6px}
+  #rpLegend i{width:15px;height:2px;border-radius:2px;display:block}
+  /* solid for your run, dashed for the ghost — matching the strokes RPL.draw actually lays
+     down, and the ● / ○ in the label matching the two markers that crawl along them */
+  #rpLegend i.sl{background:var(--cyan)}
+  #rpLegend i.gh{background:repeating-linear-gradient(90deg,var(--dim) 0 4px,transparent 4px 8px)}
+  #rpDebrief{width:100%;border-collapse:collapse;margin-top:11px;font-size:11px}
+  #rpDebrief td{padding:3px 0;font-variant-numeric:tabular-nums;color:var(--ink)}
+  #rpDebrief td:first-child{color:var(--dim);font-size:9.5px;letter-spacing:.11em;width:64px}
+  #rpDebrief td:nth-child(2){width:64px;color:var(--dim)}
+  #rpDebrief td:nth-child(3){color:var(--amber);text-align:right;width:74px;padding-right:12px}
+  #rpDebrief td:last-child{font-family:var(--sans);font-size:11.5px;color:var(--dim)}
+  #rpVerdict{margin-top:10px;font-family:var(--sans);font-size:12.5px;line-height:1.55;color:var(--ink)}
+  #rpVerdict b{color:var(--good)} #rpVerdict i{color:var(--amber);font-style:normal}
+  #rpBtns{display:flex;justify-content:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+  #rpBtns button{padding:8px 14px;font-size:10.5px}
+  #rpLinkBtn.done{border-color:var(--good);color:var(--good)}
+  #resultFact{font-family:var(--sans);color:var(--dim);font-size:12.5px;max-width:440px;margin:0 auto}
+  #resultCard .foot{justify-content:center}
+

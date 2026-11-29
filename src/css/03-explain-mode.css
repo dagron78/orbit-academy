@@ -1,0 +1,17 @@
+  /* ---------- explain mode (affordance + tooltip; only live under body.explain) ---------- */
+  body.explain [data-explain]{pointer-events:auto;cursor:help;
+    text-decoration:underline dotted rgba(var(--cyanRGB),.6);text-underline-offset:3px}
+  body.explain .kbtn[data-explain],body.explain #dvPod[data-explain],
+  body.explain [data-explain].warpx{text-decoration:none;box-shadow:0 0 0 1px rgba(var(--cyanRGB),.32) inset}
+  #explainBtn[aria-pressed="true"],#explainBtn.on{background:#22314e;border-color:var(--cyan);color:var(--cyan)}
+  #explainTip{position:fixed;left:0;top:0;z-index:30;max-width:264px;pointer-events:none;opacity:0;
+    background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:9px 11px;
+    box-shadow:0 6px 24px rgba(0,0,0,.5);backdrop-filter:blur(6px);
+    font-family:var(--sans);font-size:12.5px;line-height:1.5;color:var(--ink);transition:opacity .12s}
+  #explainTip.on{opacity:1;pointer-events:auto}
+  #explainTip .etTerm{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--cyan);margin-bottom:4px}
+  #explainTip a{display:inline-block;margin-top:7px;font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;
+    color:var(--amber);text-decoration:none;border-bottom:1px solid rgba(var(--amberRGB),.42)}
+  #explainTip a:hover{color:var(--gold);border-bottom-color:var(--gold)}
+

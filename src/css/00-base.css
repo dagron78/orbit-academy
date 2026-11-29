@@ -1,0 +1,36 @@
+  /* The default palette, stated twice on purpose: these literals are what the page looks
+     like before a line of script runs, and PAL.apply() re-states them (identically, for
+     `std`) on the root element at boot. The --xRGB triples are what the ~34 tinted rules
+     below interpolate, so a palette swap carries every tint with it instead of leaving
+     half the game on the old hues. Keep the two in step — test-access.js checks they agree. */
+  :root{
+    --bg:#04070e; --panel:rgba(10,16,28,.82); --panel2:rgba(13,20,34,.94);
+    --line:#20304a; --ink:#d9e4f5; --dim:#8095b3; --faint:#6b7f9e;
+    --amber:#ffb457; --cyan:#5fd0ff; --good:#57e08d; --bad:#ff6f61; --gold:#ffd76a;
+    --bgRGB:4,7,14;
+    --amberRGB:255,180,87; --cyanRGB:95,208,255; --goodRGB:87,224,141;
+    --badRGB:255,111,97; --goldRGB:255,215,106;
+    --lineRGB:32,48,74; --inkRGB:217,228,245; --dimRGB:128,149,179; --faintRGB:107,127,158;
+    --mono:"SF Mono","Cascadia Code","JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  *{box-sizing:border-box}
+  /* Visible to a screen reader, absent to everyone else. The clip-rect form rather than
+     display:none or visibility:hidden, both of which take the text out of the a11y tree too. */
+  .srOnly{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;
+    clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg)}
+  body{font-family:var(--mono);color:var(--ink);-webkit-user-select:none;user-select:none}
+  #space{position:fixed;inset:0;display:block;touch-action:none}
+  button{font-family:var(--mono);cursor:pointer}
+  /* The focus ring. It existed for `button` only, which missed the two links, the strip's
+     ▾ chip and the canvas — and on a dark panel a 2px cyan line is easy to lose, so it gets
+     a dark outer halo that reads against both the panels and the starfield. Cyan is a token,
+     so this follows the palette; under `hc` it is the brightest thing on the screen. */
+  button:focus-visible,a:focus-visible,[tabindex]:focus-visible,summary:focus-visible{
+    outline:2px solid var(--cyan);outline-offset:2px;
+    box-shadow:0 0 0 5px rgba(var(--bgRGB,4,7,14),.85),0 0 12px rgba(var(--cyanRGB),.55)}
+  /* The canvas takes focus when a level starts so the flight keys have an owner, but it is
+     not tab-reachable and a ring around the whole viewport would be nonsense. */
+  #space:focus,#space:focus-visible{outline:none;box-shadow:none}
+

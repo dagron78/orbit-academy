@@ -1,0 +1,32 @@
+  /* ---------- bottom bar ---------- */
+  #bottomBar{bottom:0;left:0;right:0;display:flex;align-items:flex-end;justify-content:space-between;
+    gap:10px;padding:10px;flex-wrap:wrap;pointer-events:none}
+  .pod{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;
+    display:flex;align-items:center;gap:8px;pointer-events:auto;backdrop-filter:blur(6px)}
+  /* the glass diet (R5): the folded controls' sheet. Coarse pointers only — GLASS moves the
+     buttons in at boot; on a desktop this element stays empty and hidden and no rule below
+     changes the committed design. display is written by GLASS.toggle alone. */
+  #moreSheet{position:fixed;right:8px;bottom:calc(var(--barH,150px) + 10px);z-index:6;display:none;
+    flex-wrap:wrap;gap:6px;max-width:min(300px,calc(100vw - 16px));background:var(--panel2);
+    border:1px solid var(--line);border-radius:10px;padding:8px;pointer-events:auto}
+  .pod .lab{font-size:9px;letter-spacing:.12em;color:var(--dim)}
+  #dvPod{flex-direction:column;align-items:stretch;min-width:150px;gap:4px}
+  #dvBar{height:7px;border-radius:4px;background:#141d2e;overflow:hidden}
+  #dvFill{height:100%;width:100%;background:linear-gradient(90deg,#c96f2e,var(--amber));border-radius:4px}
+  #dvNum{font-size:13px;color:var(--amber);font-variant-numeric:tabular-nums}
+  /* Running out of fuel used to be announced by the gauge turning red and nothing else —
+     and a bar that is nearly empty is already hard to read at a glance. The class is set in
+     UI.updateHud() so a stub DOM can see the state; the colour hangs off it rather than
+     off an inline style, so there is one writer. */
+  #dvPod.low #dvFill{background:var(--bad)}
+  #dvPod.low #dvNum{color:var(--bad)}
+  #dvPod.low .lab::after{content:" · ⚠ LOW";color:var(--bad)}
+  .kbtn{background:#101a2c;border:1px solid var(--line);color:var(--ink);border-radius:6px;
+    padding:8px 11px;font-size:12px;letter-spacing:.04em;min-width:40px}
+  .kbtn:active,.kbtn.on{background:#22314e;border-color:var(--cyan);color:var(--cyan)}
+  .kbtn.hold{min-width:76px}
+  #thrustBtn.on{background:#3a2a14;border-color:var(--amber);color:var(--amber)}
+  .kbtn small{display:block;font-size:8px;color:var(--faint);letter-spacing:.1em;margin-top:2px}
+  #warpVal{min-width:64px;text-align:center;font-size:13px;color:var(--cyan);font-variant-numeric:tabular-nums}
+  #met{font-size:11.5px;color:var(--dim);font-variant-numeric:tabular-nums;min-width:96px;text-align:center}
+

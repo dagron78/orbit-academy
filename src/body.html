@@ -1,0 +1,497 @@
+
+<!-- tabindex so the flight keys have somewhere to live. Tabbing to a bar control moves focus
+     off the canvas and Space/Enter then work that control, which is what a keyboard user
+     expects; starting a level puts focus back here so W/A/D/SPACE fly the ship again. -->
+<canvas id="space" tabindex="-1" aria-label="Flight view"></canvas>
+
+<!-- Telemetry for a screen reader. UI.updateHud() runs at 8 Hz and a polite region wired
+     straight to it would announce ~500 numbers a minute and be worse than silence, so
+     UI.announce() throttles hard and speaks only what CHANGED enough to be worth saying.
+     See the note on UI.announce. -->
+<div id="telLive" class="srOnly" role="status" aria-live="polite" aria-atomic="true"></div>
+<!-- The marker mirror (R10): every annotation the renderer draws on the trajectory —
+     Ap/Pe, closest approach, ENTRY, the planned node, the live rival — as text a screen
+     reader can browse. NOT a live region on purpose: it changes at HUD cadence, and
+     announcing that would be the stuck-alarm failure the spoken HUD's throttle exists
+     to prevent. MIRROR is the one writer. -->
+<div id="trkMirror" class="srOnly" role="group" aria-label="Trajectory annotations"></div>
+
+<div class="hud" id="missionPanel" style="display:none">
+  <div class="eyebrow pkeep" id="mpTag"></div>
+  <div id="mpMini" class="pkeep"></div>
+  <h1 id="mpName"></h1>
+  <ul id="objectives"></ul>
+  <div id="cPredict">
+    <div class="plabel">🔮 PREDICT FIRST</div>
+    <p class="pq" id="cPredictQ"></p>
+    <div id="cChoices"></div>
+    <div id="cReveal"><span class="verdict" id="cVerdict"></span> <span id="cRevealTxt"></span></div>
+  </div>
+  <button id="briefBtn">ⓘ BRIEFING</button>
+</div>
+
+<div class="hud" id="telemetry" style="display:none">
+  <div class="tsec pkeep" id="telTitle" data-explain="soi">ORBIT · EARTH</div>
+  <table id="telTable"></table>
+</div>
+
+<div class="hud" id="telStrip" style="display:none"></div>
+
+<div class="hud" id="toasts"></div>
+<div class="hud" id="tutPrompt"><div id="tutText"></div></div>
+
+<div class="hud" id="cannonPod" style="display:none">
+  <div class="ntitle pkeep">💫 MUZZLE SPEED</div>
+  <div class="cdial"><button class="kbtn" id="cannLess" aria-label="Lower the muzzle speed, hold shift for whole km/s">◀<small>&larr;</small></button>
+    <span id="cannVal" aria-live="polite">2.00 km/s</span>
+    <button class="kbtn" id="cannMore" aria-label="Raise the muzzle speed, hold shift for whole km/s">▶<small>&rarr;</small></button></div>
+  <div class="cshift">SHIFT · WHOLE km/s</div>
+  <button class="kbtn cfire" id="cannFire">▮ FIRE<small>&#9166; ENTER</small></button>
+  <div id="cannLast"></div>
+</div>
+
+<div class="hud" id="surveyPod" style="display:none">
+  <div id="survStage" style="font-size:11px;letter-spacing:.1em;color:var(--gold)"></div>
+  <svg id="survEvidence" viewBox="0 0 320 82" role="img" aria-label="Magnified difference between the predicted and observed positions" style="width:100%;max-height:82px">
+    <text x="8" y="22" fill="currentColor" font-size="12">Predicted · Sun alone</text>
+    <text x="8" y="56" fill="currentColor" font-size="12">Observed · real gravity</text>
+    <path d="M168 18H312 M168 52H312" stroke="currentColor" opacity=".25"/>
+    <circle cx="180" cy="18" r="5" fill="none" stroke="currentColor"/>
+    <circle id="survDot" cx="180" cy="52" r="6" fill="var(--cyan)"/>
+    <text x="8" y="77" fill="currentColor" font-size="10">Position gap magnified · not to scale</text>
+  </svg>
+  <div id="survObs"></div>
+  <div id="survRow">
+    <button class="kbtn" id="survRotL" aria-label="Turn telescope left" style="display:none">⟲<small>A / ←</small></button>
+    <button class="kbtn" id="exposeBtn">◎ EXPOSE PLATE<small>⏎ ENTER</small></button>
+    <button class="kbtn" id="survRotR" aria-label="Turn telescope right" style="display:none">⟳<small>D / →</small></button>
+  </div>
+</div>
+
+<div class="hud" id="nodePod" data-explain="node" style="display:none">
+  <div class="ntitle pkeep">⦿ MANEUVER NODE</div>
+  <table id="nodeTable"></table>
+  <div class="nrow">
+    <button class="kbtn" id="nodeAlignBtn" aria-pressed="false" aria-label="Align nose to maneuver node">ALIGN<small>J</small></button>
+    <button class="kbtn" id="nodeClearBtn" aria-label="Clear maneuver node">✕<small>CLEAR</small></button>
+  </div>
+</div>
+
+<div class="hud" id="bottomBar" style="display:none">
+  <div class="pod" id="dvPod" data-explain="dv">
+    <div class="lab">Δv REMAINING</div>
+    <div id="dvBar"><div id="dvFill"></div></div>
+    <div id="dvNum">0 m/s</div>
+  </div>
+  <div class="pod" id="flightPod">
+    <button class="kbtn" id="rotL" aria-label="Rotate left">⟲<small>A / ←</small></button>
+    <button class="kbtn" id="proBtn" aria-pressed="false" data-explain="prograde">PRO<small>Q</small></button>
+    <button class="kbtn hold" id="thrustBtn" data-explain="thrust" aria-pressed="false">THRUST<small>W / SPACE</small></button>
+    <button class="kbtn" id="retBtn" aria-pressed="false" data-explain="retrograde">RET<small>E</small></button>
+    <button class="kbtn" id="rotR" aria-label="Rotate right">⟳<small>D / →</small></button>
+    <button class="kbtn" id="fineBtn" aria-pressed="false" data-explain="fine">FINE<small>SHIFT</small></button>
+  </div>
+  <div class="pod">
+    <button class="kbtn" id="warpDn" aria-label="Slow time warp">−<small>,</small></button>
+    <div class="warpx" data-explain="warp"><div class="lab" style="text-align:center">WARP</div><div id="warpVal">1×</div></div>
+    <button class="kbtn" id="warpUp" aria-label="Speed up time warp">+<small>.</small></button>
+    <div id="met" data-explain="met">T+ 00:00:00</div>
+    <div class="warpx"><div class="lab" style="text-align:center">FOCUS</div><div id="focusVal">SHIP</div></div>
+    <button class="kbtn" id="focusBtn" aria-label="Cycle camera focus" data-explain="focus">⌖<small>F</small></button>
+    <button class="kbtn" id="recenterBtn" aria-label="Recenter camera on the focused body" style="display:none">RECENTER<small>SHIFT+F</small></button>
+    <button class="kbtn" id="kepBtn" aria-pressed="false" aria-label="Kepler equal-areas sketch" data-explain="kepler" title="Kepler sketch (K)">◔<small>K</small></button>
+    <button class="kbtn" id="pauseBtn" aria-label="Pause">⏸<small>ESC</small></button>
+    <button class="kbtn" id="muteBtn" aria-pressed="false" aria-label="Mute sound">🔊</button>
+    <button class="kbtn" id="explainBtn" aria-label="Explain mode" aria-pressed="false" title="Explain mode (?)">?</button>
+    <button class="kbtn" id="restartBtn" aria-label="Restart mission">↺<small>R</small></button>
+    <button class="kbtn" id="menuBtn" aria-label="All missions">☰</button>
+    <button class="kbtn" id="moreBtn" aria-label="More controls" aria-expanded="false" aria-controls="moreSheet" style="display:none">···</button>
+  </div>
+</div>
+
+<!-- The glass diet (R5): on coarse pointers GLASS folds the seven secondary bar controls
+     into this sheet, opened by the ··· button above. Empty and hidden on a desktop. -->
+<div class="hud" id="moreSheet"></div>
+
+<div id="explainTip" role="tooltip" aria-hidden="true"></div>
+
+<div class="screen" id="titleScreen">
+  <div class="sup">REAL GRAVITY · REAL MISSIONS</div>
+  <h1>Orbit Academy</h1>
+  <div class="sub">FROM A FALLING APPLE TO A BLACK HOLE’S SHADOW<br>FLOWN ON REAL ORBITAL MECHANICS</div>
+  <button class="bigbtn" id="startBtn">START TRAINING</button>
+  <button class="ghostbtn" id="basicsBtn" style="margin-top:14px">🍎 NEW TO ORBITS? START WITH GRAVITY</button>
+  <button class="ghostbtn" id="journeyBtn" style="margin-top:14px;display:none">📖 THE JOURNEY · SIX ACTS</button>
+  <div id="xtraRow"><span class="xlab">EXPLORE</span>
+    <button class="ghostbtn xbtn" id="wellBtn">◍ ENERGY WELL</button>
+    <button class="ghostbtn xbtn" id="holeBtn">● EVENT HORIZON</button>
+    <button class="ghostbtn xbtn" id="journalBtn">📖 JOURNAL</button>
+    <button class="ghostbtn xbtn" id="designBtn">🛠 WORKSHOP</button>
+    <button class="ghostbtn xbtn" id="accessBtn">◐ DISPLAY</button>
+  </div>
+  <div class="cred">every trajectory integrates real gravity · RK4 · μ⊕ = 398,600 km³/s²</div>
+</div>
+
+<div class="screen hidden" id="levelScreen">
+  <div class="card" style="max-width:760px">
+    <div class="eyebrow">FLIGHT PROGRAM</div>
+    <h2>Select Mission</h2>
+    <div id="levelGrid"></div>
+    <div class="foot"><span class="meta" id="progressNote"></span>
+      <span style="display:flex;gap:10px">
+        <button class="ghostbtn" id="wellBtn2">◍ ENERGY WELL LAB</button>
+        <button class="ghostbtn" id="holeBtn2">● EVENT HORIZON LAB</button>
+        <button class="ghostbtn" id="designBtn2">🛠 WORKSHOP</button>
+        <button class="ghostbtn" id="journalBtn2" aria-label="Academy Journal">📖</button>
+        <button class="ghostbtn" id="lvJourneyBtn">📖 JOURNEY</button>
+        <button class="ghostbtn" id="backTitleBtn">TITLE</button></span></div>
+  </div>
+</div>
+
+<div class="screen hidden" id="journeyScreen">
+  <div class="card">
+    <div class="eyebrow">A BRIEF HISTORY OF FALLING</div>
+    <h2>The Journey</h2>
+    <p class="jnyTheme">Everything falls. This is the story of the people who asked where — and were right.</p>
+    <div id="jnyTimeline"></div>
+    <div class="foot"><span class="meta" id="jnyNote"></span>
+      <span style="display:flex;gap:10px">
+        <button class="ghostbtn" id="jnyGridBtn">FREE FLIGHT · ALL MISSIONS</button>
+        <button class="ghostbtn" id="jnyTitleBtn">TITLE</button>
+        <button class="bigbtn" id="jnyNextBtn">NEXT STOP ▶</button></span></div>
+  </div>
+</div>
+
+<div class="screen hidden" id="journalScreen">
+  <div class="card" style="max-width:980px">
+    <div class="eyebrow">ACADEMY JOURNAL</div>
+    <h2>The Minds Behind the Missions</h2>
+    <div id="jGrid"></div>
+    <div class="foot"><span class="meta" id="jCount"></span>
+      <span style="display:flex;gap:10px"><a class="ghostbtn" id="jVehLink" target="_blank" rel="noopener">🚀 THE SPACECRAFT</a>
+      <button class="ghostbtn" id="jBackBtn">BACK</button></span></div>
+  </div>
+</div>
+
+<div class="screen hidden" id="epilogueScreen">
+  <div class="card" id="epilogueCard" style="max-width:780px">
+    <div class="eyebrow">A BRIEF HISTORY OF FALLING · EPILOGUE</div>
+    <h2>The Open Questions</h2>
+    <div id="epiStats"><span id="epiStops"></span> · <span id="epiMinds"></span></div>
+    <div id="epiBody"></div>
+    <div class="foot">
+      <span style="display:flex;gap:10px">
+        <button class="ghostbtn" id="epiTitleBtn">TITLE</button>
+        <button class="ghostbtn" id="epiJournalBtn">📖 OPEN THE JOURNAL</button>
+      </span>
+      <button class="bigbtn" id="epiBackBtn">◀ THE JOURNEY</button>
+    </div>
+  </div>
+</div>
+
+<div class="screen hidden" id="briefScreen">
+  <div class="card">
+    <div class="eyebrow" id="bfTag"></div>
+    <h2 id="bfName"></h2>
+    <h3>THE PHYSICS</h3><p id="bfPhys"></p>
+    <h3>THE HISTORY</h3><p id="bfHist"></p>
+    <h3>YOUR MISSION</h3><ul id="bfObjs"></ul>
+    <p class="tip" id="bfTip" style="margin-top:10px"></p>
+    <div class="foot">
+      <span class="meta" id="bfMeta"></span>
+      <span style="display:flex;gap:10px">
+        <button class="ghostbtn" id="bfLinkBtn" data-explain="sharelink">🔗 LINK</button>
+        <button class="ghostbtn" id="bfBackBtn">MISSIONS</button>
+        <button class="bigbtn" id="launchBtn">LAUNCH</button>
+      </span>
+    </div>
+    <div class="simnote" id="bfSim"></div>
+  </div>
+</div>
+
+<div class="screen hidden" id="resultScreen">
+  <div class="card" id="resultCard">
+    <div class="eyebrow" id="rsTag"></div>
+    <h2 id="rsTitle"></h2>
+    <p id="rsWhy" style="display:none"></p>
+    <div class="eyebrow" id="rsCheer" style="display:none;color:var(--good);margin-top:6px"></div>
+    <div id="resultStars"></div>
+    <div id="resultStats"></div>
+    <div id="rpWrap" style="display:none">
+      <canvas id="rpCv"></canvas>
+      <div id="rpLegend"></div>
+      <table id="rpDebrief"></table>
+      <div id="rpVerdict"></div>
+      <div id="rpBtns">
+        <button class="ghostbtn" id="rpPlayBtn">▶ REPLAY</button>
+        <button class="ghostbtn" id="rsWellBtn" style="display:none">◍ SEE IT IN THE WELL</button>
+        <button class="ghostbtn" id="rpLinkBtn" data-explain="sharerun">🔗 LINK TO THIS RUN</button>
+      </div>
+    </div>
+    <p id="resultFact"></p>
+    <div class="foot">
+      <button class="ghostbtn" id="rsWorkBtn" style="display:none">🛠 BACK TO THE WORKSHOP</button>
+      <button class="ghostbtn" id="rsLevelsBtn">MISSIONS</button>
+      <button class="ghostbtn" id="rsRetryBtn">RETRY</button>
+      <button class="bigbtn" id="rsNextBtn">NEXT MISSION</button>
+    </div>
+  </div>
+</div>
+
+<div class="screen hidden" id="pauseScreen">
+  <div class="card" style="max-width:460px;text-align:center">
+    <div class="eyebrow">SIMULATION HOLD</div>
+    <h2>Paused</h2>
+    <p class="meta touchOnly" style="text-align:left;line-height:2">
+      ⟲ ⟳ rotate · hold THRUST to burn · FINE = 10% thrust<br>
+      PRO / RET lock your nose along / against your travel · time warp −&nbsp;+<br>
+      drag = pan · pinch = zoom · twist two fingers = turn the ship<br>
+      tap the cyan path to plan a burn, drag the node to size it, ALIGN to aim at it<br>
+      ··· holds the rest: camera focus, Kepler sketch, pause, sound, explain, restart
+    </p>
+    <p class="meta keysOnly" style="text-align:left;line-height:2">
+      ROTATE A/D or ←/→ · THRUST W/↑/SPACE (hold SHIFT = 10%)<br>
+      Q prograde lock · E retrograde lock · ,/. time warp · X warp 1×<br>
+      F cycle camera focus · scroll = zoom · drag = pan · R restart<br>
+      K Kepler equal-areas sketch · ? explain mode<br>
+      N plan a burn at the next apsis (again = next, again = clear)<br>
+      [ ] node prograde Δv · ; ' node radial Δv · SHIFT = 1 m/s · J align to node<br>
+      or click the cyan path and drag to size it · TAB reaches every control
+    </p>
+    <div class="foot" style="justify-content:center">
+      <button class="ghostbtn" id="psAccessBtn">◐ DISPLAY</button>
+      <button class="ghostbtn" id="psLevelsBtn">MISSIONS</button>
+      <button class="ghostbtn" id="psRestartBtn">RESTART</button>
+      <button class="bigbtn" id="psResumeBtn">RESUME</button>
+    </div>
+  </div>
+</div>
+
+<!-- Display & access (slice 5, "Open Doors"). Discoverability ships WITH the feature: a
+     colour-blind-safe palette nobody can find is a palette nobody has. Reachable from the
+     title screen (before you fly) and from the pause screen (once you are flying and can
+     see what it changes). Deliberately NOT a bottom-bar control — that bar is already
+     ~190px of a 730px phone viewport (debt R5). -->
+<div class="screen hidden" id="accessScreen">
+  <div class="card" style="max-width:560px">
+    <div class="eyebrow">DISPLAY &amp; ACCESS</div>
+    <h2>How this should look</h2>
+    <h3>COLOUR</h3>
+    <p class="meta" style="margin-bottom:8px">Nothing in this game is told by colour alone — every
+      state carries a mark or a word as well. These change the hues anyway.</p>
+    <div class="optcol" id="palOpts" role="group" aria-label="Colour palette"></div>
+    <h3>MOTION</h3>
+    <div class="optcol" id="motOpts" role="group" aria-label="Motion"></div>
+    <div class="foot" style="justify-content:flex-end">
+      <button class="bigbtn" id="accBackBtn">DONE</button>
+    </div>
+  </div>
+</div>
+
+<!-- The Workshop (Payoff P5) — a guarded editor over the LEVELS schema. The guard IS the
+     feature: the 🔗 LINK button stays dead until a reference pilot has actually flown the
+     mission through the game's own integrator, because a shared level that nobody can
+     complete breaks the property every other level in this game is validated by. -->
+<div class="screen hidden" id="designScreen">
+  <div class="card" style="max-width:720px">
+    <div class="eyebrow">THE WORKSHOP</div>
+    <h2>Design a Mission</h2>
+    <p class="meta" id="dsIntro">Pick a starting orbit, set the goals and the fuel, then press
+      VERIFY — a reference pilot flies it through the same physics the campaign uses.
+      <b>Nothing here can be shared until one completes it.</b> A mission nobody can fly is the
+      one thing this workshop will not publish.</p>
+    <div id="dsForm"></div>
+    <!-- First Words (debt R19): the form speaks the cockpit's vocabulary, so the vocabulary
+         is defined ON the form, before any field asks for it — not a hover away. -->
+    <p class="meta" id="dsGloss">The words, in plain terms — <b>APOAPSIS</b>: your orbit’s high
+      point · <b>PERIAPSIS</b>: its low point · <b>ECCENTRICITY</b>: how stretched the orbit is
+      (0 = a circle) · <b>Δv</b> (“delta-v”): change in velocity — fuel, measured as the total
+      speed it can still buy · <b>★ UNDER</b>: finish on less Δv than this for the stars.</p>
+    <div class="foot" style="justify-content:flex-start;margin-top:10px">
+      <button class="ghostbtn" id="dsAddBtn">+ ADD GOAL</button>
+      <button class="ghostbtn" id="dsResetBtn">RESET</button>
+    </div>
+    <ul id="dsProblems"></ul>
+    <div id="dsVerdict"></div>
+    <div class="simnote">SIM NOTES — a designed mission flies exactly the campaign's physics: a circular
+      Earth orbit to start, no third bodies, the same RK4 and the same Δv accounting. The workshop
+      authors config; it never touches how config is flown, and it cannot reach the campaign's own
+      tuned start states.</div>
+    <div class="foot">
+      <span class="meta" id="dsMeta"></span>
+      <span style="display:flex;gap:10px">
+        <button class="ghostbtn" id="dsLinkBtn" data-explain="sharelink" disabled>🔗 LINK</button>
+        <button class="ghostbtn" id="dsBackBtn">BACK</button>
+        <button class="ghostbtn" id="dsVerifyBtn">VERIFY</button>
+        <button class="bigbtn" id="dsFlyBtn">TEST FLY</button>
+      </span>
+    </div>
+  </div>
+</div>
+
+<div class="screen hidden" id="wellScreen">
+  <canvas id="wellCv"></canvas>
+
+  <div class="wpanel" id="wLesson">
+    <div class="weyebrow pkeep"><span class="wact" id="wLessonTag"></span><span class="wof" id="wStep"></span></div>
+    <div id="wActBar"></div>
+    <h4 id="wLessonName"></h4>
+    <p id="wLessonBody"></p>
+    <p class="whint" id="wLessonHint"></p>
+    <div id="wPredict">
+      <div class="plabel">🔮 PREDICT FIRST</div>
+      <p class="pq" id="wPredictQ"></p>
+      <div id="wChoices"></div>
+      <div id="wReveal"><span class="verdict" id="wVerdict"></span> <span id="wRevealTxt"></span></div>
+    </div>
+    <div class="wnav">
+      <button id="wPrev">◀ BACK</button>
+      <button class="lnkbtn" id="wLinkBtn" title="Copy a link to this lesson">🔗 LINK</button>
+      <button id="wNext">NEXT ▶</button>
+    </div>
+  </div>
+
+  <div class="wpanel" id="wEnergy">
+    <div class="tsec pkeep">THE ENERGY METER</div>
+    <div class="tsub" id="wMeterSub">watch these two trade as the craft moves</div>
+    <div id="wMeter">
+      <div id="wTube">
+        <div id="wHeight"></div>
+        <div id="wMoving"></div>
+        <div id="wTotal"></div>
+        <div id="wEscLine"></div>
+        <div id="wEarth"></div>
+      </div>
+      <div id="wTubeKeys">
+        <div class="kk kFree">FREE — escaped at 62.6</div>
+        <div class="kk kTot">TOTAL<b id="wkTot">—</b></div>
+        <div class="kk kMove">MOVING energy<b id="wkMove">—</b></div>
+        <div class="kk kHt">HEIGHT energy<b id="wkHt">—</b></div>
+      </div>
+    </div>
+    <div id="wLockNote"></div>
+    <table id="wTable"></table>
+  </div>
+
+  <div id="wBar">
+    <div class="pod">
+      <button class="kbtn" id="wRetro" aria-pressed="false">RETRO<small>S</small></button>
+      <button class="kbtn hold" id="wPro" aria-pressed="false">PROGRADE<small>W / SPACE</small></button>
+      <div><div class="lab" style="text-align:center">Δv SPENT</div><div id="wDv">0 m/s</div></div>
+    </div>
+    <div class="pod">
+      <button class="kbtn" id="wSlow" aria-label="Slow down">−<small>,</small></button>
+      <div><div class="lab" style="text-align:center">SPEED</div><div id="wSpeedVal">50×</div></div>
+      <button class="kbtn" id="wFast" aria-label="Speed up">+<small>.</small></button>
+    </div>
+    <div class="pod">
+      <button class="kbtn" id="wGraph" aria-pressed="false" aria-label="Show the effective-potential graph">V<small>G · EFF. POTENTIAL</small></button>
+      <button class="kbtn" id="wSpin" aria-pressed="false" aria-label="Spin the view">SPIN<small>DRAG = LOOK</small></button>
+      <button class="kbtn" id="wReset" aria-label="Reset the lab">↺<small>R</small></button>
+      <button class="kbtn" id="wExit">EXIT<small>ESC</small></button>
+    </div>
+  </div>
+</div>
+
+<div class="screen hidden" id="holeScreen">
+  <canvas id="holeCv"></canvas>
+
+  <div class="wpanel" id="hLesson">
+    <div class="weyebrow pkeep"><span class="wact" id="hLessonTag"></span><span class="wof" id="hStep"></span></div>
+    <div id="hActBar"></div>
+    <h4 id="hLessonName"></h4>
+    <p id="hLessonBody"></p>
+    <p class="whint" id="hLessonHint"></p>
+    <div id="hPredict">
+      <div class="plabel">🔮 PREDICT FIRST</div>
+      <p class="pq" id="hPredictQ"></p>
+      <div id="hChoices"></div>
+      <div id="hReveal"><span class="verdict" id="hVerdict"></span> <span id="hRevealTxt"></span></div>
+    </div>
+    <div class="wnav">
+      <button id="hPrev">◀ BACK</button>
+      <button class="lnkbtn" id="hLinkBtn" title="Copy a link to this lesson">🔗 LINK</button>
+      <button id="hNext">NEXT ▶</button>
+    </div>
+  </div>
+
+  <div class="wpanel" id="hSide">
+    <div class="tsec pkeep">PROBE TELEMETRY</div>
+    <div class="tsub">distances in Schwarzschild radii (r<sub>s</sub>)</div>
+    <div id="hRbig">— <small>r / r_s</small></div>
+    <table id="hTable"></table>
+    <div id="hClocks">
+      <div class="cl you"><span>YOUR CLOCK</span><b id="hClockYou">—</b></div>
+      <div class="cl far"><span>FAR-AWAY CLOCK</span><b id="hClockFar">—</b></div>
+      <div class="cl"><span>YOUR TIME RUNS AT</span><b class="rate" id="hClockRate">—</b></div>
+    </div>
+  </div>
+
+  <div id="hMsg"></div>
+
+  <div id="hBar">
+    <div class="pod">
+      <button class="kbtn" id="hRetro" aria-pressed="false">RETRO<small>S</small></button>
+      <button class="kbtn hold" id="hPro" aria-pressed="false">PROGRADE<small>W / SPACE</small></button>
+      <div><div class="lab" style="text-align:center">Δv SPENT</div><div id="hDv">0 km/s</div></div>
+    </div>
+    <div class="pod">
+      <button class="kbtn" id="hSlow" aria-label="Slow down">−<small>,</small></button>
+      <div><div class="lab" style="text-align:center">SPEED</div><div id="hSpeedVal">60×</div></div>
+      <button class="kbtn" id="hFast" aria-label="Speed up">+<small>.</small></button>
+    </div>
+    <div class="pod">
+      <button class="kbtn" id="hReset" aria-label="Reset the lab">↺<small>R</small></button>
+      <button class="kbtn" id="hExit">EXIT<small>ESC</small></button>
+    </div>
+  </div>
+</div>
+
+<div class="screen hidden" id="wandScreen">
+  <canvas id="wandCv"></canvas>
+
+  <div class="wpanel" id="nLesson">
+    <div class="weyebrow pkeep"><span class="wact" id="nLessonTag"></span><span class="wof" id="nStep"></span></div>
+    <div id="nActBar"></div>
+    <h4 id="nLessonName"></h4>
+    <p id="nLessonBody"></p>
+    <p class="whint" id="nLessonHint"></p>
+    <div id="nGoal" class="pkeep"></div>
+    <div id="nPredict">
+      <div class="plabel">🔮 PREDICT FIRST</div>
+      <p class="pq" id="nPredictQ"></p>
+      <div id="nChoices"></div>
+      <div id="nReveal"><span class="verdict" id="nVerdict"></span> <span id="nRevealTxt"></span></div>
+    </div>
+    <div class="wnav">
+      <button id="nPrev">◀ BACK</button>
+      <button class="lnkbtn" id="nLinkBtn" title="Copy a link to this lesson">🔗 LINK</button>
+      <button id="nNext">NEXT ▶</button>
+    </div>
+  </div>
+
+  <div class="wpanel" id="nSide">
+    <div class="tsec pkeep">MARS · AS SEEN FROM EARTH</div>
+    <div class="tsub">apparent position along the ecliptic</div>
+    <div id="nDir">— <small>DIRECTION AGAINST THE STARS</small></div>
+    <table id="nTable"></table>
+    <a id="nDocs" target="_blank" rel="noopener">Field Guide · retrograde motion →</a>
+  </div>
+
+  <div id="nBar">
+    <div class="pod">
+      <button class="kbtn" id="nFlip">◐ CHANGE YOUR STANDPOINT<small>V</small></button>
+      <div><div class="lab" style="text-align:center">STANDPOINT</div><div id="nFrameVal">EARTH</div></div>
+    </div>
+    <div class="pod">
+      <button class="kbtn" id="nSlow" aria-label="Slow the sky clock">−<small>,</small></button>
+      <div><div class="lab" style="text-align:center">SKY CLOCK</div><div id="nSpeedVal">3 d/s</div></div>
+      <button class="kbtn" id="nFast" aria-label="Speed the sky clock">+<small>.</small></button>
+    </div>
+    <div class="pod">
+      <button class="kbtn" id="nReset" aria-label="Reset the lab">↺<small>R</small></button>
+      <button class="kbtn" id="nExit">EXIT<small>ESC</small></button>
+    </div>
+  </div>
+</div>
+

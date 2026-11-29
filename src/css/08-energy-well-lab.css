@@ -1,0 +1,167 @@
+  /* ---------- energy well lab ---------- */
+  #wellScreen{display:block;background:var(--bg);backdrop-filter:none}
+  #wellScreen.hidden{display:none}
+  #wellCv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+  #wellCv.drag{cursor:grabbing}
+  .wpanel{position:absolute;background:var(--panel);border:1px solid var(--line);border-radius:9px;
+    padding:11px 13px;backdrop-filter:blur(6px);z-index:2}
+  #wLesson{top:12px;left:12px;width:352px;max-height:calc(100vh - 150px);overflow-y:auto}
+  #wLesson .weyebrow,#hLesson .weyebrow,#nLesson .weyebrow{font-size:9.5px;letter-spacing:.14em;color:var(--amber);
+    display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  #wLesson .weyebrow .wact,#hLesson .weyebrow .wact,#nLesson .weyebrow .wact{color:var(--amber)}
+  #wLesson .weyebrow .wof,#hLesson .weyebrow .wof,#nLesson .weyebrow .wof{color:var(--faint);letter-spacing:.1em}
+  #wActBar,#hActBar,#nActBar{display:flex;gap:3px;margin:7px 0 2px}
+  #wActBar i,#hActBar i,#nActBar i{flex:1;height:3px;border-radius:2px;background:#1a2740}
+  #wActBar i.on,#hActBar i.on,#nActBar i.on{background:var(--amber)} #wActBar i.done,#hActBar i.done,#nActBar i.done{background:rgba(var(--amberRGB),.4)}
+  #wLesson h4,#hLesson h4,#nLesson h4{font-size:15px;margin:6px 0 8px;letter-spacing:.02em;color:var(--ink);
+    font-family:var(--sans);font-weight:650;text-transform:none;line-height:1.25}
+  #wLesson p,#hLesson p,#nLesson p{font-family:var(--sans);font-size:12.5px;line-height:1.62;color:var(--ink);margin:0}
+  #wLesson .whint,#hLesson .whint,#nLesson .whint{margin-top:9px;border-left:2px solid var(--amber);padding-left:9px;
+    color:var(--amber);font-size:11.5px;line-height:1.5}
+  #wLesson b,#hLesson b,#nLesson b{color:var(--cyan);font-weight:600}
+  #wLesson b.hot,#hLesson b.hot,#nLesson b.hot{color:var(--amber)}
+  /* prediction card — shared by both labs, The Wanderer, and (in the mission panel) story levels */
+  #wPredict,#hPredict,#nPredict,#cPredict{margin-top:11px;padding:10px 11px;border:1px solid rgba(var(--amberRGB),.4);border-radius:8px;
+    background:rgba(var(--amberRGB),.06);display:none}
+  #wPredict.on,#hPredict.on,#nPredict.on,#cPredict.on{display:block}
+  #wPredict .pq,#hPredict .pq,#nPredict .pq,#cPredict .pq{font-family:var(--sans);font-size:12px;line-height:1.5;color:var(--ink);margin:0 0 9px}
+  #wPredict .pq b,#hPredict .pq b,#nPredict .pq b,#cPredict .pq b{color:var(--amber)}
+  #wPredict .plabel,#hPredict .plabel,#nPredict .plabel,#cPredict .plabel{font-size:9px;letter-spacing:.18em;color:var(--amber);margin-bottom:6px}
+  #wChoices,#hChoices,#nChoices,#cChoices{display:flex;flex-direction:column;gap:6px}
+  #wChoices button,#hChoices button,#nChoices button,#cChoices button{text-align:left;background:#101a2c;border:1px solid var(--line);color:var(--ink);
+    border-radius:6px;padding:8px 11px;font-family:var(--sans);font-size:12px;line-height:1.35;transition:.12s}
+  #wChoices button:hover:not(:disabled),#hChoices button:hover:not(:disabled),#nChoices button:hover:not(:disabled),#cChoices button:hover:not(:disabled){border-color:var(--amber)}
+  #wChoices button:disabled,#hChoices button:disabled,#nChoices button:disabled,#cChoices button:disabled{cursor:default}
+  #wChoices button.right,#hChoices button.right,#nChoices button.right,#cChoices button.right{border-color:var(--good);background:rgba(var(--goodRGB),.13);color:var(--good)}
+  #wChoices button.wrong,#hChoices button.wrong,#nChoices button.wrong,#cChoices button.wrong{border-color:var(--bad);background:rgba(var(--badRGB),.12);color:var(--bad);opacity:.75}
+  /* the graded answer was green-vs-red and nothing else — the one place in the game where a
+     learner is told they were wrong, which is the worst place to say it in hue alone */
+  #wChoices button.right::before,#hChoices button.right::before,#nChoices button.right::before,#cChoices button.right::before{content:"✓ ";font-weight:700}
+  #wChoices button.wrong::before,#hChoices button.wrong::before,#nChoices button.wrong::before,#cChoices button.wrong::before{content:"✗ ";font-weight:700}
+  #wReveal,#hReveal,#nReveal,#cReveal{display:none;margin-top:9px;font-family:var(--sans);font-size:11.5px;line-height:1.5;color:var(--ink)}
+  #wReveal.on,#hReveal.on,#nReveal.on,#cReveal.on{display:block}
+  #wReveal .verdict,#hReveal .verdict,#nReveal .verdict,#cReveal .verdict{font-weight:700;letter-spacing:.02em}
+  #wReveal.good .verdict,#hReveal.good .verdict,#nReveal.good .verdict,#cReveal.good .verdict{color:var(--good)} #wReveal.bad .verdict,#hReveal.bad .verdict,#nReveal.bad .verdict,#cReveal.bad .verdict{color:var(--amber)}
+  /* the HUD layers are pointer-events:none, so the wager's buttons have to opt back in */
+  #cChoices button{pointer-events:auto}
+  /* the wager makes this the tallest mission panel in the game; on a short viewport let it
+     scroll rather than run off the bottom. Scoped to levels that actually show a card, so
+     nothing else gives up its click-through-to-canvas behaviour. */
+  #missionPanel:has(#cPredict.on){max-width:330px;max-height:calc(100vh - 84px);
+    overflow-y:auto;pointer-events:auto}
+  .wnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:13px}
+  .wnav span{font-size:9.5px;letter-spacing:.13em;color:var(--dim)}
+  .wnav button{background:#101a2c;border:1px solid var(--line);color:var(--ink);border-radius:6px;
+    padding:6px 13px;font-size:11px}
+  .wnav button#wNext,.wnav button#hNext,.wnav button#nNext{background:var(--amber);color:#1a1006;border-color:var(--amber);font-weight:700}
+  .wnav button:hover:not(:disabled){filter:brightness(1.12);border-color:var(--amber)}
+  .wnav button:disabled{opacity:.3;cursor:not-allowed}
+  .wnav button.wait{opacity:.55;cursor:help}
+  #wPredict.nudge,#hPredict.nudge,#nPredict.nudge{animation:nudge .5s 2}
+  @keyframes nudge{50%{transform:translateX(4px);box-shadow:0 0 0 2px var(--amber)}}
+  body.reduceMotion #wPredict.nudge,body.reduceMotion #hPredict.nudge,body.reduceMotion #nPredict.nudge{animation:none;box-shadow:0 0 0 2px var(--amber)}
+  /* the share affordance (debt R1): deep links existed for a slice with nothing in the UI
+     saying so. Quiet by default — its audience is a teacher, not a pilot mid-lesson. */
+  .wnav .lnkbtn{margin-left:auto;background:none;border-color:var(--line);color:var(--faint);
+    font-size:9.5px;letter-spacing:.09em;padding:6px 10px}
+  .wnav .lnkbtn:hover{color:var(--cyan);border-color:var(--cyan);filter:none}
+  .wnav .lnkbtn.done{color:var(--good);border-color:var(--good)}
+
+  #wEnergy{top:12px;right:12px;width:250px}
+  #wEnergy .tsec{font-size:9.5px;letter-spacing:.14em;color:var(--cyan);margin:0 0 3px}
+  #wEnergy .tsub{font-size:9.5px;color:var(--dim);margin:0 0 10px;font-family:var(--sans)}
+  /* the big energy meter */
+  #wMeter{display:flex;gap:11px;margin:4px 0 10px}
+  #wTube{position:relative;width:52px;height:236px;border:1px solid var(--line);border-radius:6px;flex:none;
+    background:linear-gradient(180deg,rgba(var(--cyanRGB),.06),rgba(4,7,14,.55));overflow:hidden}
+  #wHeight{position:absolute;left:0;right:0;bottom:0;
+    background:linear-gradient(180deg,rgba(126,162,216,.62),rgba(126,162,216,.30));transition:height .05s linear}
+  #wMoving{position:absolute;left:0;right:0;
+    background:linear-gradient(180deg,rgba(var(--amberRGB),.78),rgba(var(--amberRGB),.34))}
+  #wTotal{position:absolute;left:-3px;right:-3px;height:2px;background:var(--cyan);box-shadow:0 0 8px var(--cyan);z-index:3}
+  #wEscLine{position:absolute;left:0;right:0;top:0;height:0;border-top:1px dashed rgba(150,172,205,.7)}
+  #wEarth{position:absolute;left:0;right:0;bottom:0;height:9px;
+    background:repeating-linear-gradient(90deg,#1d4a72 0 4px,#163a5c 4px 8px);border-top:1px solid rgba(120,190,255,.4)}
+  #wTubeKeys{flex:1;display:flex;flex-direction:column;justify-content:space-between;font-family:var(--sans);
+    font-size:10px;line-height:1.28;padding:1px 0}
+  #wTubeKeys .kk{position:relative;padding-left:14px}
+  #wTubeKeys .kk::before{content:"";position:absolute;left:0;top:3px;width:9px;height:9px;border-radius:2px}
+  #wTubeKeys .kFree{color:rgba(150,172,205,.85)} #wTubeKeys .kFree::before{background:none;border-top:1px dashed rgba(150,172,205,.7);border-radius:0;top:7px}
+  #wTubeKeys .kMove{color:var(--amber)} #wTubeKeys .kMove::before{background:rgba(var(--amberRGB),.7)}
+  #wTubeKeys .kHt{color:#8fb0e0} #wTubeKeys .kHt::before{background:rgba(126,162,216,.6)}
+  #wTubeKeys .kTot{color:var(--cyan)} #wTubeKeys .kTot::before{height:2px;top:7px;background:var(--cyan)}
+  #wTubeKeys b{display:block;font-size:12.5px;font-family:var(--mono);font-variant-numeric:tabular-nums;font-weight:600}
+  #wLockNote{font-size:10px;font-family:var(--sans);color:var(--good);margin:-4px 0 9px;min-height:14px;transition:.15s}
+  #wLockNote.rising{color:var(--good)} #wLockNote.falling{color:var(--bad)}
+  #wEnergy table,#hSide table{width:100%;border-collapse:collapse;font-size:11px}
+  #wEnergy td,#hSide td{padding:1.5px 0;font-variant-numeric:tabular-nums}
+  #wEnergy td:first-child,#hSide td:first-child{color:var(--dim);font-size:9.5px;letter-spacing:.05em}
+  #wEnergy td:last-child,#hSide td:last-child{text-align:right}
+  #wEnergy tr.rule td,#hSide tr.rule td{border-top:1px solid var(--line);padding-top:5px}
+  #wEnergy tr.hi td:last-child{color:var(--amber)}
+  #wEnergy .techhead{font-size:8.5px;letter-spacing:.12em;color:var(--faint);padding-top:8px}
+
+  #wBar,#hBar,#nBar{position:absolute;bottom:0;left:0;right:0;display:flex;align-items:flex-end;
+    justify-content:center;gap:10px;padding:10px;flex-wrap:wrap;z-index:2}
+  #wBar .pod,#hBar .pod,#nBar .pod{background:var(--panel);border:1px solid var(--line)}
+  #wDv,#hDv{font-size:12.5px;color:var(--amber);font-variant-numeric:tabular-nums;min-width:74px;text-align:center}
+  #wSpeedVal,#hSpeedVal{min-width:58px;text-align:center;font-size:12.5px;color:var(--cyan);font-variant-numeric:tabular-nums}
+  #wPro.on,#hPro.on{background:#3a2a14;border-color:var(--amber);color:var(--amber)}
+  #wRetro.on,#hRetro.on{background:#3a2a14;border-color:var(--amber);color:var(--amber)}
+  #xtraRow{display:flex;align-items:stretch;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:22px;max-width:100%}
+  #xtraRow .xlab{align-self:center}
+  #xtraRow .xbtn{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  #xtraRow .xlab{font-size:9px;letter-spacing:.24em;color:var(--faint);margin-right:2px}
+  #xtraRow .xbtn{padding:8px 12px;font-size:10.5px;letter-spacing:.06em;line-height:1.2}
+  #kepBtn.on{background:#14283a;border-color:var(--cyan);color:var(--cyan)}
+  /* maneuver node pod */
+  #nodePod{left:14px;bottom:148px;width:196px;background:var(--panel);border:1px solid rgba(var(--goldRGB),.5);
+    border-radius:9px;padding:9px 11px;pointer-events:auto;backdrop-filter:blur(6px)}
+  #nodePod .ntitle{font-size:9.5px;letter-spacing:.14em;color:var(--gold);margin-bottom:5px}
+  #nodePod table{width:100%;border-collapse:collapse;font-size:10.5px}
+  #nodePod td{padding:1px 0;font-variant-numeric:tabular-nums}
+  #nodePod td:first-child{color:var(--dim);font-size:9px;letter-spacing:.05em}
+  #nodePod td:last-child{text-align:right}
+  #nodePod tr.hot td:last-child{color:var(--amber);font-weight:700}
+  #nodePod .nrow{display:flex;gap:6px;margin-top:7px}
+  #nodePod .kbtn{flex:1;padding:5px 4px 3px;font-size:10px}
+  #nodeAlignBtn.on{background:#3a2f14;border-color:var(--gold);color:var(--gold)}
+  /* academy journal */
+  #jGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:10px;margin-top:14px;
+    max-height:min(62vh,560px);overflow-y:auto;padding-right:4px}
+  .jcard{border:1px solid var(--line);border-radius:9px;padding:11px 12px;background:rgba(10,16,28,.6);
+    text-align:left;font-family:var(--sans)}
+  .jcard .jhead{display:flex;gap:9px;align-items:center;margin-bottom:7px}
+  .jmed{width:34px;height:34px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;
+    border:1.5px solid var(--gold);color:var(--gold);font-family:var(--mono);font-size:12px;letter-spacing:.04em}
+  .jcard h5{margin:0;font-size:12.5px;color:var(--ink);font-weight:650;line-height:1.2}
+  .jcard .jyrs{font-size:9.5px;color:var(--dim);font-family:var(--mono);letter-spacing:.06em}
+  .jcard .jnote{font-size:11px;line-height:1.5;color:var(--ink);margin:0 0 7px}
+  .jcard .jq{font-size:10.5px;line-height:1.45;color:var(--dim);font-style:italic;margin:0;
+    border-left:2px solid var(--gold);padding-left:8px}
+  .jcard.locked{opacity:.55}
+  .jcard.locked .jmed{border-color:var(--faint);color:var(--faint)}
+  .jcard.locked .jhint{font-size:10.5px;color:var(--dim);margin:0}
+  #xtraRow #journalBtn{margin-top:0}   /* a stray 8px from when the Journal had its own row */
+  /* event horizon lab */
+  #holeScreen{display:block;background:#010207;backdrop-filter:none}
+  #holeScreen.hidden{display:none}
+  #holeCv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  #hLesson{top:12px;left:12px;width:352px;max-height:calc(100vh - 150px);overflow-y:auto}
+  #hSide{top:12px;right:12px;width:252px}
+  #hSide .tsec{font-size:9.5px;letter-spacing:.14em;color:#ff9d5c;margin:0 0 3px}
+  #hSide .tsub{font-size:9.5px;color:var(--dim);margin:0 0 8px;font-family:var(--sans)}
+  #hRbig{font-size:26px;color:#ffb457;font-variant-numeric:tabular-nums;letter-spacing:.02em;margin:2px 0 1px}
+  #hRbig small{font-size:11px;color:var(--dim);letter-spacing:.08em}
+  #hClocks{margin:9px 0 4px;padding:8px 9px;border:1px solid rgba(150,120,255,.35);border-radius:7px;
+    background:rgba(120,90,255,.06);font-size:10.5px;line-height:1.6;font-variant-numeric:tabular-nums}
+  #hClocks .cl{display:flex;justify-content:space-between}
+  #hClocks .you{color:#c9b8ff} #hClocks .far{color:var(--dim)}
+  #hClocks .rate{color:#a88fff;font-weight:600}
+  #hMsg{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);max-width:460px;width:calc(100% - 40px);
+    background:rgba(8,4,14,.92);border:1px solid rgba(var(--badRGB),.55);border-radius:10px;padding:15px 18px;
+    font-family:var(--sans);font-size:13px;line-height:1.6;color:var(--ink);text-align:center;z-index:4;display:none}
+  #hMsg.on{display:block}
+  #hMsg b{color:var(--bad)}
+  #hMsg.esc{border-color:rgba(var(--goodRGB),.55)} #hMsg.esc b{color:var(--good)}
+

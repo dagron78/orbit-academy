@@ -1,0 +1,37 @@
+  /* ---------- the wanderer (retrograde Mars) ---------- */
+  #wandScreen{display:block;background:#03050c;backdrop-filter:none}
+  #wandScreen.hidden{display:none}
+  #wandCv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  #nLesson{top:12px;left:12px;width:352px;max-height:calc(100vh - 150px);overflow-y:auto}
+  #nSide{top:12px;right:12px;width:262px}
+  #nSide .tsec{font-size:9.5px;letter-spacing:.14em;color:#ff7a5c;margin:0 0 3px}
+  #nSide .tsub{font-size:9.5px;color:var(--dim);margin:0 0 8px;font-family:var(--sans)}
+  #nSide table{width:100%;border-collapse:collapse;font-size:11px}
+  #nSide td{padding:1.5px 0;font-variant-numeric:tabular-nums}
+  #nSide td:first-child{color:var(--dim);font-size:9.5px;letter-spacing:.05em}
+  #nSide td:last-child{text-align:right}
+  #nSide tr.rule td{border-top:1px solid var(--line);padding-top:5px}
+  /* the headline readout: which way Mars is moving against the stars */
+  #nDir{margin:2px 0 9px;padding:8px 10px;border-radius:7px;border:1px solid rgba(var(--cyanRGB),.4);
+    background:rgba(var(--cyanRGB),.07);font-size:14px;letter-spacing:.06em;color:var(--cyan);text-align:center}
+  #nDir small{display:block;font-size:9px;letter-spacing:.14em;color:var(--dim);margin-top:3px}
+  #nDir.retro{border-color:rgba(var(--badRGB),.65);background:rgba(var(--badRGB),.10);color:var(--bad)}
+  #nDir.retro small{color:rgba(var(--badRGB),.75)}
+  #nGoal{margin-top:9px;font-size:10.5px;letter-spacing:.07em;color:var(--dim);min-height:14px;transition:.15s}
+  #nGoal.done{color:var(--good)}
+  #nDocs{display:block;margin-top:10px;font-family:var(--sans);font-size:10.5px;color:var(--cyan);
+    text-decoration:none;border-top:1px solid var(--line);padding-top:8px}
+  #nDocs:hover{text-decoration:underline}
+  /* standpoint button — the payoff control, so it is the loudest thing on the bar */
+  #nFlip{padding:9px 15px;font-size:11.5px;letter-spacing:.07em;background:#3a2a14;border-color:var(--amber);
+    color:var(--amber);font-weight:700;min-width:236px}
+  #nFlip:disabled{background:#101a2c;border-color:var(--line);color:var(--faint);font-weight:400;cursor:not-allowed}
+  #nFlip.live{animation:flipPulse 1.5s ease-in-out infinite}
+  @keyframes flipPulse{0%,100%{box-shadow:0 0 0 0 rgba(var(--amberRGB),0)}50%{box-shadow:0 0 0 6px rgba(var(--amberRGB),.22)}}
+  #nFrameVal{min-width:112px;text-align:center;font-size:12.5px;color:var(--amber);letter-spacing:.04em}
+  #nSpeedVal{min-width:74px;text-align:center;font-size:12.5px;color:var(--cyan);font-variant-numeric:tabular-nums}
+
+  /* Embed mode (?chrome=min) — an iframe in a lesson page opens on the thing itself, with no
+     doors leading out of it. Saving is untouched: a student who does the lesson keeps the star. */
+  .chromeMin #titleScreen .cred,.chromeMin #backTitleBtn{display:none}
+

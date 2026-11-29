@@ -1,0 +1,68 @@
+  /* ---------- narrow viewports (slice 2, "Hands") ----------
+     The rule this block replaced was `#telemetry{display:none}`, and the governing principle
+     of everything below is the one that rule broke: A HIDDEN NUMBER IS A DELETED LESSON.
+     Nothing here removes a readout. The main HUD swaps its side panel for #telStrip; the three
+     labs keep their tables and lay them out as wrapping label/value chips instead of a tall
+     column, and dock clear of their own control bar. --barH / --stripH are measured by
+     UI.fitHud(), because at these widths both bars wrap and their heights are not constants. */
+  @media (max-width:760px){
+    /* #telemetry is now the strip's expanded sheet — shown only when the player asks. */
+    #telemetry{top:calc(var(--stripH,52px) + 6px);left:10px;right:10px;width:auto;
+      max-height:52vh;overflow-y:auto;pointer-events:auto;z-index:9}
+    #missionPanel{max-width:230px;top:calc(var(--stripH,52px) + 6px)}
+    /* Below the mission panel, not across it. A phone has no room to put a toast beside the
+       objectives, and a tip that hides the instruction it is explaining is worse than no tip
+       — --panelH is measured in fitHud and is 0 whenever no panel is up. */
+    #toasts{top:calc(var(--stripH,52px) + var(--panelH,0px) + 14px)}
+    /* both of these used a hard-coded 96px, which the wrapped bar overruns by ~60px */
+    #tutPrompt,#surveyPod{bottom:calc(var(--barH,150px) + 10px)}
+    /* Compact on glass: dial and trigger share one row and the last-shot line goes, because
+       the strip already carries MUZZLE and SHOTS. A phone has to fit the objectives, a toast
+       and this pod between one strip and one step card, and the tall form does not leave the
+       toast anywhere to land that is not on top of it. */
+    #cannonPod{bottom:calc(var(--barH,150px) + var(--stepH,0px) + 20px);left:10px;
+      width:auto;max-width:calc(100% - 20px);display:flex;align-items:center;gap:8px;padding:7px 9px}
+    #cannonPod .ntitle,#cannLast,.cshift{display:none}
+    /* the node planner's fixed 148px put ALIGN / CLEAR under the wrapped bar, where a tap
+       landed on #flightPod instead — same anchoring as the cannon pod */
+    #nodePod{bottom:calc(var(--barH,150px) + var(--stepH,0px) + 20px);left:10px}
+    .cdial{margin:0;gap:6px}
+    #cannonPod .cfire{width:auto;padding-left:12px;padding-right:12px}
+    .card{padding:16px 18px}
+    /* keyboard hints are dead weight on a phone, and they are what makes the controls tall */
+    .kbtn small{display:none}
+    .pod{flex-wrap:wrap;justify-content:center}
+    #bottomBar{gap:6px;padding:6px}
+    /* the Δv gauge stacks three lines on a desktop and was spending a whole row on it */
+    #dvPod{flex-direction:row;align-items:center;min-width:0;gap:9px;flex:1 1 100%}
+    #dvBar{flex:1 1 auto;height:6px}
+
+    /* The lesson card yields to the readouts rather than the other way round: its ceiling is
+       whatever is left once the panel and the bar have taken theirs. Prose scrolling is the
+       slice-1 clamp precedent — every word stays in the DOM. #hLesson had no narrow rule at
+       all, which is why the Horizon lab's side panel sat directly on top of it. */
+    #nLesson{top:calc(var(--skyH,150px) + 6px);
+      max-height:min(34vh,calc(100vh - var(--skyH,150px) - var(--barH,150px) - var(--sideH,230px) - 60px))!important}
+    #wLesson,#hLesson,#nLesson{width:calc(100% - 24px);
+      max-height:min(45vh,calc(100vh - var(--barH,150px) - var(--sideH,230px) - 36px))}   /* the lab's picture keeps the rest */
+    #wEnergy,#hSide,#nSide{top:auto;bottom:calc(var(--barH,150px) + 8px);left:12px;right:12px;width:auto}
+    #wTube{height:150px;width:40px}
+    #wBar,#hBar,#nBar{gap:6px;padding:6px}
+    #nFlip{min-width:0}
+    /* the tables these three panels carry used to be display:none here. Same numbers,
+       laid out as a wrapping row of chips — short and wide instead of tall and narrow. */
+    #wTable,#hTable,#nTable{display:flex;flex-wrap:wrap;gap:1px 12px}
+    #wTable tbody,#hTable tbody,#nTable tbody{display:contents}
+    #wTable tr,#hTable tr,#nTable tr{display:flex;align-items:baseline;gap:5px}
+    #wTable td,#hTable td,#nTable td{padding:0}
+    #wTable tr.rule td,#hTable tr.rule td,#nTable tr.rule td{border-top:none;padding-top:0}
+    #wEnergy .techhead{padding-top:0}
+    /* The lesson card scrolls at these widths, which put BACK / NEXT (and, once slice 3 added
+       it, 🔗 LINK) below the fold — reachable only by scrolling to the end of the prose.
+       Pin the nav to the card's own bottom edge instead. Offsets undo .wpanel's 11px 13px so
+       the strip meets the card's border and inherits its corner radius. Opaque rather than
+       var(--panel2): at .94 alpha over the card's own .82 the prose reads through it. */
+    .wnav{position:sticky;bottom:-11px;z-index:1;margin:13px -13px -11px;padding:9px 13px;
+      background:#0b1220;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
+  }
+
