@@ -35,7 +35,7 @@ function elStub(id) {
 }
 const html = fs.readFileSync(path.join(__dirname, '..', 'orbit-academy.html'), 'utf8');
 const src = html.match(/<script>\n([\s\S]*)<\/script>/)[1] +
-  '\n;globalThis.__V={G,LEVELS,UI,LBL,DEMO,EXP,SURF,CANNON,PACE,VIEW,predict,step,startLevel,startDemo,render,focusName,w2s,R_E,MU_E,hyp,EARTHART};\n';
+  '\n;globalThis.__V={G,LEVELS,UI,LBL,DEMO,EXP,SURF,GLOBE,EARTH_MASK,CANNON,PACE,VIEW,predict,step,startLevel,startDemo,render,focusName,w2s,R_E,MU_E,hyp,EARTHART};\n';
 const els = {}, store = {};
 const doc = { getElementById(id) { return els[id] || (els[id] = elStub(id)); }, createElement: t => elStub(t),
   addEventListener() {}, body: elStub('body'), documentElement: elStub('html') };
@@ -148,6 +148,17 @@ console.log('\n--- 7. the time director (rebuild phase 3) ---');
   chk('an orbit runs at about a lap per four seconds, far past the old 100x', PACE.w > 600, Math.round(PACE.w) + 'x');
   const why = G.L.objectives[0].why();
   chk('an orbit-first player is told why the lesson waits', /never lands/.test(why), why); }
+
+console.log('\n--- 8. the real Earth (rebuild phase 4) ---');
+{ if (!globalThis.atob) globalThis.atob = b => Buffer.from(b, 'base64').toString('latin1');
+  sb.atob = sb.atob || globalThis.atob;
+  const bit = V.GLOBE.decode(), M = V.EARTH_MASK;
+  const at = (lat, lon) => bit[Math.min(M.h - 1, Math.floor((90 - lat) / 90 * M.h)) * M.w + Math.floor((lon + 180) / 360 * M.w) % M.w] > 0;
+  const land = [['Kansas', 38.5, -98], ['the Sahara', 24, 12], ['Tokyo', 35.9, 139.9], ['Moscow', 55.8, 37.6], ['Greenland', 72, -40], ['Siberia', 66.5, 100]];
+  const sea = [['the mid-Atlantic', 30, -40], ['the North Pole', 89.5, 0], ['the Pacific', 30, -160], ['the Mediterranean', 35, 18], ['Hudson Bay', 60, -86]];
+  chk('the mask has land where land is', land.every(([, a, b]) => at(a, b)), land.filter(([, a, b]) => !at(a, b)).map(x => x[0]).join(', '));
+  chk('and sea where sea is', sea.every(([, a, b]) => !at(a, b)), sea.filter(([, a, b]) => at(a, b)).map(x => x[0]).join(', '));
+  chk('headless, the globe declines and the 2-D worlds draw', V.GLOBE.paint('earth', 100, 100, 50) === false); }
 
 console.log(ok ? '\nVISUALS: ALL PASS' : '\nVISUALS: FAILURES ABOVE');
 process.exit(ok ? 0 : 1);

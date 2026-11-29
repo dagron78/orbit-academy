@@ -193,7 +193,9 @@ function drawBody(b,x,y,R,now){
   const [sx,sy]=w2s(x,y);
   const z=G.cam.zoom;
   const pr=Math.max(R*z,b.draw==='iss'?4:2.5);
-  if(b.draw==='earth'||b.draw==='earthDot'){
+  /* the GPU globe first (GLOBE); the 2-D art below is its fallback, and still draws the tiny ones */
+  if(b.draw!=='sun'&&pr>=5&&GLOBE.paint(b.draw,sx,sy,pr)){}
+  else if(b.draw==='earth'||b.draw==='earthDot'){
     if(b.draw==='earth'&&R*z>8){
       const atmoR=(R+100)*z;
       const ag=ctx.createRadialGradient(sx,sy,pr*0.96,sx,sy,pr+Math.max(atmoR-pr,7));
@@ -254,7 +256,7 @@ function drawBody(b,x,y,R,now){
     gr.addColorStop(0.5,PC.a('amber',0.12)); gr.addColorStop(1,PC.a('amber',0));
     ctx.fillStyle=gr; ctx.beginPath(); ctx.arc(sx,sy,gR,0,Math.PI*2); ctx.fill();
     ctx.fillStyle='#fff1cf'; ctx.beginPath(); ctx.arc(sx,sy,Math.max(pr,5.5),0,Math.PI*2); ctx.fill();
-    SURF.paint('sun',sx,sy,Math.max(pr,4),now*2e-6);
+    if(!(pr>=5&&GLOBE.paint('sun',sx,sy,pr))) SURF.paint('sun',sx,sy,Math.max(pr,4),now*2e-6);
   } else if(b.draw==='iss'){
     ctx.fillStyle='#e8f0fc';
     ctx.save(); ctx.translate(sx,sy); ctx.rotate(Math.PI/4);
