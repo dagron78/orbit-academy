@@ -5361,7 +5361,14 @@ const UI={
       low=r.width>0&&r.width<W*0.8&&pts.some(([x,y])=>{ const [sx,sy]=w2s(x,y);
         return sx>r.left-24&&sx<r.left+r.width+24&&sy>r.top-24&&sy<r.top+r.height+24; });
     }
-    t.classList.toggle('low',low); },
+    t.classList.toggle('low',low);
+    // dropped, it stacks ABOVE whatever owns the bottom centre (the step card, a pod)
+    let top=H-112;
+    if(low) for(const id of ['tutPrompt','surveyPod','nodePod','cannonPod']){ const e=$(id);
+      if(!e||!e.getBoundingClientRect||!e.style||e.style.display==='none') continue;
+      const q=e.getBoundingClientRect();
+      if(q.width&&q.width<W*0.8&&q.left<W/2+160&&q.left+q.width>W/2-160) top=Math.min(top,q.top); }
+    t.style.bottom=low?(H-top+8)+'px':''; },
   buildMission(){
     const L=G.L;
     if(L&&L.cannon){ CANNON.reset(); CANNON.arm(); }
