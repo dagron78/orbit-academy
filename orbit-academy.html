@@ -406,6 +406,9 @@
   #wReveal.good .verdict,#hReveal.good .verdict,#nReveal.good .verdict,#cReveal.good .verdict{color:var(--good)} #wReveal.bad .verdict,#hReveal.bad .verdict,#nReveal.bad .verdict,#cReveal.bad .verdict{color:var(--amber)}
   /* the HUD layers are pointer-events:none, so the wager's buttons have to opt back in */
   #cChoices button{pointer-events:auto}
+  #cDone{display:none;margin-top:9px;pointer-events:auto;background:var(--amber);color:#1a1006;border:1px solid var(--amber);
+    border-radius:6px;padding:6px 13px;font-size:11px;font-weight:700}
+  #cDone.on{display:block}
   /* the wager makes this the tallest mission panel in the game; on a short viewport let it
      scroll rather than run off the bottom. Scoped to levels that actually show a card, so
      nothing else gives up its click-through-to-canvas behaviour. */
@@ -782,6 +785,7 @@
     <p class="pq" id="cPredictQ"></p>
     <div id="cChoices"></div>
     <div id="cReveal"><span class="verdict" id="cVerdict"></span> <span id="cRevealTxt"></span></div>
+    <button id="cDone">GOT IT ▸</button>
   </div>
   <button id="briefBtn">ⓘ BRIEFING</button>
 </div>
@@ -6055,6 +6059,9 @@ const UI={
     box.classList.add('on');
     $('cPredictQ').innerHTML=L.predict.q;
     const rv=$('cReveal'); rv.className=''; rv.classList.remove('on');
+    const done=$('cDone'); done.classList.remove('on');
+    // answered: the card has said its piece and gives the mission details back
+    done.onclick=()=>{ AUD.click(); box.classList.remove('on'); UI.fitHud(); };
     const wrap=$('cChoices'); wrap.innerHTML='';
     L.predict.choices.forEach(c=>{
       const b=document.createElement('button'); b.innerHTML=c.t;
@@ -6064,6 +6071,7 @@ const UI={
         rv.classList.add('on',c.ok?'good':'bad');
         $('cVerdict').textContent=c.ok?'CALLED IT.':'BETTER:';
         $('cRevealTxt').innerHTML=c.ok?L.predict.good:L.predict.bad;
+        done.classList.add('on');
         // answered and read: the panel goes back to wherever the player (or the phone) keeps it
         setTimeout(()=>{ if(G.L===L){ CLPS.apply('missionPanel',CLPS.on('missionPanel')); UI.fitHud(); } },6000); };
       wrap.appendChild(b); });

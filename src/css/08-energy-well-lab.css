@@ -44,6 +44,9 @@
   #wReveal.good .verdict,#hReveal.good .verdict,#nReveal.good .verdict,#cReveal.good .verdict{color:var(--good)} #wReveal.bad .verdict,#hReveal.bad .verdict,#nReveal.bad .verdict,#cReveal.bad .verdict{color:var(--amber)}
   /* the HUD layers are pointer-events:none, so the wager's buttons have to opt back in */
   #cChoices button{pointer-events:auto}
+  #cDone{display:none;margin-top:9px;pointer-events:auto;background:var(--amber);color:#1a1006;border:1px solid var(--amber);
+    border-radius:6px;padding:6px 13px;font-size:11px;font-weight:700}
+  #cDone.on{display:block}
   /* the wager makes this the tallest mission panel in the game; on a short viewport let it
      scroll rather than run off the bottom. Scoped to levels that actually show a card, so
      nothing else gives up its click-through-to-canvas behaviour. */

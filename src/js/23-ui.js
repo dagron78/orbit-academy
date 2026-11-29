@@ -126,6 +126,9 @@ const UI={
     box.classList.add('on');
     $('cPredictQ').innerHTML=L.predict.q;
     const rv=$('cReveal'); rv.className=''; rv.classList.remove('on');
+    const done=$('cDone'); done.classList.remove('on');
+    // answered: the card has said its piece and gives the mission details back
+    done.onclick=()=>{ AUD.click(); box.classList.remove('on'); UI.fitHud(); };
     const wrap=$('cChoices'); wrap.innerHTML='';
     L.predict.choices.forEach(c=>{
       const b=document.createElement('button'); b.innerHTML=c.t;
@@ -135,6 +138,7 @@ const UI={
         rv.classList.add('on',c.ok?'good':'bad');
         $('cVerdict').textContent=c.ok?'CALLED IT.':'BETTER:';
         $('cRevealTxt').innerHTML=c.ok?L.predict.good:L.predict.bad;
+        done.classList.add('on');
         // answered and read: the panel goes back to wherever the player (or the phone) keeps it
         setTimeout(()=>{ if(G.L===L){ CLPS.apply('missionPanel',CLPS.on('missionPanel')); UI.fitHud(); } },6000); };
       wrap.appendChild(b); });

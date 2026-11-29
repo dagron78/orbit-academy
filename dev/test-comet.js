@@ -263,6 +263,8 @@ P.els.cChoices.children[1].onclick();
 chk('committing to 1758 reads back as correct and locks the card',
   P.els.cVerdict.textContent === 'CALLED IT.' && P.els.cReveal.classList.contains('good') &&
   P.els.cChoices.children.every(b => b.disabled));
+chk('the answer brings a GOT IT button that hands the panel back to the mission details',
+  P.els.cDone.classList.contains('on') && (P.els.cDone.onclick(), !P.els.cPredict.classList.contains('on')));
 
 // ---- fly the whole orbit at the top rung, through the real loop ----
 G.warpIdx = warpLadderMax(CM);
