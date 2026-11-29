@@ -35,7 +35,7 @@ function elStub(id) {
 }
 const html = fs.readFileSync(path.join(__dirname, '..', 'orbit-academy.html'), 'utf8');
 const src = html.match(/<script>\n([\s\S]*)<\/script>/)[1] +
-  '\n;globalThis.__V={G,LEVELS,UI,LBL,DEMO,EXP,startLevel,startDemo,render,focusName,w2s,R_E,MU_E,hyp,EARTHART};\n';
+  '\n;globalThis.__V={G,LEVELS,UI,LBL,DEMO,EXP,SURF,CANNON,startLevel,startDemo,render,focusName,w2s,R_E,MU_E,hyp,EARTHART};\n';
 const els = {}, store = {};
 const doc = { getElementById(id) { return els[id] || (els[id] = elStub(id)); }, createElement: t => elStub(t),
   addEventListener() {}, body: elStub('body'), documentElement: elStub('html') };
@@ -111,6 +111,28 @@ const row = { closest: () => panel, getBoundingClientRect: () => ({ left: 1246, 
 V.EXP.place(row);
 chk('a telemetry row\'s tooltip opens BESIDE the panel, not over the rows below it',
   parseFloat(tip.style.left) + 248 <= 1234 && Math.abs(parseFloat(tip.style.top) - 54) < 1, tip.style.left + ', ' + tip.style.top);
+
+console.log('\n--- 5. the cannon fires the way its ▶ button points ---');
+const cn = LEVELS.find(l => l.n === -4), st0 = cn.setup();
+chk('the ball leaves the muzzle moving RIGHT, the way ▶ / → (more speed) point', st0.vx > 0 && st0.vy === 0, 'vx=' + st0.vx);
+V.CANNON.nudge(+1, true);
+chk('…and ▶ adds speed in that same direction', cn.setup().vx > st0.vx, st0.vx + ' → ' + cn.setup().vx);
+
+console.log('\n--- 6. the procedural worlds ---');
+const ns = [], P = V.SURF.PIX;
+for (let i = 0; i < 400; i++) ns.push(V.SURF.fbm(i * 0.37, i * 0.11, i * 0.07, 5));
+chk('the surface noise stays in [0,1] and actually varies', Math.min(...ns) >= 0 && Math.max(...ns) <= 1 &&
+  Math.max(...ns) - Math.min(...ns) > 0.3, Math.min(...ns).toFixed(2) + '..' + Math.max(...ns).toFixed(2));
+// sample the Earth shader over the disc: oceans AND land, ice only near the pole (centre)
+let ocean = 0, land = 0, rimIce = 0, n = 0; const px = new Uint8ClampedArray(4);
+for (let y = -1; y <= 1; y += 0.04) for (let x = -1; x <= 1; x += 0.04) { const r2 = x * x + y * y; if (r2 >= 1) continue;
+  P.earth(x, y, Math.sqrt(1 - r2), px, 0); n++;
+  const blue = px[2] > px[0] + 25 && px[2] > px[1], white = px[0] > 200 && px[1] > 200 && px[2] > 200;
+  if (blue) ocean++; else if (!white) land++;
+  if (white && r2 > 0.8) rimIce++; }
+chk('the Earth shader makes oceans and continents, mostly ocean', ocean / n > 0.45 && land / n > 0.12,
+  Math.round(100 * ocean / n) + '% ocean, ' + Math.round(100 * land / n) + '% land');
+chk('no ice at the equator (the rim, where every launch site is)', rimIce === 0, rimIce + ' icy samples at the rim');
 
 console.log(ok ? '\nVISUALS: ALL PASS' : '\nVISUALS: FAILURES ABOVE');
 process.exit(ok ? 0 : 1);

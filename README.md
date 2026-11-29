@@ -116,7 +116,7 @@ node test-lagrange.js     # L1/L2/L3 re-derived, the saddle integrated, wiring  
 node test-designer.js     # the mission designer: the refusal, ?level=, sandbox -> DESIGNER: ALL PASS
 python3 build-field-guide.py && node test-explain.js  # Explain Mode + Field Guide -> EXPLAIN: ALL PASS
 node test-terms.js        # no term of art before its definition, on both player paths -> TERMS: ALL PASS
-node test-visuals.js      # label placer, title hero, beginner telemetry, keyed toasts, tooltip side -> VISUALS: ALL PASS
+node test-visuals.js      # label placer, title hero, telemetry, toasts, tooltip, cannon direction, the procedural worlds -> VISUALS: ALL PASS
 node test-atmo.js         # P6: byte-identity vs pre-drag baseline, the drag model re-derived, the launch corridor at both edges, aerobraking, the bi-elliptic ratio -> ATMO: ALL PASS
 ```
 
@@ -1117,6 +1117,15 @@ term, or these level numbers — re-run `dev/tune.js` sections (T4/T8 free retur
 T10/T12 slingshot, T2 TLI) and then `test-play.js`.
 
 ## Design system
+
+**Worlds (`SURF`, 28 Nov 2026).** Every body bigger than ~9 px is a procedural surface, still with
+no image assets: generated once per session from 3-D value noise sampled on the sphere (the
+hemisphere seen from above the pole — the view the in-plane spin always implied), sliced across
+frames so nothing stalls, faded in over the old flat art (which remains the fallback for small
+discs and for headless harnesses with no ImageData). Lit per frame from one sun direction
+(`SURF.light`: the real Sun on Sun-centred levels, a fixed upper-left sun otherwise): terminator,
+limb darkening, ocean glint, and atmospheres drawn as RINGS — a radial gradient paints its first
+stop across everything inside its inner radius, which once washed a whole planet pale blue.
 
 Committed single dark theme (mission-control console — deliberate, not an omission), and
 still the default. Tokens in `:root`: bg `#04070e`, panels `rgba(10,16,28,.82)`,
