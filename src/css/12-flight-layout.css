@@ -1,0 +1,66 @@
+  /* ---------- the flight layout (rebuild phase 2) ----------
+     Desktop: two rails of glass at the window's edges and the dock along the bottom. Panels
+     stack inside their rail, so they cannot overlap each other, and VIEW (camera & render)
+     centres and frames the scene in the rect the rails leave, so they do not sit on it either.
+     Narrow: the rails are display:contents and the phone rules above place every panel. */
+  .rail{display:contents}
+  @media (min-width:761px){
+    .rail{display:flex;flex-direction:column;gap:10px;position:fixed;z-index:5;pointer-events:none;
+      top:12px;bottom:calc(var(--barH,84px) + 4px);overflow:hidden}
+    #railL{left:12px;width:304px}
+    #railR{right:12px;width:236px}
+    #railL>.hud,#railR>.hud{position:relative;inset:auto;transform:none;margin:0;flex:0 0 auto;
+      width:100%;max-width:none;min-width:0;border-radius:12px;
+      background:linear-gradient(180deg,rgba(var(--inkRGB),.035),rgba(var(--inkRGB),0) 40%),var(--panel);
+      border:1px solid var(--line);backdrop-filter:blur(12px) saturate(1.25);
+      box-shadow:0 12px 32px rgba(0,0,0,.32),inset 0 1px 0 rgba(var(--inkRGB),.05)}
+    /* a collapsed panel is a chip, as wide as its title, so it gives the scene back its room */
+    #railL>.hud.clps,#railR>.hud.clps{width:auto;align-self:flex-start}
+    #railR>.hud.clps{align-self:flex-end}
+
+    /* Words to read are set in the sans; numbers and labels stay in the mono. */
+    #objectives{font-family:var(--sans);font-size:12.5px;line-height:1.5}
+    #objectives li{margin:0 0 5px}
+    #railL>#tutPrompt{text-align:left;font-family:var(--sans);font-size:14px;line-height:1.5;
+      color:var(--ink);padding:12px 40px 13px 15px;border-color:rgba(var(--amberRGB),.6);
+      background:linear-gradient(180deg,rgba(var(--amberRGB),.10),rgba(var(--amberRGB),.02)),var(--panel2);
+      box-shadow:0 12px 32px rgba(0,0,0,.32),0 0 0 1px rgba(var(--amberRGB),.12),0 0 28px rgba(var(--amberRGB),.10)}
+    #railL>#tutPrompt b{font-family:var(--mono);color:var(--amber);font-size:10px;letter-spacing:.1em;margin-bottom:6px}
+    #railL>#tutPrompt.clps{padding:8px 40px 8px 12px}
+    #railL>#tutPrompt.fresh{animation:stepIn .6s ease}
+    @keyframes stepIn{0%{transform:translateX(-14px);opacity:0}100%{transform:none;opacity:1}}
+
+    /* Toasts are a short log under the step card rather than a stack across the scene. */
+    #railL>#toasts{background:none;border:0;box-shadow:none;backdrop-filter:none;
+      display:flex;flex-direction:column;gap:6px;align-items:stretch}
+    #railL>#toasts .toast{max-width:none;text-align:left;font-family:var(--sans);font-size:12.5px;
+      line-height:1.45;padding:8px 12px;border-radius:9px;backdrop-filter:blur(10px)}
+
+    #railR>#telemetry{padding:11px 13px}
+    #railR>#cannonPod,#railR>#nodePod{padding:11px 13px}
+    #railR>#surveyPod{padding:11px 13px}
+    #railR>#surveyPod.abeam{border-color:var(--good)}
+
+    /* the dock: one strip of glass rather than three islands */
+    #bottomBar{padding:8px 12px;align-items:center;
+      background:linear-gradient(0deg,rgba(var(--bgRGB),.92),rgba(var(--bgRGB),.55) 70%,rgba(var(--bgRGB),0))}
+    #bottomBar .pod{border-radius:12px;backdrop-filter:blur(12px) saturate(1.25)}
+  }
+  body.reduceMotion #railL>#tutPrompt.fresh{animation:none}
+  @media (prefers-reduced-motion: reduce){ #railL>#tutPrompt.fresh{animation:none} }
+  @media (min-width:761px){ #railL>#missionPanel .eyebrow,#railR>#telemetry .tsec{padding-right:28px} }
+  /* Prose in the sans everywhere, phone included: the mono at 12px was the hardest text in
+     the game to read, and it was the text that says what to do next. */
+  #tutPrompt{font-family:var(--sans);font-size:14px;color:var(--ink)}
+  #tutPrompt b{font-family:var(--mono);color:var(--amber)}
+  .toast{font-family:var(--sans);font-size:12.5px;line-height:1.4}
+  .toast.pick{font-family:var(--mono)}
+  /* the step card's "why": what is holding the lesson, when something is */
+  #tutPrompt .why{display:block;margin-top:8px;padding-top:8px;border-top:1px solid rgba(var(--amberRGB),.25);
+    color:var(--amber);font-size:13px}
+  /* On a phone the mission panel with its predict card open ran under the bar and off the top
+     of the strip. It is a question the player answers before flying, so it may cover the scene
+     for that moment, but it stops at the bar and scrolls instead of overrunning it. */
+  @media (max-width:760px){
+    #missionPanel,#missionPanel:has(#cPredict.on){max-height:calc(100dvh - var(--stripH,52px) - var(--barH,150px) - 22px);overflow-y:auto;pointer-events:auto}
+  }

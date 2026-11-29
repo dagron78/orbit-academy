@@ -271,7 +271,7 @@ function drawScaleBar(){
   const nice=Math.pow(10,Math.floor(Math.log10(km)));
   const m=km/nice; const val=(m>=5?5:m>=2?2:1)*nice;
   const px=val*G.cam.zoom;
-  const x0=14,y0=H-88;
+  const x0=(VIEW.w?VIEW.x:0)+14, y0=(VIEW.h?VIEW.y+VIEW.h:H-74)-14;
   ctx.strokeStyle='rgba(128,149,179,0.7)'; ctx.lineWidth=1;
   ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x0+px,y0);
   ctx.moveTo(x0,y0-4); ctx.lineTo(x0,y0+4); ctx.moveTo(x0+px,y0-4); ctx.lineTo(x0+px,y0+4); ctx.stroke();

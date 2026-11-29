@@ -30,6 +30,15 @@ const CANNON={
     this.v=Math.round(clamp(v,this.MIN,this.MAX)/st)*st; },
   nudge(d,coarse){ this.set(this.v+d*(coarse?this.COARSE:this.STEP)); },
   /* Downrange along the surface from the muzzle, which sits at angle +90 deg. */
+  /* Why the lesson is not moving, said on the step card. The steps go in Newton's order, but a
+     player can fire them in any order: a first shot at 8 km/s used to circle the planet with
+     every step still open and the screen silent. The beat is kept; this says what is left. */
+  why(i){ const b=this.beats;
+    if(!this.shots) return '';
+    if(b.orbit&&!G.rest) return 'This one never lands: it is in orbit, which is the last step, and it is saved. To see the first two, bring the speed down and fire again.';
+    if(b.orbit) return 'Your orbit is saved for the last step. Now the slow shots, to see where it came from.';
+    if(i===1&&this.lastKm!==null&&G.rest) return 'Last shot: '+fmtKm(this.lastKm)+' around. Faster still.';
+    return ''; },
   downrange(S){ return Math.abs(normDeg((Math.atan2(S.y,S.x)-Math.PI/2)/DEG))*DEG*R_E; },
 };
 
@@ -45,6 +54,7 @@ const LEVELS=[
   central:EARTH_CENTRAL, rails:[], maxR:5e5, burnupAlt:-1, predFloor:2,
   dv:0, stars:[1e9,1e9], accel:0, warpMax:100, warp0:3, zoom0:0.05, focus0:'earthc',
   predHorizon:9000, predEvery:200,
+  pace:{sec:1.3, lap:4, min:4, max:3000},   // every shot about four seconds; an orbit, a lap every four (PACE)
   strip:['ALT','VEL'],          // the two numbers every shot is read by — see stripRowsFor
   /* Fired to the RIGHT: ▶ / → raise the muzzle speed, so "more" has to send the ball farther
      right. It used to fly left (the campaign's CCW default), and pushing right threw it farther
@@ -54,9 +64,9 @@ const LEVELS=[
             ['LAST',CANNON.lastKm===null?'—':fmtKm(CANNON.lastKm)]],
   objectives:[
    {label:'Aim low and FIRE (⏎) — a slow shot falls and lands, like anything thrown', sticky:true,
-    test:()=>CANNON.beats.fell},
+    test:()=>CANNON.beats.fell, why:()=>CANNON.why(0)},
    {label:'Wind the MUZZLE speed up (← →, hold SHIFT for big steps) and fire again — slide the landing point at least 1,000 km around the planet', sticky:true, needsPrev:true,
-    test:()=>CANNON.beats.far},
+    test:()=>CANNON.beats.far, why:()=>CANNON.why(1)},
    {label:'Keep going. Find the speed where the ground curves away as fast as you fall, and it never lands', sticky:true, needsPrev:true,
     test:()=>CANNON.beats.orbit}],
   /* Galileo's control experiment survives the fold: a ball simply DROPPED from the muzzle at
@@ -89,6 +99,7 @@ const LEVELS=[
   central:EARTH_CENTRAL, rails:[], maxR:5e5, burnupAlt:-1,
   dv:400, stars:[1e9,1e9], accel:0.02, warpMax:100, zoom0:0.045, focus0:'earthc',
   predHorizon:9000, predEvery:200,
+  pace:{lap:8, min:3, max:1500},   // a lap every eight seconds: long enough to watch the far side move (PACE)
   setup(){ const r=R_E+400; return {x:0,y:r,vx:-circ(r),vy:0,att:null,lock:'pro'}; },
   objectives:[
    {label:'You are on a perfect circle — the cyan ring. Give one short THRUST burst and watch the FAR side of the ring bulge outward', sticky:true,

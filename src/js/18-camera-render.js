@@ -17,7 +17,7 @@ function camAuto(now){
   add(S.x,S.y);
   y0=Math.min(y0,R_E-60);                               // keep a strip of ground in view
   const bw=Math.max(x1-x0,300), bh=Math.max(y1-y0,200);
-  const zt=clamp(Math.min(W*0.62/bw,H*0.52/bh),L.zoom0*(narrowView()?Math.min(1,W/600):1),0.55);
+  const zt=clamp(Math.min((VIEW.w||W)*0.72/bw,(VIEW.h||H)*0.62/bh),L.zoom0*(narrowView()?Math.min(1,W/600):1),0.55);
   const cx=(x0+x1)/2, cy=(y0+y1)/2;
   const dt=G.cam.at?Math.min(0.1,(now-G.cam.at)/1000):1; G.cam.at=now;
   const k=1-Math.exp(-dt*2.2);
@@ -38,7 +38,41 @@ function focusPos(){
 function focusName(){ return G.cam.auto&&G.L&&G.L.cannon?'AUTO':G.cam.focus==='ship'?'SHIP'
   :(G.cam.focus==='earthc'||G.cam.focus==='sunc')?(G.L?G.L.central.name:'EARTH')   // 'sunc' read "SUNC"
   :G.cam.focus.toUpperCase(); }
-function w2s(x,y){ return [ (W/2+G.cam.panX+(x-G.cam.cx)*G.cam.zoom)*1, (H/2+G.cam.panY-(y-G.cam.cy)*G.cam.zoom)*1 ]; }
+/* The scene rect (rebuild phase 2): the part of the window no flight panel covers. The camera
+   centres here instead of on the window, and camAuto frames into it, so the HUD frames the
+   scene rather than sitting on it. Measured at 2 Hz from the rails (desktop) or the strip, bar,
+   step card and pods (phone); eased per frame so a panel collapsing glides the scene over
+   instead of jumping it. Headless there is no layout and the rect is simply the window. */
+const VIEW={x:0,y:0,w:0,h:0, t:null, at:-1e9, eAt:0,
+  LEFT:['missionPanel','tutPrompt','toasts'], RIGHT:['telemetry','cannonPod','nodePod','surveyPod'],
+  BOTTOM:['tutPrompt','cannonPod','nodePod','surveyPod'],
+  rect(id){ const e=$(id); if(!e||!e.getBoundingClientRect||!e.style||e.style.display==='none') return null;
+    const r=e.getBoundingClientRect(); return r&&r.width&&r.height&&r.height<H*0.9?r:null; },
+  target(){ let x0=0,x1=W,y0=0,y1=H;
+    if(UI.hudOn&&!G.demo){
+      if(!narrowView()){
+        for(const id of this.LEFT){ const r=this.rect(id); if(r&&r.left<W/2) x0=Math.max(x0,r.right); }
+        for(const id of this.RIGHT){ const r=this.rect(id); if(r&&r.left>W/2) x1=Math.min(x1,r.left); }
+      } else {
+        const s=this.rect('telStrip'); if(s) y0=s.bottom;
+        for(const id of this.BOTTOM){ const r=this.rect(id); if(r&&r.top>H*0.4) y1=Math.min(y1,r.top); }
+      }
+      const b=UI.fit&&UI.fit.barH; if(b) y1=Math.min(y1,H-b);
+      if(x1-x0<W*0.45){ x0=0; x1=W; }      // a rail that ate the screen is not a frame
+      if(y1-y0<H*0.4){ y0=0; y1=H; }
+    }
+    return [x0,y0,x1-x0,y1-y0]; },
+  update(now){
+    if(!this.t||now-this.at>500||this.tW!==W||this.tH!==H){ this.at=now; this.tW=W; this.tH=H;
+      const fresh=!this.t; this.t=this.target(); if(fresh) [this.x,this.y,this.w,this.h]=this.t; }
+    const dt=Math.min(0.1,Math.max(0,(now-(this.eAt||now))/1000)); this.eAt=now;
+    const k=1-Math.exp(-dt*6), [x,y,w,h]=this.t;
+    this.x+=(x-this.x)*k; this.y+=(y-this.y)*k; this.w+=(w-this.w)*k; this.h+=(h-this.h)*k;
+    if(!this.w||!this.h){ this.x=0; this.y=0; this.w=W; this.h=H; } },
+  snap(){ this.t=null; this.at=-1e9; },        // a new level: measure now, no glide from the last one
+  cx(){ return (this.w?this.x+this.w/2:W/2); }, cy(){ return (this.h?this.y+this.h/2:H/2); }
+};
+function w2s(x,y){ return [ VIEW.cx()+G.cam.panX+(x-G.cam.cx)*G.cam.zoom, VIEW.cy()+G.cam.panY-(y-G.cam.cy)*G.cam.zoom ]; }
 
 /* Canvas labels used to land wherever their anchor put them: Pe on the retro marker, CA on
    Ap at the Moon, "(YOU)" on MARS, a ring's name under the telemetry panel. One placer per
@@ -82,6 +116,7 @@ function render(now){
   const L=G.L,S=G.S;
   ctx.setTransform(DPR,0,0,DPR,0,0);
   ctx.fillStyle=PC.bg; ctx.fillRect(0,0,W,H);
+  VIEW.update(now||0);
   if(G.demo) demoFit();
   LBL.reset(now||0);
   if(S){ const [kx,ky]=w2s(S.x,S.y); LBL.block(kx-16,ky-16,kx+16,ky+16); }   // the ship is not a label's

@@ -35,7 +35,7 @@ function elStub(id) {
 }
 const html = fs.readFileSync(path.join(__dirname, '..', 'orbit-academy.html'), 'utf8');
 const src = html.match(/<script>\n([\s\S]*)<\/script>/)[1] +
-  '\n;globalThis.__V={G,LEVELS,UI,LBL,DEMO,EXP,SURF,CANNON,startLevel,startDemo,render,focusName,w2s,R_E,MU_E,hyp,EARTHART};\n';
+  '\n;globalThis.__V={G,LEVELS,UI,LBL,DEMO,EXP,SURF,CANNON,PACE,VIEW,predict,step,startLevel,startDemo,render,focusName,w2s,R_E,MU_E,hyp,EARTHART};\n';
 const els = {}, store = {};
 const doc = { getElementById(id) { return els[id] || (els[id] = elStub(id)); }, createElement: t => elStub(t),
   addEventListener() {}, body: elStub('body'), documentElement: elStub('html') };
@@ -133,6 +133,21 @@ for (let y = -1; y <= 1; y += 0.04) for (let x = -1; x <= 1; x += 0.04) { const 
 chk('the Earth shader makes oceans and continents, mostly ocean', ocean / n > 0.45 && land / n > 0.12,
   Math.round(100 * ocean / n) + '% ocean, ' + Math.round(100 * land / n) + '% land');
 chk('no ice at the equator (the rim, where every launch site is)', rimIce === 0, rimIce + ' icy samples at the rim');
+
+console.log('\n--- 7. the time director (rebuild phase 3) ---');
+{ const PACE = V.PACE;
+  V.startLevel(cn); chk('the cannon starts under the director', PACE.on, 'PACE.on=' + PACE.on);
+  const fly = v => { V.CANNON.set(v); V.CANNON.fire(); G.pred = V.predict(); let wall = 0, peak = 0;
+    while (!G.rest && wall < 60) { if (wall % 0.2 < 0.017) G.pred = V.predict(); V.step(1 / 60); wall += 1 / 60; peak = Math.max(peak, PACE.w); }
+    return { wall, peak }; };
+  const a = fly(2), b = fly(7.5);
+  chk('a slow shot lands in a few seconds of wall time', G.rest && a.wall > 0.6 && a.wall < 5, a.wall.toFixed(1) + ' s');
+  chk('a long shot lands in under eight seconds, not the 5 s × (100x cap) it took', b.wall < 8, b.wall.toFixed(1) + ' s, peak ' + Math.round(b.peak) + 'x');
+  V.CANNON.set(8); V.CANNON.fire(); G.pred = V.predict();
+  for (let i = 0; i < 240; i++) { if (i % 12 === 0) G.pred = V.predict(); V.step(1 / 60); }
+  chk('an orbit runs at about a lap per four seconds, far past the old 100x', PACE.w > 600, Math.round(PACE.w) + 'x');
+  const why = G.L.objectives[0].why();
+  chk('an orbit-first player is told why the lesson waits', /never lands/.test(why), why); }
 
 console.log(ok ? '\nVISUALS: ALL PASS' : '\nVISUALS: FAILURES ABOVE');
 process.exit(ok ? 0 : 1);

@@ -26,8 +26,15 @@ bindHold($('survRotR'),()=>INPUT.rotR=true,()=>INPUT.rotR=false);
 $('proBtn').onclick=()=>{ AUD.click(); setLock(G.S.lock==='pro'?null:'pro'); };
 $('retBtn').onclick=()=>{ AUD.click(); setLock(G.S.lock==='retro'?null:'retro'); };
 $('fineBtn').onclick=()=>{ AUD.click(); INPUT.fineLatch=!INPUT.fineLatch; press($('fineBtn'),INPUT.fineLatch); };
-$('warpUp').onclick=()=>{ AUD.click(); if(G.warpIdx<warpLadderMax(G.L)) G.warpIdx++; UI.syncWarp(); };
-$('warpDn').onclick=()=>{ AUD.click(); if(G.warpIdx>0) G.warpIdx--; UI.syncWarp(); };
+/* The time director yields to the first warp press, and + at the top rung hands it back. */
+function warpStep(d){ const L=G.L; if(!L) return;
+  if(PACE.on){ PACE.manual(); if(d<0&&G.warpIdx>0) G.warpIdx--; }
+  else if(d>0&&L.pace&&G.warpIdx>=warpLadderMax(L)) PACE.start(L);
+  else if(d>0){ if(G.warpIdx<warpLadderMax(L)) G.warpIdx++; }
+  else if(G.warpIdx>0) G.warpIdx--;
+  UI.syncWarp(); }
+$('warpUp').onclick=()=>{ AUD.click(); warpStep(1); };
+$('warpDn').onclick=()=>{ AUD.click(); warpStep(-1); };
 $('focusBtn').onclick=()=>{ AUD.click(); G.cam.auto=false; const l=focusList(); G.cam.focus=l[(l.indexOf(G.cam.focus)+1)%l.length];
   G.cam.panX=0;G.cam.panY=0; UI.syncFocus(); UI.toast(STR.f('camera',{name:focusName()})); };
 /* R15: a stray drag used to strand the camera with no way back short of cycling F through

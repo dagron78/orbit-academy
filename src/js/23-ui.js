@@ -89,24 +89,6 @@ const UI={
      for its own bar) and zero headlessly (fitHud is inert there) — the measured height
      only ever LIFTS text that a wrapped phone bar would otherwise cover (debt R6). */
   barClear(){ return narrowView()?this.fit.barH:0; },
-  /* Desktop toasts sit top-centre, which is where M11's Moon and M20's ship are. If the stack
-     covers the ship or a body in view, it drops to the bottom for as long as that is true. */
-  toastClear(){ const t=$('toasts'); if(!t||!t.getBoundingClientRect||!t.classList) return;
-    let low=false;
-    if(G.mode==='run'&&G.L&&G.S&&t.children&&t.children.length){
-      t.classList.remove('low'); const r=t.getBoundingClientRect();
-      const pts=[[G.S.x,G.S.y]].concat((G.L.rails||[]).filter(b=>!b.hidden).map(b=>railPos(b,G.S.t)));
-      low=r.width>0&&r.width<W*0.8&&pts.some(([x,y])=>{ const [sx,sy]=w2s(x,y);
-        return sx>r.left-24&&sx<r.left+r.width+24&&sy>r.top-24&&sy<r.top+r.height+24; });
-    }
-    t.classList.toggle('low',low);
-    // dropped, it stacks ABOVE whatever owns the bottom centre (the step card, a pod)
-    let top=H-112;
-    if(low) for(const id of ['tutPrompt','surveyPod','nodePod','cannonPod']){ const e=$(id);
-      if(!e||!e.getBoundingClientRect||!e.style||e.style.display==='none') continue;
-      const q=e.getBoundingClientRect();
-      if(q.width&&q.width<W*0.8&&q.left<W/2+160&&q.left+q.width>W/2-160) top=Math.min(top,q.top); }
-    t.style.bottom=low?(H-top+8)+'px':''; },
   buildMission(){
     const L=G.L;
     if(L&&L.cannon){ CANNON.reset(); CANNON.arm(); }
@@ -244,12 +226,15 @@ const UI={
       .filter(Boolean).join(', ');
     return this.announce(say,now);
   },
-  syncWarp(){ $('warpVal').textContent=G.L&&G.L.survey?'AUTO · SURVEY':warpVal().toLocaleString('en-US')+'×'; },
+  syncWarp(){ $('warpVal').textContent=G.L&&G.L.survey?'AUTO · SURVEY'
+    :PACE.on?'AUTO '+(PACE.w<10?PACE.w.toFixed(1):Math.round(PACE.w).toLocaleString('en-US'))+'×'
+    :warpVal().toLocaleString('en-US')+'×'; },
   syncFocus(){ $('focusVal').textContent=focusName(); },
   hudTimer:0,
   updateHud(){
     const L=G.L,S=G.S;
     if(!L||!S||G.demo) return;
+    if(PACE.on) this.syncWarp();      // the director's warp moves continuously
     /* R15: the recenter chip appears only once the camera is genuinely off its focus.
        This is its one writer, at the HUD's own 8 Hz. */
     { const rc=$('recenterBtn'), off=Math.abs(G.cam.panX)+Math.abs(G.cam.panY)>40||(G.L&&G.L.cannon&&!G.cam.auto);   // the cannon: back to auto-framing
@@ -312,7 +297,11 @@ const UI={
     if(L.tut&&!G.over){
       const i=G.objDone.findIndex(d=>!d);
       if(i>=0){ tp.style.display='block';
-        $('tutText').innerHTML='<b>'+(L.tutTitle||'FLIGHT SCHOOL')+' — STEP '+(i+1)+' OF '+L.objectives.length+'</b>'+forTouch(L.objectives[i].label); }
+        const sk=L.n+':'+i;      // a new step slides in, so the eye goes to it
+        if(this.stepKey!==sk){ this.stepKey=sk; if(tp.classList){ tp.classList.remove('fresh'); void tp.offsetWidth; tp.classList.add('fresh'); } }
+        const why=L.objectives[i].why?L.objectives[i].why(S):'';
+        $('tutText').innerHTML='<b>'+(L.tutTitle||'FLIGHT SCHOOL')+' — STEP '+(i+1)+' OF '+L.objectives.length+'</b>'+forTouch(L.objectives[i].label)
+          +(why?'<span class="why">'+forTouch(why)+'</span>':''); }
       else tp.style.display='none';
     } else tp.style.display='none';
     // survey coaching: name the method in the house voice as the state changes

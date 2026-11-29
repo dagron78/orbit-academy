@@ -60,9 +60,9 @@ const KEP={
       const eq=Math.abs(a-b)/Math.max(a,b)<0.03;
       ctx.font='10px monospace'; ctx.textAlign='center';
       ctx.fillStyle='rgba(217,228,245,0.85)';
-      ctx.fillText('KEPLER II — EQUAL AREAS IN EQUAL TIMES · EACH SLICE 1/'+this.N+' OF A LAP',W/2,H-136);
+      ctx.fillText('KEPLER II — EQUAL AREAS IN EQUAL TIMES · EACH SLICE 1/'+this.N+' OF A LAP',VIEW.cx(),(VIEW.h?VIEW.y+VIEW.h:H-100)-36);
       ctx.fillStyle=eq?PC.a('good',0.9):PC.a('amber',0.9);
-      ctx.fillText('THIS SLICE '+this.fmtA(a)+' · PREVIOUS '+this.fmtA(b)+(eq?' — EQUAL ✓':''),W/2,H-122);
+      ctx.fillText('THIS SLICE '+this.fmtA(a)+' · PREVIOUS '+this.fmtA(b)+(eq?' — EQUAL ✓':''),VIEW.cx(),(VIEW.h?VIEW.y+VIEW.h:H-100)-22);
       ctx.textAlign='left';
     }
   },

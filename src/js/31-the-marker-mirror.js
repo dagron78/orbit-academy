@@ -192,9 +192,9 @@ window.addEventListener('keydown',e=>{
   if(k==='shift') INPUT.fine=true;
   if(k==='q') setLock(G.S.lock==='pro'?null:'pro');
   if(k==='e') setLock(G.S.lock==='retro'?null:'retro');
-  if(k==='.'){ if(G.warpIdx<warpLadderMax(G.L)) G.warpIdx++; UI.syncWarp(); }
-  if(k===','){ if(G.warpIdx>0) G.warpIdx--; UI.syncWarp(); }
-  if(k==='x'){ G.warpIdx=0; UI.syncWarp(); }
+  if(k==='.') warpStep(1);
+  if(k===',') warpStep(-1);
+  if(k==='x'){ PACE.manual(); G.warpIdx=0; UI.syncWarp(); }
   if(k==='f'){ if(e.shiftKey) recenterCam(); else $('focusBtn').onclick(); }
   if(k==='k') KEP.toggle();
   if(k==='j'&&G.node) setLock(G.S.lock==='node'?null:'node');

@@ -16,6 +16,12 @@
      to prevent. MIRROR is the one writer. -->
 <div id="trkMirror" class="srOnly" role="group" aria-label="Trajectory annotations"></div>
 
+<!-- The rails (rebuild phase 2). On a desktop the flight panels stack in two columns at the
+     window's edges instead of floating wherever their own CSS put them, so no panel can land
+     on another — and VIEW measures what the rails leave and the camera frames the scene into
+     that rect, so no panel lands on the scene either. On a phone the rails are display:contents
+     and every panel keeps its own phone placement. -->
+<div class="rail" id="railL">
 <div class="hud" id="missionPanel" style="display:none">
   <div class="eyebrow pkeep" id="mpTag"></div>
   <div id="mpMini" class="pkeep"></div>
@@ -30,15 +36,16 @@
   <button id="briefBtn">ⓘ BRIEFING</button>
 </div>
 
+<div class="hud" id="tutPrompt"><div id="tutText"></div></div>
+<div class="hud" id="toasts"></div>
+</div>
+
+<div class="rail" id="railR">
 <div class="hud" id="telemetry" style="display:none">
   <div class="tsec pkeep" id="telTitle" data-explain="soi">ORBIT · EARTH</div>
   <table id="telTable"></table>
 </div>
 
-<div class="hud" id="telStrip" style="display:none"></div>
-
-<div class="hud" id="toasts"></div>
-<div class="hud" id="tutPrompt"><div id="tutText"></div></div>
 
 <div class="hud" id="cannonPod" style="display:none">
   <div class="ntitle pkeep">💫 MUZZLE SPEED</div>
@@ -76,6 +83,9 @@
     <button class="kbtn" id="nodeClearBtn" aria-label="Clear maneuver node">✕<small>CLEAR</small></button>
   </div>
 </div>
+</div>
+
+<div class="hud" id="telStrip" style="display:none"></div>
 
 <div class="hud" id="bottomBar" style="display:none">
   <div class="pod" id="dvPod" data-explain="dv">

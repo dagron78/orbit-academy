@@ -2,11 +2,50 @@
 function thrustVec(S,L,eff){
   return [Math.cos(S.att)*eff, Math.sin(S.att)*eff];
 }
+/* THE TIME DIRECTOR (rebuild phase 3). A lesson that declares `pace` gets a clock that is
+   paced by what is about to happen instead of a warp dial with a ceiling. The cannon's ceiling
+   was 100x, which made a landing shot quick and a shot that never lands a 53-second lap, and
+   nothing on screen said why the lesson had stopped moving.
+
+     pace.sec   wall seconds to close on the next event: the warp is (time to event)/sec, so a
+                shot launches near real time, rushes the dull middle and slows for the landing
+     pace.lap   wall seconds per lap when nothing is coming (a closed orbit)
+     pace.min / pace.max   the clamp
+
+   The only event read today is the ground, from the prediction the line is drawn from. Thrust,
+   air and a pending node still cap the clock exactly as they cap the dial. Touching the warp
+   keys hands the clock back to the player (manual); pressing + at the top rung, R, or a new
+   level returns it. */
+const PACE={
+  on:false, w:1, at:0,
+  start(L){ this.on=!!(L&&L.pace); this.w=this.on?(L.pace.min||1):1; this.at=0; },
+  manual(){ if(!this.on) return; this.on=false;
+    let i=0; while(i<warpLadderMax(G.L)&&WARP_LADDER[i+1]<=this.w) i++; G.warpIdx=i; },
+  want(L,S){ const pc=L.pace, P=G.pred;
+    let te=Infinity;
+    if(P&&P.ts&&P.ts.length){ const n=P.pts.length;
+      if(hyp(P.pts[n-2],P.pts[n-1])<L.central.R+(L.predFloor!==undefined?L.predFloor:40)+5) te=P.ts[P.ts.length-1]-S.t; }
+    let w;
+    if(te<Infinity) w=Math.max(0,te)/(pc.sec||1.5);
+    else { const o=elements(L.mu,S.x,S.y,S.vx,S.vy); w=o.T?o.T/(pc.lap||5):(pc.max||1000); }
+    return clamp(w,pc.min||1,pc.max||1e4); },
+  tick(L,S,realDt){ if(!this.on) return this.w;
+    const want=G.rest?(L.pace.min||1):this.want(L,S);
+    const k=1-Math.exp(-Math.min(realDt,0.1)*(want<this.w?6:2.5));   // brake harder than it rushes
+    this.w=Math.exp(Math.log(this.w)+(Math.log(want)-Math.log(this.w))*k);
+    return this.w; }
+};
+/* One cap, two clocks: the director's continuous warp is clipped, the player's dial steps down. */
+function capWarp(warp,cap,msg){
+  if(warp<=cap) return warp;
+  if(PACE.on){ PACE.w=Math.min(PACE.w,cap); return cap; }
+  while(warpVal()>cap&&G.warpIdx>0)G.warpIdx--;
+  if(msg) UI.toast(msg,'warn'); UI.syncWarp(); return warpVal(); }
 function step(realDt){
   const L=G.L,S=G.S;
   if(!L||!S) return;
   const demoWarp=G.demo?DEMO.WARP:0;
-  let warp=demoWarp||warpVal();
+  let warp=demoWarp||(PACE.on?PACE.tick(L,S,realDt):warpVal());
   if(L.survey&&!G.demo) warp=25000000; // ~27 seconds of orbital motion; clues hold for reading
   const thr=INPUT.thrust&&!G.demo&&S.dvLeft>0;
   /* An ion engine burns for weeks: a level may raise the thrust-warp ceiling
@@ -14,8 +53,9 @@ function step(realDt){
      existing level keeps 50× and 0.35 s, and flyRecording honours both the same way. */
   const thrWarpMax=L.thrustWarpMax||THRUST_WARP_MAX;
   if(thr&&warp>thrWarpMax){
-    while(warpVal()>thrWarpMax&&G.warpIdx>0)G.warpIdx--;
-    warp=warpVal(); UI.toast(STR.f('warpLimited',{warp:warp}),'warn'); UI.syncWarp();
+    if(PACE.on) warp=capWarp(warp,thrWarpMax);
+    else { while(warpVal()>thrWarpMax&&G.warpIdx>0)G.warpIdx--;
+      warp=warpVal(); UI.toast(STR.f('warpLimited',{warp:warp}),'warn'); UI.syncWarp(); }
   }
   /* THE ATMOSPHERE (P6): dense air is stiff, and a drag pass at 250,000× would be over
      between two frames. Near an atmosphere the clock eases the way it already does for
@@ -24,15 +64,13 @@ function step(realDt){
     const hAtm=hyp(S.x,S.y)-L.central.R;
     if(hAtm<L.central.atm.top*4){
       const cap=L.warpAtmo||50;
-      if(warp>cap){ while(warpVal()>cap&&G.warpIdx>0)G.warpIdx--;
-        warp=warpVal(); UI.toast(STR.warpAtmo,'warn'); UI.syncWarp(); }
+      warp=capWarp(warp,cap,STR.warpAtmo);
     }
   }
   // ease warp down on approach to a maneuver node so it can't be overshot
   if(G.node&&!G.demo&&S.t<G.node.t){
     const cap=Math.max(2,(G.node.t-S.t)/6);
-    if(warp>cap){ while(warpVal()>cap&&G.warpIdx>0)G.warpIdx--;
-      warp=warpVal(); UI.toast(STR.warpEasing,'warn'); UI.syncWarp(); }
+    warp=capWarp(warp,cap,STR.warpEasing);
   }
   let remain=warp*Math.min(realDt,0.06);
   let steps=0;

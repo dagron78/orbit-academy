@@ -12,7 +12,7 @@ ROUTE.apply();
 if(!ROUTE.deep&&!ROUTE.min&&!ROUTE.isNewPlayer())
   HINTS.show('journey',STR.hintJourney);
 
-let lastHud=0, lastFit=0, lastToastFit=0;
+let lastHud=0, lastFit=0;
 function frame(now){
   const realDt=Math.min((now-(G.lastFrame||now))/1000,0.1);
   G.lastFrame=now;
@@ -22,7 +22,6 @@ function frame(now){
      card, the readouts and the controls from landing on each other. Costs nothing on a
      desktop, where no rule reads those vars. */
   if(now-lastFit>500&&narrowView()){ UI.fitHud(); lastFit=now; }
-  if(now-lastToastFit>500&&!narrowView()){ lastToastFit=now; UI.toastClear(); }
   if(G.mode==='well'){ WELL.frame(realDt); requestAnimationFrame(frame); return; }
   if(G.mode==='hole'){ HOLE.frame(realDt); requestAnimationFrame(frame); return; }
   if(G.mode==='wander'){ WAND.frame(realDt); requestAnimationFrame(frame); return; }

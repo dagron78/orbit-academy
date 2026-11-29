@@ -679,6 +679,72 @@
        cannot design (P5; same lesson .bigbtn taught slice 5) */
     .dsRow input,.dsRow select{min-height:44px}
   }
+  /* ---------- the flight layout (rebuild phase 2) ----------
+     Desktop: two rails of glass at the window's edges and the dock along the bottom. Panels
+     stack inside their rail, so they cannot overlap each other, and VIEW (camera & render)
+     centres and frames the scene in the rect the rails leave, so they do not sit on it either.
+     Narrow: the rails are display:contents and the phone rules above place every panel. */
+  .rail{display:contents}
+  @media (min-width:761px){
+    .rail{display:flex;flex-direction:column;gap:10px;position:fixed;z-index:5;pointer-events:none;
+      top:12px;bottom:calc(var(--barH,84px) + 4px);overflow:hidden}
+    #railL{left:12px;width:304px}
+    #railR{right:12px;width:236px}
+    #railL>.hud,#railR>.hud{position:relative;inset:auto;transform:none;margin:0;flex:0 0 auto;
+      width:100%;max-width:none;min-width:0;border-radius:12px;
+      background:linear-gradient(180deg,rgba(var(--inkRGB),.035),rgba(var(--inkRGB),0) 40%),var(--panel);
+      border:1px solid var(--line);backdrop-filter:blur(12px) saturate(1.25);
+      box-shadow:0 12px 32px rgba(0,0,0,.32),inset 0 1px 0 rgba(var(--inkRGB),.05)}
+    /* a collapsed panel is a chip, as wide as its title, so it gives the scene back its room */
+    #railL>.hud.clps,#railR>.hud.clps{width:auto;align-self:flex-start}
+    #railR>.hud.clps{align-self:flex-end}
+
+    /* Words to read are set in the sans; numbers and labels stay in the mono. */
+    #objectives{font-family:var(--sans);font-size:12.5px;line-height:1.5}
+    #objectives li{margin:0 0 5px}
+    #railL>#tutPrompt{text-align:left;font-family:var(--sans);font-size:14px;line-height:1.5;
+      color:var(--ink);padding:12px 40px 13px 15px;border-color:rgba(var(--amberRGB),.6);
+      background:linear-gradient(180deg,rgba(var(--amberRGB),.10),rgba(var(--amberRGB),.02)),var(--panel2);
+      box-shadow:0 12px 32px rgba(0,0,0,.32),0 0 0 1px rgba(var(--amberRGB),.12),0 0 28px rgba(var(--amberRGB),.10)}
+    #railL>#tutPrompt b{font-family:var(--mono);color:var(--amber);font-size:10px;letter-spacing:.1em;margin-bottom:6px}
+    #railL>#tutPrompt.clps{padding:8px 40px 8px 12px}
+    #railL>#tutPrompt.fresh{animation:stepIn .6s ease}
+    @keyframes stepIn{0%{transform:translateX(-14px);opacity:0}100%{transform:none;opacity:1}}
+
+    /* Toasts are a short log under the step card rather than a stack across the scene. */
+    #railL>#toasts{background:none;border:0;box-shadow:none;backdrop-filter:none;
+      display:flex;flex-direction:column;gap:6px;align-items:stretch}
+    #railL>#toasts .toast{max-width:none;text-align:left;font-family:var(--sans);font-size:12.5px;
+      line-height:1.45;padding:8px 12px;border-radius:9px;backdrop-filter:blur(10px)}
+
+    #railR>#telemetry{padding:11px 13px}
+    #railR>#cannonPod,#railR>#nodePod{padding:11px 13px}
+    #railR>#surveyPod{padding:11px 13px}
+    #railR>#surveyPod.abeam{border-color:var(--good)}
+
+    /* the dock: one strip of glass rather than three islands */
+    #bottomBar{padding:8px 12px;align-items:center;
+      background:linear-gradient(0deg,rgba(var(--bgRGB),.92),rgba(var(--bgRGB),.55) 70%,rgba(var(--bgRGB),0))}
+    #bottomBar .pod{border-radius:12px;backdrop-filter:blur(12px) saturate(1.25)}
+  }
+  body.reduceMotion #railL>#tutPrompt.fresh{animation:none}
+  @media (prefers-reduced-motion: reduce){ #railL>#tutPrompt.fresh{animation:none} }
+  @media (min-width:761px){ #railL>#missionPanel .eyebrow,#railR>#telemetry .tsec{padding-right:28px} }
+  /* Prose in the sans everywhere, phone included: the mono at 12px was the hardest text in
+     the game to read, and it was the text that says what to do next. */
+  #tutPrompt{font-family:var(--sans);font-size:14px;color:var(--ink)}
+  #tutPrompt b{font-family:var(--mono);color:var(--amber)}
+  .toast{font-family:var(--sans);font-size:12.5px;line-height:1.4}
+  .toast.pick{font-family:var(--mono)}
+  /* the step card's "why": what is holding the lesson, when something is */
+  #tutPrompt .why{display:block;margin-top:8px;padding-top:8px;border-top:1px solid rgba(var(--amberRGB),.25);
+    color:var(--amber);font-size:13px}
+  /* On a phone the mission panel with its predict card open ran under the bar and off the top
+     of the strip. It is a question the player answers before flying, so it may cover the scene
+     for that moment, but it stops at the bar and scrolls instead of overrunning it. */
+  @media (max-width:760px){
+    #missionPanel,#missionPanel:has(#cPredict.on){max-height:calc(100dvh - var(--stripH,52px) - var(--barH,150px) - 22px);overflow-y:auto;pointer-events:auto}
+  }
 </style>
 
 <!-- tabindex so the flight keys have somewhere to live. Tabbing to a bar control moves focus
@@ -698,6 +764,12 @@
      to prevent. MIRROR is the one writer. -->
 <div id="trkMirror" class="srOnly" role="group" aria-label="Trajectory annotations"></div>
 
+<!-- The rails (rebuild phase 2). On a desktop the flight panels stack in two columns at the
+     window's edges instead of floating wherever their own CSS put them, so no panel can land
+     on another — and VIEW measures what the rails leave and the camera frames the scene into
+     that rect, so no panel lands on the scene either. On a phone the rails are display:contents
+     and every panel keeps its own phone placement. -->
+<div class="rail" id="railL">
 <div class="hud" id="missionPanel" style="display:none">
   <div class="eyebrow pkeep" id="mpTag"></div>
   <div id="mpMini" class="pkeep"></div>
@@ -712,15 +784,16 @@
   <button id="briefBtn">ⓘ BRIEFING</button>
 </div>
 
+<div class="hud" id="tutPrompt"><div id="tutText"></div></div>
+<div class="hud" id="toasts"></div>
+</div>
+
+<div class="rail" id="railR">
 <div class="hud" id="telemetry" style="display:none">
   <div class="tsec pkeep" id="telTitle" data-explain="soi">ORBIT · EARTH</div>
   <table id="telTable"></table>
 </div>
 
-<div class="hud" id="telStrip" style="display:none"></div>
-
-<div class="hud" id="toasts"></div>
-<div class="hud" id="tutPrompt"><div id="tutText"></div></div>
 
 <div class="hud" id="cannonPod" style="display:none">
   <div class="ntitle pkeep">💫 MUZZLE SPEED</div>
@@ -758,6 +831,9 @@
     <button class="kbtn" id="nodeClearBtn" aria-label="Clear maneuver node">✕<small>CLEAR</small></button>
   </div>
 </div>
+</div>
+
+<div class="hud" id="telStrip" style="display:none"></div>
 
 <div class="hud" id="bottomBar" style="display:none">
   <div class="pod" id="dvPod" data-explain="dv">
@@ -1935,6 +2011,15 @@ const CANNON={
     this.v=Math.round(clamp(v,this.MIN,this.MAX)/st)*st; },
   nudge(d,coarse){ this.set(this.v+d*(coarse?this.COARSE:this.STEP)); },
   /* Downrange along the surface from the muzzle, which sits at angle +90 deg. */
+  /* Why the lesson is not moving, said on the step card. The steps go in Newton's order, but a
+     player can fire them in any order: a first shot at 8 km/s used to circle the planet with
+     every step still open and the screen silent. The beat is kept; this says what is left. */
+  why(i){ const b=this.beats;
+    if(!this.shots) return '';
+    if(b.orbit&&!G.rest) return 'This one never lands: it is in orbit, which is the last step, and it is saved. To see the first two, bring the speed down and fire again.';
+    if(b.orbit) return 'Your orbit is saved for the last step. Now the slow shots, to see where it came from.';
+    if(i===1&&this.lastKm!==null&&G.rest) return 'Last shot: '+fmtKm(this.lastKm)+' around. Faster still.';
+    return ''; },
   downrange(S){ return Math.abs(normDeg((Math.atan2(S.y,S.x)-Math.PI/2)/DEG))*DEG*R_E; },
 };
 
@@ -1950,6 +2035,7 @@ const LEVELS=[
   central:EARTH_CENTRAL, rails:[], maxR:5e5, burnupAlt:-1, predFloor:2,
   dv:0, stars:[1e9,1e9], accel:0, warpMax:100, warp0:3, zoom0:0.05, focus0:'earthc',
   predHorizon:9000, predEvery:200,
+  pace:{sec:1.3, lap:4, min:4, max:3000},   // every shot about four seconds; an orbit, a lap every four (PACE)
   strip:['ALT','VEL'],          // the two numbers every shot is read by — see stripRowsFor
   /* Fired to the RIGHT: ▶ / → raise the muzzle speed, so "more" has to send the ball farther
      right. It used to fly left (the campaign's CCW default), and pushing right threw it farther
@@ -1959,9 +2045,9 @@ const LEVELS=[
             ['LAST',CANNON.lastKm===null?'—':fmtKm(CANNON.lastKm)]],
   objectives:[
    {label:'Aim low and FIRE (⏎) — a slow shot falls and lands, like anything thrown', sticky:true,
-    test:()=>CANNON.beats.fell},
+    test:()=>CANNON.beats.fell, why:()=>CANNON.why(0)},
    {label:'Wind the MUZZLE speed up (← →, hold SHIFT for big steps) and fire again — slide the landing point at least 1,000 km around the planet', sticky:true, needsPrev:true,
-    test:()=>CANNON.beats.far},
+    test:()=>CANNON.beats.far, why:()=>CANNON.why(1)},
    {label:'Keep going. Find the speed where the ground curves away as fast as you fall, and it never lands', sticky:true, needsPrev:true,
     test:()=>CANNON.beats.orbit}],
   /* Galileo's control experiment survives the fold: a ball simply DROPPED from the muzzle at
@@ -1994,6 +2080,7 @@ const LEVELS=[
   central:EARTH_CENTRAL, rails:[], maxR:5e5, burnupAlt:-1,
   dv:400, stars:[1e9,1e9], accel:0.02, warpMax:100, zoom0:0.045, focus0:'earthc',
   predHorizon:9000, predEvery:200,
+  pace:{lap:8, min:3, max:1500},   // a lap every eight seconds: long enough to watch the far side move (PACE)
   setup(){ const r=R_E+400; return {x:0,y:r,vx:-circ(r),vy:0,att:null,lock:'pro'}; },
   objectives:[
    {label:'You are on a perfect circle — the cyan ring. Give one short THRUST burst and watch the FAR side of the ring bulge outward', sticky:true,
@@ -3438,7 +3525,7 @@ const G={
 };
 const INPUT={thrust:false,rotL:false,rotR:false,fine:false,fineLatch:false};
 
-function warpVal(){ return WARP_LADDER[G.warpIdx]; }
+function warpVal(){ return PACE.on&&!G.demo?PACE.w:WARP_LADDER[G.warpIdx]; }   // the director's, while it drives
 function warpLadderMax(L){ let i=WARP_LADDER.length-1; while(WARP_LADDER[i]>L.warpMax)i--; return i; }
 
 /* One-time contextual hints: teach each tool at the mission where it first matters,
@@ -3479,6 +3566,7 @@ function startLevel(L){
      969 s at 7.75, so at real time the lesson would be the very "watch a number not move"
      problem it exists to fix. It opens wound on, and the ladder is still the player's. */
   G.warpIdx=L.warp0!==undefined?Math.min(L.warp0,warpLadderMax(L)):0;
+  PACE.start(L);
   G.over=null; G.rest=null; G.particles.length=0; G.pred=null; G.predAt=-1e9;
   REC.start();                              // every run is recorded; keeping it is endLevel's call
   G.run=null;
@@ -3512,6 +3600,7 @@ function startLevel(L){
      wider than the screen, with its muzzle under the HUD. Scale the opening frame to the width. */
   G.cam.zoom=L.zoom0*(narrowView()?Math.min(1,(window.innerWidth||1024)/600):1); G.cam.focus=L.focus0||'ship'; G.cam.panX=0; G.cam.panY=0;
   G.cam.auto=!!L.cannon; G.cam.ac=null; G.cam.at=0;   // the cannon frames its own shots (camAuto)
+  VIEW.snap();
   UI.syncFocus();
   G.demo=false;
   KEP.reset(); NODE.clear(); G.predPulse=0;
@@ -3565,7 +3654,7 @@ function startDemo(){
   L.mu=MU_E; G.L=L;
   const r=DEMO.R;
   G.S={t:0,x:0,y:r,vx:-Math.sqrt(MU_E/r),vy:0,att:Math.PI,lock:'pro',dvLeft:0,dvUsed:0,flags:{},trail:[],trailAcc:0};
-  G.objDone=[]; G.warpIdx=0; G.demo=true; G.pred=null;
+  G.objDone=[]; G.warpIdx=0; G.demo=true; G.pred=null; PACE.on=false;
   G.cam={cx:0,cy:0,zoom:0.1,focus:'earthc',panX:0,panY:0};
   demoFit();
 }
@@ -3579,11 +3668,50 @@ LEVELS.forEach(L=>{ L.mu=L.central.mu; });
 function thrustVec(S,L,eff){
   return [Math.cos(S.att)*eff, Math.sin(S.att)*eff];
 }
+/* THE TIME DIRECTOR (rebuild phase 3). A lesson that declares `pace` gets a clock that is
+   paced by what is about to happen instead of a warp dial with a ceiling. The cannon's ceiling
+   was 100x, which made a landing shot quick and a shot that never lands a 53-second lap, and
+   nothing on screen said why the lesson had stopped moving.
+
+     pace.sec   wall seconds to close on the next event: the warp is (time to event)/sec, so a
+                shot launches near real time, rushes the dull middle and slows for the landing
+     pace.lap   wall seconds per lap when nothing is coming (a closed orbit)
+     pace.min / pace.max   the clamp
+
+   The only event read today is the ground, from the prediction the line is drawn from. Thrust,
+   air and a pending node still cap the clock exactly as they cap the dial. Touching the warp
+   keys hands the clock back to the player (manual); pressing + at the top rung, R, or a new
+   level returns it. */
+const PACE={
+  on:false, w:1, at:0,
+  start(L){ this.on=!!(L&&L.pace); this.w=this.on?(L.pace.min||1):1; this.at=0; },
+  manual(){ if(!this.on) return; this.on=false;
+    let i=0; while(i<warpLadderMax(G.L)&&WARP_LADDER[i+1]<=this.w) i++; G.warpIdx=i; },
+  want(L,S){ const pc=L.pace, P=G.pred;
+    let te=Infinity;
+    if(P&&P.ts&&P.ts.length){ const n=P.pts.length;
+      if(hyp(P.pts[n-2],P.pts[n-1])<L.central.R+(L.predFloor!==undefined?L.predFloor:40)+5) te=P.ts[P.ts.length-1]-S.t; }
+    let w;
+    if(te<Infinity) w=Math.max(0,te)/(pc.sec||1.5);
+    else { const o=elements(L.mu,S.x,S.y,S.vx,S.vy); w=o.T?o.T/(pc.lap||5):(pc.max||1000); }
+    return clamp(w,pc.min||1,pc.max||1e4); },
+  tick(L,S,realDt){ if(!this.on) return this.w;
+    const want=G.rest?(L.pace.min||1):this.want(L,S);
+    const k=1-Math.exp(-Math.min(realDt,0.1)*(want<this.w?6:2.5));   // brake harder than it rushes
+    this.w=Math.exp(Math.log(this.w)+(Math.log(want)-Math.log(this.w))*k);
+    return this.w; }
+};
+/* One cap, two clocks: the director's continuous warp is clipped, the player's dial steps down. */
+function capWarp(warp,cap,msg){
+  if(warp<=cap) return warp;
+  if(PACE.on){ PACE.w=Math.min(PACE.w,cap); return cap; }
+  while(warpVal()>cap&&G.warpIdx>0)G.warpIdx--;
+  if(msg) UI.toast(msg,'warn'); UI.syncWarp(); return warpVal(); }
 function step(realDt){
   const L=G.L,S=G.S;
   if(!L||!S) return;
   const demoWarp=G.demo?DEMO.WARP:0;
-  let warp=demoWarp||warpVal();
+  let warp=demoWarp||(PACE.on?PACE.tick(L,S,realDt):warpVal());
   if(L.survey&&!G.demo) warp=25000000; // ~27 seconds of orbital motion; clues hold for reading
   const thr=INPUT.thrust&&!G.demo&&S.dvLeft>0;
   /* An ion engine burns for weeks: a level may raise the thrust-warp ceiling
@@ -3591,8 +3719,9 @@ function step(realDt){
      existing level keeps 50× and 0.35 s, and flyRecording honours both the same way. */
   const thrWarpMax=L.thrustWarpMax||THRUST_WARP_MAX;
   if(thr&&warp>thrWarpMax){
-    while(warpVal()>thrWarpMax&&G.warpIdx>0)G.warpIdx--;
-    warp=warpVal(); UI.toast(STR.f('warpLimited',{warp:warp}),'warn'); UI.syncWarp();
+    if(PACE.on) warp=capWarp(warp,thrWarpMax);
+    else { while(warpVal()>thrWarpMax&&G.warpIdx>0)G.warpIdx--;
+      warp=warpVal(); UI.toast(STR.f('warpLimited',{warp:warp}),'warn'); UI.syncWarp(); }
   }
   /* THE ATMOSPHERE (P6): dense air is stiff, and a drag pass at 250,000× would be over
      between two frames. Near an atmosphere the clock eases the way it already does for
@@ -3601,15 +3730,13 @@ function step(realDt){
     const hAtm=hyp(S.x,S.y)-L.central.R;
     if(hAtm<L.central.atm.top*4){
       const cap=L.warpAtmo||50;
-      if(warp>cap){ while(warpVal()>cap&&G.warpIdx>0)G.warpIdx--;
-        warp=warpVal(); UI.toast(STR.warpAtmo,'warn'); UI.syncWarp(); }
+      warp=capWarp(warp,cap,STR.warpAtmo);
     }
   }
   // ease warp down on approach to a maneuver node so it can't be overshot
   if(G.node&&!G.demo&&S.t<G.node.t){
     const cap=Math.max(2,(G.node.t-S.t)/6);
-    if(warp>cap){ while(warpVal()>cap&&G.warpIdx>0)G.warpIdx--;
-      warp=warpVal(); UI.toast(STR.warpEasing,'warn'); UI.syncWarp(); }
+    warp=capWarp(warp,cap,STR.warpEasing);
   }
   let remain=warp*Math.min(realDt,0.06);
   let steps=0;
@@ -4453,7 +4580,7 @@ function camAuto(now){
   add(S.x,S.y);
   y0=Math.min(y0,R_E-60);                               // keep a strip of ground in view
   const bw=Math.max(x1-x0,300), bh=Math.max(y1-y0,200);
-  const zt=clamp(Math.min(W*0.62/bw,H*0.52/bh),L.zoom0*(narrowView()?Math.min(1,W/600):1),0.55);
+  const zt=clamp(Math.min((VIEW.w||W)*0.72/bw,(VIEW.h||H)*0.62/bh),L.zoom0*(narrowView()?Math.min(1,W/600):1),0.55);
   const cx=(x0+x1)/2, cy=(y0+y1)/2;
   const dt=G.cam.at?Math.min(0.1,(now-G.cam.at)/1000):1; G.cam.at=now;
   const k=1-Math.exp(-dt*2.2);
@@ -4474,7 +4601,41 @@ function focusPos(){
 function focusName(){ return G.cam.auto&&G.L&&G.L.cannon?'AUTO':G.cam.focus==='ship'?'SHIP'
   :(G.cam.focus==='earthc'||G.cam.focus==='sunc')?(G.L?G.L.central.name:'EARTH')   // 'sunc' read "SUNC"
   :G.cam.focus.toUpperCase(); }
-function w2s(x,y){ return [ (W/2+G.cam.panX+(x-G.cam.cx)*G.cam.zoom)*1, (H/2+G.cam.panY-(y-G.cam.cy)*G.cam.zoom)*1 ]; }
+/* The scene rect (rebuild phase 2): the part of the window no flight panel covers. The camera
+   centres here instead of on the window, and camAuto frames into it, so the HUD frames the
+   scene rather than sitting on it. Measured at 2 Hz from the rails (desktop) or the strip, bar,
+   step card and pods (phone); eased per frame so a panel collapsing glides the scene over
+   instead of jumping it. Headless there is no layout and the rect is simply the window. */
+const VIEW={x:0,y:0,w:0,h:0, t:null, at:-1e9, eAt:0,
+  LEFT:['missionPanel','tutPrompt','toasts'], RIGHT:['telemetry','cannonPod','nodePod','surveyPod'],
+  BOTTOM:['tutPrompt','cannonPod','nodePod','surveyPod'],
+  rect(id){ const e=$(id); if(!e||!e.getBoundingClientRect||!e.style||e.style.display==='none') return null;
+    const r=e.getBoundingClientRect(); return r&&r.width&&r.height&&r.height<H*0.9?r:null; },
+  target(){ let x0=0,x1=W,y0=0,y1=H;
+    if(UI.hudOn&&!G.demo){
+      if(!narrowView()){
+        for(const id of this.LEFT){ const r=this.rect(id); if(r&&r.left<W/2) x0=Math.max(x0,r.right); }
+        for(const id of this.RIGHT){ const r=this.rect(id); if(r&&r.left>W/2) x1=Math.min(x1,r.left); }
+      } else {
+        const s=this.rect('telStrip'); if(s) y0=s.bottom;
+        for(const id of this.BOTTOM){ const r=this.rect(id); if(r&&r.top>H*0.4) y1=Math.min(y1,r.top); }
+      }
+      const b=UI.fit&&UI.fit.barH; if(b) y1=Math.min(y1,H-b);
+      if(x1-x0<W*0.45){ x0=0; x1=W; }      // a rail that ate the screen is not a frame
+      if(y1-y0<H*0.4){ y0=0; y1=H; }
+    }
+    return [x0,y0,x1-x0,y1-y0]; },
+  update(now){
+    if(!this.t||now-this.at>500||this.tW!==W||this.tH!==H){ this.at=now; this.tW=W; this.tH=H;
+      const fresh=!this.t; this.t=this.target(); if(fresh) [this.x,this.y,this.w,this.h]=this.t; }
+    const dt=Math.min(0.1,Math.max(0,(now-(this.eAt||now))/1000)); this.eAt=now;
+    const k=1-Math.exp(-dt*6), [x,y,w,h]=this.t;
+    this.x+=(x-this.x)*k; this.y+=(y-this.y)*k; this.w+=(w-this.w)*k; this.h+=(h-this.h)*k;
+    if(!this.w||!this.h){ this.x=0; this.y=0; this.w=W; this.h=H; } },
+  snap(){ this.t=null; this.at=-1e9; },        // a new level: measure now, no glide from the last one
+  cx(){ return (this.w?this.x+this.w/2:W/2); }, cy(){ return (this.h?this.y+this.h/2:H/2); }
+};
+function w2s(x,y){ return [ VIEW.cx()+G.cam.panX+(x-G.cam.cx)*G.cam.zoom, VIEW.cy()+G.cam.panY-(y-G.cam.cy)*G.cam.zoom ]; }
 
 /* Canvas labels used to land wherever their anchor put them: Pe on the retro marker, CA on
    Ap at the Moon, "(YOU)" on MARS, a ring's name under the telemetry panel. One placer per
@@ -4518,6 +4679,7 @@ function render(now){
   const L=G.L,S=G.S;
   ctx.setTransform(DPR,0,0,DPR,0,0);
   ctx.fillStyle=PC.bg; ctx.fillRect(0,0,W,H);
+  VIEW.update(now||0);
   if(G.demo) demoFit();
   LBL.reset(now||0);
   if(S){ const [kx,ky]=w2s(S.x,S.y); LBL.block(kx-16,ky-16,kx+16,ky+16); }   // the ship is not a label's
@@ -5132,7 +5294,7 @@ function drawScaleBar(){
   const nice=Math.pow(10,Math.floor(Math.log10(km)));
   const m=km/nice; const val=(m>=5?5:m>=2?2:1)*nice;
   const px=val*G.cam.zoom;
-  const x0=14,y0=H-88;
+  const x0=(VIEW.w?VIEW.x:0)+14, y0=(VIEW.h?VIEW.y+VIEW.h:H-74)-14;
   ctx.strokeStyle='rgba(128,149,179,0.7)'; ctx.lineWidth=1;
   ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x0+px,y0);
   ctx.moveTo(x0,y0-4); ctx.lineTo(x0,y0+4); ctx.moveTo(x0+px,y0-4); ctx.lineTo(x0+px,y0+4); ctx.stroke();
@@ -5202,9 +5364,9 @@ const KEP={
       const eq=Math.abs(a-b)/Math.max(a,b)<0.03;
       ctx.font='10px monospace'; ctx.textAlign='center';
       ctx.fillStyle='rgba(217,228,245,0.85)';
-      ctx.fillText('KEPLER II — EQUAL AREAS IN EQUAL TIMES · EACH SLICE 1/'+this.N+' OF A LAP',W/2,H-136);
+      ctx.fillText('KEPLER II — EQUAL AREAS IN EQUAL TIMES · EACH SLICE 1/'+this.N+' OF A LAP',VIEW.cx(),(VIEW.h?VIEW.y+VIEW.h:H-100)-36);
       ctx.fillStyle=eq?PC.a('good',0.9):PC.a('amber',0.9);
-      ctx.fillText('THIS SLICE '+this.fmtA(a)+' · PREVIOUS '+this.fmtA(b)+(eq?' — EQUAL ✓':''),W/2,H-122);
+      ctx.fillText('THIS SLICE '+this.fmtA(a)+' · PREVIOUS '+this.fmtA(b)+(eq?' — EQUAL ✓':''),VIEW.cx(),(VIEW.h?VIEW.y+VIEW.h:H-100)-22);
       ctx.textAlign='left';
     }
   },
@@ -5584,24 +5746,6 @@ const UI={
      for its own bar) and zero headlessly (fitHud is inert there) — the measured height
      only ever LIFTS text that a wrapped phone bar would otherwise cover (debt R6). */
   barClear(){ return narrowView()?this.fit.barH:0; },
-  /* Desktop toasts sit top-centre, which is where M11's Moon and M20's ship are. If the stack
-     covers the ship or a body in view, it drops to the bottom for as long as that is true. */
-  toastClear(){ const t=$('toasts'); if(!t||!t.getBoundingClientRect||!t.classList) return;
-    let low=false;
-    if(G.mode==='run'&&G.L&&G.S&&t.children&&t.children.length){
-      t.classList.remove('low'); const r=t.getBoundingClientRect();
-      const pts=[[G.S.x,G.S.y]].concat((G.L.rails||[]).filter(b=>!b.hidden).map(b=>railPos(b,G.S.t)));
-      low=r.width>0&&r.width<W*0.8&&pts.some(([x,y])=>{ const [sx,sy]=w2s(x,y);
-        return sx>r.left-24&&sx<r.left+r.width+24&&sy>r.top-24&&sy<r.top+r.height+24; });
-    }
-    t.classList.toggle('low',low);
-    // dropped, it stacks ABOVE whatever owns the bottom centre (the step card, a pod)
-    let top=H-112;
-    if(low) for(const id of ['tutPrompt','surveyPod','nodePod','cannonPod']){ const e=$(id);
-      if(!e||!e.getBoundingClientRect||!e.style||e.style.display==='none') continue;
-      const q=e.getBoundingClientRect();
-      if(q.width&&q.width<W*0.8&&q.left<W/2+160&&q.left+q.width>W/2-160) top=Math.min(top,q.top); }
-    t.style.bottom=low?(H-top+8)+'px':''; },
   buildMission(){
     const L=G.L;
     if(L&&L.cannon){ CANNON.reset(); CANNON.arm(); }
@@ -5739,12 +5883,15 @@ const UI={
       .filter(Boolean).join(', ');
     return this.announce(say,now);
   },
-  syncWarp(){ $('warpVal').textContent=G.L&&G.L.survey?'AUTO · SURVEY':warpVal().toLocaleString('en-US')+'×'; },
+  syncWarp(){ $('warpVal').textContent=G.L&&G.L.survey?'AUTO · SURVEY'
+    :PACE.on?'AUTO '+(PACE.w<10?PACE.w.toFixed(1):Math.round(PACE.w).toLocaleString('en-US'))+'×'
+    :warpVal().toLocaleString('en-US')+'×'; },
   syncFocus(){ $('focusVal').textContent=focusName(); },
   hudTimer:0,
   updateHud(){
     const L=G.L,S=G.S;
     if(!L||!S||G.demo) return;
+    if(PACE.on) this.syncWarp();      // the director's warp moves continuously
     /* R15: the recenter chip appears only once the camera is genuinely off its focus.
        This is its one writer, at the HUD's own 8 Hz. */
     { const rc=$('recenterBtn'), off=Math.abs(G.cam.panX)+Math.abs(G.cam.panY)>40||(G.L&&G.L.cannon&&!G.cam.auto);   // the cannon: back to auto-framing
@@ -5807,7 +5954,11 @@ const UI={
     if(L.tut&&!G.over){
       const i=G.objDone.findIndex(d=>!d);
       if(i>=0){ tp.style.display='block';
-        $('tutText').innerHTML='<b>'+(L.tutTitle||'FLIGHT SCHOOL')+' — STEP '+(i+1)+' OF '+L.objectives.length+'</b>'+forTouch(L.objectives[i].label); }
+        const sk=L.n+':'+i;      // a new step slides in, so the eye goes to it
+        if(this.stepKey!==sk){ this.stepKey=sk; if(tp.classList){ tp.classList.remove('fresh'); void tp.offsetWidth; tp.classList.add('fresh'); } }
+        const why=L.objectives[i].why?L.objectives[i].why(S):'';
+        $('tutText').innerHTML='<b>'+(L.tutTitle||'FLIGHT SCHOOL')+' — STEP '+(i+1)+' OF '+L.objectives.length+'</b>'+forTouch(L.objectives[i].label)
+          +(why?'<span class="why">'+forTouch(why)+'</span>':''); }
       else tp.style.display='none';
     } else tp.style.display='none';
     // survey coaching: name the method in the house voice as the state changes
@@ -6557,8 +6708,15 @@ bindHold($('survRotR'),()=>INPUT.rotR=true,()=>INPUT.rotR=false);
 $('proBtn').onclick=()=>{ AUD.click(); setLock(G.S.lock==='pro'?null:'pro'); };
 $('retBtn').onclick=()=>{ AUD.click(); setLock(G.S.lock==='retro'?null:'retro'); };
 $('fineBtn').onclick=()=>{ AUD.click(); INPUT.fineLatch=!INPUT.fineLatch; press($('fineBtn'),INPUT.fineLatch); };
-$('warpUp').onclick=()=>{ AUD.click(); if(G.warpIdx<warpLadderMax(G.L)) G.warpIdx++; UI.syncWarp(); };
-$('warpDn').onclick=()=>{ AUD.click(); if(G.warpIdx>0) G.warpIdx--; UI.syncWarp(); };
+/* The time director yields to the first warp press, and + at the top rung hands it back. */
+function warpStep(d){ const L=G.L; if(!L) return;
+  if(PACE.on){ PACE.manual(); if(d<0&&G.warpIdx>0) G.warpIdx--; }
+  else if(d>0&&L.pace&&G.warpIdx>=warpLadderMax(L)) PACE.start(L);
+  else if(d>0){ if(G.warpIdx<warpLadderMax(L)) G.warpIdx++; }
+  else if(G.warpIdx>0) G.warpIdx--;
+  UI.syncWarp(); }
+$('warpUp').onclick=()=>{ AUD.click(); warpStep(1); };
+$('warpDn').onclick=()=>{ AUD.click(); warpStep(-1); };
 $('focusBtn').onclick=()=>{ AUD.click(); G.cam.auto=false; const l=focusList(); G.cam.focus=l[(l.indexOf(G.cam.focus)+1)%l.length];
   G.cam.panX=0;G.cam.panY=0; UI.syncFocus(); UI.toast(STR.f('camera',{name:focusName()})); };
 /* R15: a stray drag used to strand the camera with no way back short of cycling F through
@@ -6870,9 +7028,9 @@ window.addEventListener('keydown',e=>{
   if(k==='shift') INPUT.fine=true;
   if(k==='q') setLock(G.S.lock==='pro'?null:'pro');
   if(k==='e') setLock(G.S.lock==='retro'?null:'retro');
-  if(k==='.'){ if(G.warpIdx<warpLadderMax(G.L)) G.warpIdx++; UI.syncWarp(); }
-  if(k===','){ if(G.warpIdx>0) G.warpIdx--; UI.syncWarp(); }
-  if(k==='x'){ G.warpIdx=0; UI.syncWarp(); }
+  if(k==='.') warpStep(1);
+  if(k===',') warpStep(-1);
+  if(k==='x'){ PACE.manual(); G.warpIdx=0; UI.syncWarp(); }
   if(k==='f'){ if(e.shiftKey) recenterCam(); else $('focusBtn').onclick(); }
   if(k==='k') KEP.toggle();
   if(k==='j'&&G.node) setLock(G.S.lock==='node'?null:'node');
@@ -8850,7 +9008,7 @@ ROUTE.apply();
 if(!ROUTE.deep&&!ROUTE.min&&!ROUTE.isNewPlayer())
   HINTS.show('journey',STR.hintJourney);
 
-let lastHud=0, lastFit=0, lastToastFit=0;
+let lastHud=0, lastFit=0;
 function frame(now){
   const realDt=Math.min((now-(G.lastFrame||now))/1000,0.1);
   G.lastFrame=now;
@@ -8860,7 +9018,6 @@ function frame(now){
      card, the readouts and the controls from landing on each other. Costs nothing on a
      desktop, where no rule reads those vars. */
   if(now-lastFit>500&&narrowView()){ UI.fitHud(); lastFit=now; }
-  if(now-lastToastFit>500&&!narrowView()){ lastToastFit=now; UI.toastClear(); }
   if(G.mode==='well'){ WELL.frame(realDt); requestAnimationFrame(frame); return; }
   if(G.mode==='hole'){ HOLE.frame(realDt); requestAnimationFrame(frame); return; }
   if(G.mode==='wander'){ WAND.frame(realDt); requestAnimationFrame(frame); return; }

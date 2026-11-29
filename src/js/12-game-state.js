@@ -77,7 +77,7 @@ const G={
 };
 const INPUT={thrust:false,rotL:false,rotR:false,fine:false,fineLatch:false};
 
-function warpVal(){ return WARP_LADDER[G.warpIdx]; }
+function warpVal(){ return PACE.on&&!G.demo?PACE.w:WARP_LADDER[G.warpIdx]; }   // the director's, while it drives
 function warpLadderMax(L){ let i=WARP_LADDER.length-1; while(WARP_LADDER[i]>L.warpMax)i--; return i; }
 
 /* One-time contextual hints: teach each tool at the mission where it first matters,
@@ -118,6 +118,7 @@ function startLevel(L){
      969 s at 7.75, so at real time the lesson would be the very "watch a number not move"
      problem it exists to fix. It opens wound on, and the ladder is still the player's. */
   G.warpIdx=L.warp0!==undefined?Math.min(L.warp0,warpLadderMax(L)):0;
+  PACE.start(L);
   G.over=null; G.rest=null; G.particles.length=0; G.pred=null; G.predAt=-1e9;
   REC.start();                              // every run is recorded; keeping it is endLevel's call
   G.run=null;
@@ -151,6 +152,7 @@ function startLevel(L){
      wider than the screen, with its muzzle under the HUD. Scale the opening frame to the width. */
   G.cam.zoom=L.zoom0*(narrowView()?Math.min(1,(window.innerWidth||1024)/600):1); G.cam.focus=L.focus0||'ship'; G.cam.panX=0; G.cam.panY=0;
   G.cam.auto=!!L.cannon; G.cam.ac=null; G.cam.at=0;   // the cannon frames its own shots (camAuto)
+  VIEW.snap();
   UI.syncFocus();
   G.demo=false;
   KEP.reset(); NODE.clear(); G.predPulse=0;
@@ -204,7 +206,7 @@ function startDemo(){
   L.mu=MU_E; G.L=L;
   const r=DEMO.R;
   G.S={t:0,x:0,y:r,vx:-Math.sqrt(MU_E/r),vy:0,att:Math.PI,lock:'pro',dvLeft:0,dvUsed:0,flags:{},trail:[],trailAcc:0};
-  G.objDone=[]; G.warpIdx=0; G.demo=true; G.pred=null;
+  G.objDone=[]; G.warpIdx=0; G.demo=true; G.pred=null; PACE.on=false;
   G.cam={cx:0,cy:0,zoom:0.1,focus:'earthc',panX:0,panY:0};
   demoFit();
 }
