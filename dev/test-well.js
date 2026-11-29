@@ -368,13 +368,16 @@ let indep;                                      // the suite's own re-fly of the
 { /* predict FIRST: a lesson with a PREDICT FIRST card holds NEXT until it is answered */
   WELL.open(); const i = WELL.LESSONS.findIndex(l => l.predict);
   WELL.setLesson(i);
-  chk('a lab lesson with PREDICT FIRST holds NEXT until answered', els.wNext.disabled === true);
+  const waits = () => els.wNext.classList.contains('wait');
+  chk('a lab lesson with PREDICT FIRST holds NEXT until answered (waiting, never dead)',
+    waits() && els.wNext.disabled === false);
   els.wNext.onclick();
-  chk('…the N key (which calls the same handler) cannot skip it either', WELL.lesson === i);
+  chk('…pressing it (or N) does not skip — it nudges the question instead', WELL.lesson === i &&
+    els.wPredict.classList.contains('nudge'));
   WELL.answerPredict(0);
-  chk('…and any answer opens it', els.wNext.disabled === false);
+  chk('…and any answer opens it', !waits());
   WELL.setLesson(WELL.LESSONS.findIndex(l => !l.predict));
-  chk('a lesson without a card never holds NEXT', els.wNext.disabled === false);
+  chk('a lesson without a card never holds NEXT', !waits());
 }
 
 console.log(ok ? '\nWELL: ALL PASS' : '\nWELL: FAILURES');

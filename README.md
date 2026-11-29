@@ -113,6 +113,7 @@ node test-lagrange.js     # L1/L2/L3 re-derived, the saddle integrated, wiring  
 node test-designer.js     # the mission designer: the refusal, ?level=, sandbox -> DESIGNER: ALL PASS
 python3 build-field-guide.py && node test-explain.js  # Explain Mode + Field Guide -> EXPLAIN: ALL PASS
 node test-terms.js        # no term of art before its definition, on both player paths -> TERMS: ALL PASS
+node test-visuals.js      # label placer, title hero, beginner telemetry, keyed toasts, tooltip side -> VISUALS: ALL PASS
 node test-atmo.js         # P6: byte-identity vs pre-drag baseline, the drag model re-derived, the launch corridor at both edges, aerobraking, the bi-elliptic ratio -> ATMO: ALL PASS
 ```
 

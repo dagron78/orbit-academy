@@ -78,6 +78,7 @@
     color:var(--cyan);font-size:13px;letter-spacing:.1em;border:0;font-family:var(--mono)}
 
   #toasts{top:12px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;z-index:8}
+  #toasts.low{top:auto;bottom:112px}
   .toast{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:7px 14px;font-size:11.5px;
     letter-spacing:.04em;max-width:520px;text-align:center;animation:toastIn .25s ease}
   .toast.good{border-color:rgba(var(--goodRGB),.5);color:var(--good)}
@@ -199,10 +200,12 @@
   .card .tip{border-left:2px solid var(--amber);padding-left:10px;color:var(--dim);font-size:12.5px}
   .card ul{margin:0;padding-left:18px}
   .card .foot{margin-top:18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .card .foot>span{flex-wrap:wrap;justify-content:flex-end;max-width:100%}
   .card .meta{font-size:10.5px;color:var(--dim);letter-spacing:.06em;line-height:1.8}
   .bigbtn{background:var(--amber);color:#1a1006;border:none;border-radius:8px;padding:12px 26px;
     font-size:13px;font-weight:700;letter-spacing:.12em}
   .bigbtn:hover{filter:brightness(1.08)}
+  a.ghostbtn{text-decoration:none;display:inline-flex;align-items:center}
   .ghostbtn{background:none;border:1px solid var(--line);color:var(--dim);border-radius:8px;padding:11px 18px;
     font-size:12px;letter-spacing:.08em}
   .ghostbtn:hover{color:var(--ink);border-color:var(--dim)}
@@ -271,7 +274,8 @@
   #titleScreen h1{font-size:clamp(34px,7vw,64px);margin:6px 0;letter-spacing:.18em;text-transform:uppercase;
     text-shadow:0 0 34px rgba(var(--cyanRGB),.35)}
   #titleScreen .sub{font-size:12px;letter-spacing:.22em;color:var(--dim);margin-bottom:26px;text-align:center;line-height:2}
-  #titleScreen .cred{position:fixed;bottom:14px;font-size:10px;color:var(--faint);letter-spacing:.08em;text-align:center;width:100%}
+  @media (max-width:430px){#titleScreen .sub{letter-spacing:.1em;font-size:11px}}
+  #titleScreen .cred{position:fixed;bottom:14px;font-size:10px;color:var(--faint);letter-spacing:.08em;text-align:center;width:100%;text-shadow:0 0 6px #04070e,0 0 2px #04070e}
 
   /* level select */
   #levelGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:10px;margin-top:14px}
@@ -414,6 +418,10 @@
   .wnav button#wNext,.wnav button#hNext,.wnav button#nNext{background:var(--amber);color:#1a1006;border-color:var(--amber);font-weight:700}
   .wnav button:hover:not(:disabled){filter:brightness(1.12);border-color:var(--amber)}
   .wnav button:disabled{opacity:.3;cursor:not-allowed}
+  .wnav button.wait{opacity:.55;cursor:help}
+  #wPredict.nudge,#hPredict.nudge,#nPredict.nudge{animation:nudge .5s 2}
+  @keyframes nudge{50%{transform:translateX(4px);box-shadow:0 0 0 2px var(--amber)}}
+  body.reduceMotion #wPredict.nudge,body.reduceMotion #hPredict.nudge,body.reduceMotion #nPredict.nudge{animation:none;box-shadow:0 0 0 2px var(--amber)}
   /* the share affordance (debt R1): deep links existed for a slice with nothing in the UI
      saying so. Quiet by default — its audience is a teacher, not a pilot mid-lesson. */
   .wnav .lnkbtn{margin-left:auto;background:none;border-color:var(--line);color:var(--faint);
@@ -462,9 +470,11 @@
   #wSpeedVal,#hSpeedVal{min-width:58px;text-align:center;font-size:12.5px;color:var(--cyan);font-variant-numeric:tabular-nums}
   #wPro.on,#hPro.on{background:#3a2a14;border-color:var(--amber);color:var(--amber)}
   #wRetro.on,#hRetro.on{background:#3a2a14;border-color:var(--amber);color:var(--amber)}
-  #xtraRow{display:flex;align-items:center;gap:8px;margin-top:22px}
+  #xtraRow{display:flex;align-items:stretch;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:22px;max-width:100%}
+  #xtraRow .xlab{align-self:center}
+  #xtraRow .xbtn{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
   #xtraRow .xlab{font-size:9px;letter-spacing:.24em;color:var(--faint);margin-right:2px}
-  #xtraRow .xbtn{padding:8px 12px;font-size:10.5px;letter-spacing:.06em}
+  #xtraRow .xbtn{padding:8px 12px;font-size:10.5px;letter-spacing:.06em;line-height:1.2}
   #kepBtn.on{background:#14283a;border-color:var(--cyan);color:var(--cyan)}
   /* maneuver node pod */
   #nodePod{left:14px;bottom:148px;width:196px;background:var(--panel);border:1px solid rgba(var(--goldRGB),.5);
@@ -494,7 +504,7 @@
   .jcard.locked{opacity:.55}
   .jcard.locked .jmed{border-color:var(--faint);color:var(--faint)}
   .jcard.locked .jhint{font-size:10.5px;color:var(--dim);margin:0}
-  #journalBtn{margin-top:8px}
+  #xtraRow #journalBtn{margin-top:0}   /* a stray 8px from when the Journal had its own row */
   /* event horizon lab */
   #holeScreen{display:block;background:#010207;backdrop-filter:none}
   #holeScreen.hidden{display:none}
@@ -597,6 +607,8 @@
        whatever is left once the panel and the bar have taken theirs. Prose scrolling is the
        slice-1 clamp precedent — every word stays in the DOM. #hLesson had no narrow rule at
        all, which is why the Horizon lab's side panel sat directly on top of it. */
+    #nLesson{top:calc(var(--skyH,150px) + 6px);
+      max-height:min(34vh,calc(100vh - var(--skyH,150px) - var(--barH,150px) - var(--sideH,230px) - 60px))!important}
     #wLesson,#hLesson,#nLesson{width:calc(100% - 24px);
       max-height:min(45vh,calc(100vh - var(--barH,150px) - var(--sideH,230px) - 36px))}   /* the lab's picture keeps the rest */
     #wEnergy,#hSide,#nSide{top:auto;bottom:calc(var(--barH,150px) + 8px);left:12px;right:12px;width:auto}
@@ -838,7 +850,8 @@
     <h2>The Minds Behind the Missions</h2>
     <div id="jGrid"></div>
     <div class="foot"><span class="meta" id="jCount"></span>
-      <button class="ghostbtn" id="jBackBtn">BACK</button></div>
+      <span style="display:flex;gap:10px"><a class="ghostbtn" id="jVehLink" target="_blank" rel="noopener">🚀 THE SPACECRAFT</a>
+      <button class="ghostbtn" id="jBackBtn">BACK</button></span></div>
   </div>
 </div>
 
@@ -1730,6 +1743,7 @@ for(const k in EXPLAIN){ if(EXPLAIN[k].row) EXPLAIN_ROW[EXPLAIN[k].row]=k; }
 // Where "Learn more" points. Local play: a relative file works and opens alongside the game.
 // Hosted: swap this for the published Field Guide artifact URL (see README · Explain Mode).
 const DOCS_URL = 'field-guide.html';
+const VEHICLES_URL = 'vehicles.html';   // swapped for the hosted copy at publish, like DOCS_URL
 
 /* ============================== PHYSICS ============================== */
 // rails body: {key,name,mu,R,orbitR,omega,theta0,soi,crash,draw,target}
@@ -3386,6 +3400,17 @@ const TOUCH_WORDS=[
   [/scroll or pinch/g,'pinch'], [/\bscroll\b/g,'pinch'], [/\bScroll\b/g,'Pinch'],
   [/\bclick\b/g,'tap'], [/\bClick\b/g,'Tap'], [/\bCLICK\b/g,'TAP'],
 ];
+/* Predict FIRST, in the three labs. NEXT is never a dead button — on a phone the question can
+   be below the fold of a scrolling card, and a greyed NEXT said nothing about why. While the
+   card is unanswered NEXT waits (aria-disabled), and pressing it brings the question to you. */
+function predWait(btn,on){ if(!btn) return; btn.disabled=false;
+  if(btn.classList) btn.classList.toggle('wait',on);
+  if(btn.setAttribute) btn.setAttribute('aria-disabled',on?'true':'false'); }
+function predNudge(k){ const b=$(k+'Next'), box=$(k+'Predict');
+  if(!b||!b.classList||!b.classList.contains('wait')) return false;
+  if(box){ if(box.scrollIntoView) box.scrollIntoView({block:'center',behavior:MOTION.reduced()?'auto':'smooth'});
+    if(box.classList){ box.classList.remove('nudge'); void box.offsetWidth; box.classList.add('nudge'); } }
+  AUD.blip(300,0.08,'sine',0.04); return true; }
 function forTouch(s){
   if(typeof s!=='string'||!coarsePointer()) return s;
   for(const [a,b] of TOUCH_WORDS) s=s.replace(a,b);
@@ -3522,14 +3547,25 @@ function startLevel(L){
 }
 
 /* demo sim for title screen */
+/* The menus' backdrop. It used to be a small Earth and a 46,000 km ellipse drawn dead centre,
+   straight through the tagline and START. Now: a big lit limb rising from the bottom of the
+   screen and a constellation in low orbit gliding across it, below every line of text. One
+   ship is integrated for real; the others are that state rotated by 90°, 180°, 270° — exact
+   for a circular orbit — because from a horizon view a lone ship is out of sight 3/4 of the time. */
+const DEMO={R:R_E+520, COPIES:4, WARP:150, HORIZON:0.84};
 function startDemo(){
-  const L={central:EARTH_CENTRAL,mu:MU_E,rails:[moonRail(40)],accel:0,dv:0,objectives:[],maxR:1e9};
+  const L={central:EARTH_CENTRAL,mu:MU_E,rails:[],accel:0,dv:0,objectives:[],maxR:1e9};
   L.mu=MU_E; G.L=L;
-  const rp=R_E+400, ra=R_E+46000, a=(rp+ra)/2;
-  G.S={t:0,x:0,y:rp,vx:-Math.sqrt(MU_E*(2/rp-1/a)),vy:0,att:0,lock:null,dvLeft:0,dvUsed:0,flags:{},trail:[],trailAcc:0};
+  const r=DEMO.R;
+  G.S={t:0,x:0,y:r,vx:-Math.sqrt(MU_E/r),vy:0,att:Math.PI,lock:'pro',dvLeft:0,dvUsed:0,flags:{},trail:[],trailAcc:0};
   G.objDone=[]; G.warpIdx=0; G.demo=true; G.pred=null;
-  G.cam={cx:0,cy:0,zoom:0.0075,focus:'earthc',panX:0,panY:0};
+  G.cam={cx:0,cy:0,zoom:0.1,focus:'earthc',panX:0,panY:0};
+  demoFit();
 }
+// re-fit every frame: the window can change, and the horizon must stay under the text
+function demoFit(){ const Rpx=Math.max(W*0.62,H*0.55);
+  G.cam.zoom=Rpx/R_E; G.cam.cx=0; G.cam.cy=0; G.cam.panX=0;
+  G.cam.panY=H*DEMO.HORIZON+Rpx-H/2; }
 LEVELS.forEach(L=>{ L.mu=L.central.mu; });
 
 /* ============================== SIM STEP ============================== */
@@ -3539,7 +3575,7 @@ function thrustVec(S,L,eff){
 function step(realDt){
   const L=G.L,S=G.S;
   if(!L||!S) return;
-  const demoWarp=G.demo?400:0;
+  const demoWarp=G.demo?DEMO.WARP:0;
   let warp=demoWarp||warpVal();
   if(L.survey&&!G.demo) warp=25000000; // ~27 seconds of orbital motion; clues hold for reading
   const thr=INPUT.thrust&&!G.demo&&S.dvLeft>0;
@@ -4406,13 +4442,55 @@ function focusPos(){
 /* R15: the focus target used to be announced only in a transient toast; this is the one
    name both the toast and the persistent bottom-bar label read. */
 function focusName(){ return G.cam.focus==='ship'?'SHIP'
-  :G.cam.focus==='earthc'?(G.L?G.L.central.name:'EARTH'):G.cam.focus.toUpperCase(); }
+  :(G.cam.focus==='earthc'||G.cam.focus==='sunc')?(G.L?G.L.central.name:'EARTH')   // 'sunc' read "SUNC"
+  :G.cam.focus.toUpperCase(); }
 function w2s(x,y){ return [ (W/2+G.cam.panX+(x-G.cam.cx)*G.cam.zoom)*1, (H/2+G.cam.panY-(y-G.cam.cy)*G.cam.zoom)*1 ]; }
 
+/* Canvas labels used to land wherever their anchor put them: Pe on the retro marker, CA on
+   Ap at the Moon, "(YOU)" on MARS, a ring's name under the telemetry panel. One placer per
+   frame instead. reset() runs at the top of render() and seeds the HUD panels (re-measured
+   at 2 Hz) and the ship as keep-out; every label then asks put(), which tries its own spot,
+   any alternates the caller offers, then steps a line down/up until it finds clear sky.
+   First come, first placed — draw order is priority. */
+const LBL={
+  rs:[], keep:[], keepAt:-1e9,
+  PANELS:['missionPanel','telemetry','tutPrompt','nodePod','surveyPod','cannonPod','toasts'],
+  g:null, W:0, H:0,
+  // a second canvas (the Wanderer's) starts its own session: no HUD keep-outs, its own bounds
+  begin(g,w,h){ this.g=g; this.W=w; this.H=h; this.rs.length=0; },
+  reset(now){ this.g=ctx; this.W=W; this.H=H; this.rs.length=0;
+    if(now-this.keepAt>500){ this.keepAt=now; this.keep=[];
+      const els=this.PANELS.map(id=>$(id));
+      if(document.querySelectorAll) els.push(...document.querySelectorAll('#bottomBar .pod'));   // the bar is full width; its pods are not
+      for(const e of els){
+        if(!e||!e.getBoundingClientRect||!e.style||e.style.display==='none') continue;
+        const r=e.getBoundingClientRect();
+        if(!r||!r.width||!r.height||r.width>W*0.6) continue;   // a stub's full-screen rect is not a panel
+        this.keep.push([r.left-4,r.top-4,r.left+r.width+4,r.top+r.height+4]); } }
+    for(const k of this.keep) this.rs.push(k); },
+  block(x0,y0,x1,y1){ this.rs.push([x0,y0,x1,y1]); },
+  free(r){ for(const b of this.rs) if(r[0]<b[2]&&r[2]>b[0]&&r[1]<b[3]&&r[3]>b[1]) return false; return true; },
+  /* alts: extra [x,y] candidates; a third element 'r' anchors the text's RIGHT edge at x, 'c' its centre */
+  put(txt,x,y,alts){
+    const g=this.g||ctx, BW=this.W||W, BH=this.H||H;
+    const w=g.measureText?g.measureText(txt).width:txt.length*6.2, h=11;
+    const al=g.textAlign, off=al==='center'?w/2:(al==='right'||al==='end')?w:0;
+    const lx=c=>c[2]==='r'?c[0]-w:c[2]==='c'?c[0]-w/2:c[0]-off;   // the text's left edge
+    const box=c=>{ const x0=lx(c); return [x0-1,c[1]-h+1,x0+w+1,c[1]+3]; };
+    const cs=[[x,y]].concat(alts||[]);
+    for(const dy of [13,-13,26,-26,39,-39]) cs.push([x,y+dy]);
+    let c=cs[0];
+    for(const k of cs){ const b=box(k); if(b[0]>=0&&b[2]<=BW&&b[1]>=0&&b[3]<=BH&&this.free(b)){ c=k; break; } }
+    this.rs.push(box(c));
+    g.fillText(txt,lx(c)+off,c[1]); }
+};
 function render(now){
   const L=G.L,S=G.S;
   ctx.setTransform(DPR,0,0,DPR,0,0);
   ctx.fillStyle=PC.bg; ctx.fillRect(0,0,W,H);
+  if(G.demo) demoFit();
+  LBL.reset(now||0);
+  if(S){ const [kx,ky]=w2s(S.x,S.y); LBL.block(kx-16,ky-16,kx+16,ky+16); }   // the ship is not a label's
   /* Stars. The field parallaxes against the camera, which is a real drift across the whole
      viewport whenever you pan or zoom — so under reduced motion it is pinned rather than
      removed. Nothing is lost: the field is texture, not information. */
@@ -4445,7 +4523,10 @@ function render(now){
     ctx.beginPath(); ctx.arc(ox,oy,rg.r*z,0,Math.PI*2); ctx.stroke();
     ctx.globalAlpha=1; ctx.setLineDash([]); ctx.lineWidth=1;
     if(rg.label){ ctx.fillStyle=PC.a('good',0.75); ctx.font='10px monospace';
-      ctx.fillText(rg.label, ox+rg.r*z*0.71+8, oy-rg.r*z*0.71-8); }
+      const k=rg.r*z*0.71;
+      const rr=rg.r*z;   // the four diagonals, then the ring's own edges and crown
+      LBL.put(rg.label, ox+k+8, oy-k-8, [[ox-k-8,oy-k-8,'r'],[ox-k-8,oy+k+16,'r'],[ox+k+8,oy+k+16],
+        [ox+rr+8,oy+4],[ox-rr-8,oy+4,'r'],[ox,oy-rr-8,'c'],[ox,oy+rr+16,'c']]); }
   }
   // kepler equal-area sweeps (under the planet: a fan behind the world)
   if(G.mode==='run'||G.mode==='over'||G.mode==='paused') KEP.draw();
@@ -4464,7 +4545,7 @@ function render(now){
     const pulse=0.5+0.5*Math.sin(now/400);
     ctx.fillStyle=PC.a('good',0.5+0.4*pulse);
     ctx.beginPath(); ctx.moveTo(sx,sy); ctx.lineTo(sx-5,sy-12); ctx.lineTo(sx+5,sy-12); ctx.closePath(); ctx.fill();
-    ctx.fillStyle=PC.a('good',0.9); ctx.font='10px monospace'; ctx.fillText('RECOVERY ZONE',sx+9,sy-6);
+    ctx.fillStyle=PC.a('good',0.9); ctx.font='10px monospace'; LBL.put('RECOVERY ZONE',sx+9,sy-6);
   }
   // rails bodies
   for(const b of L.rails){
@@ -4499,8 +4580,8 @@ function render(now){
       ctx.strokeStyle=PC.a('amber',0.9); ctx.lineWidth=2;
       ctx.beginPath(); ctx.arc(tx,ty,9,0,Math.PI*2); ctx.stroke();
       ctx.fillStyle=PC.a('amber',0.9); ctx.font='11px monospace';
-      ctx.fillText('○ PREDICTED · SUN ALONE',tx+14,ty-18);
-      ctx.fillStyle=PC.a('cyan',0.95); ctx.fillText('● OBSERVED SURVEY',sx+14,sy+24);
+      LBL.put('○ PREDICTED · SUN ALONE',tx+14,ty-18);
+      ctx.fillStyle=PC.a('cyan',0.95); LBL.put('● OBSERVED SURVEY',sx+14,sy+24);
     }
     const found=S.flags.found;
     ctx.strokeStyle=found?PC.a('good',0.55):PC.a('cyan',0.5);
@@ -4508,7 +4589,7 @@ function render(now){
     ctx.beginPath(); ctx.moveTo(sx,sy); ctx.lineTo(sx+Math.cos(a)*len,sy+Math.sin(a)*len); ctx.stroke();
     ctx.setLineDash([]);
     ctx.fillStyle=found?PC.a('good',0.9):PC.a('cyan',0.85); ctx.font='10px monospace';
-    ctx.fillText('TELESCOPE', sx+Math.cos(a)*74+5, sy+Math.sin(a)*74);
+    LBL.put('TELESCOPE', sx+Math.cos(a)*74+5, sy+Math.sin(a)*74, [[sx+Math.cos(a)*120+5, sy+Math.sin(a)*120]]);
     if(found){                                // a green ring around the newly-found world
       const nep=L.rails[0], [nx,ny]=railPos(nep,S.t), [px,py]=w2s(nx,ny);
       const pr=8+2*Math.sin(now/220);
@@ -4525,19 +4606,25 @@ function render(now){
       const [sx,sy]=w2s(Math.cos(a)*r,Math.sin(a)*r);
       ctx.strokeStyle=nm==='L1'?PC.a('cyan',0.95):PC.a('cyan',0.45);
       ctx.beginPath(); ctx.moveTo(sx,sy-5); ctx.lineTo(sx+5,sy); ctx.lineTo(sx,sy+5); ctx.lineTo(sx-5,sy); ctx.closePath(); ctx.stroke();
-      ctx.fillStyle=ctx.strokeStyle; ctx.fillText(nm,sx+8,sy-6);
+      ctx.fillStyle=ctx.strokeStyle; LBL.put(nm,sx+8,sy-6,[[sx-8,sy-6,'r']]);
     }
   }
-  /* Spent shots, faintest first. This is the lesson's whole argument in one picture: the
-     same cannon, the same fall, a longer and longer miss — until one of them stops landing. */
+  /* Newton's diagram, drawn by the player: every spent shot stays, newest brightest, and each
+     landing gets a mark and its distance — a 928 km arc is ~50 px on a desktop globe, so the
+     number is what makes "farther each time" legible. */
   if(G.L&&G.L.cannon&&CANNON.arcs.length){
-    ctx.lineWidth=1;
+    ctx.lineWidth=2; ctx.font='10px monospace';
     CANNON.arcs.forEach((a,i)=>{
-      ctx.strokeStyle=PC.a('amber',0.08+0.10*(i+1)/CANNON.arcs.length);
+      const al=0.22+0.5*(i+1)/CANNON.arcs.length;
+      ctx.strokeStyle=PC.a('amber',al);
       ctx.beginPath();
       for(let j=0;j<a.length;j+=2){ const [sx,sy]=w2s(a[j],a[j+1]);
         j===0?ctx.moveTo(sx,sy):ctx.lineTo(sx,sy); }
-      ctx.stroke(); });
+      ctx.stroke();
+      if(a.km!=null&&a.length>=2){ const [ex,ey]=w2s(a[a.length-2],a[a.length-1]);
+        ctx.fillStyle=PC.a('amber',Math.min(1,al+0.2));
+        ctx.beginPath(); ctx.arc(ex,ey,3,0,Math.PI*2); ctx.fill();
+        LBL.put(fmtKm(a.km),ex+6,ey-5,[[ex-6,ey-5,'r']]); } });
   }
   // trail
   if(S.trail.length>3){
@@ -4563,7 +4650,7 @@ function render(now){
       const [sx,sy]=w2s(ap.x,ap.y);
       ctx.fillStyle=ap.type==='Ap'?PC.a('good',0.95):PC.a('amber',0.95);
       ctx.beginPath(); ctx.arc(sx,sy,3,0,Math.PI*2); ctx.fill();
-      ctx.fillText(ap.type+' '+fmtKm(ap.alt),sx+6,sy-4);
+      LBL.put(ap.type+' '+fmtKm(ap.alt),sx+6,sy-4,[[sx-6,sy-4,'r'],[sx+6,sy+12],[sx-6,sy+12,'r']]);
     }
     for(const key in P.ca){ const c=P.ca[key];
       if(c.min>(L.caShow||1e5)) continue;
@@ -4574,12 +4661,12 @@ function render(now){
       ctx.beginPath(); ctx.arc(s1x,s1y,2.5,0,Math.PI*2); ctx.fill();
       ctx.strokeStyle=PC.a('gold',0.8);
       ctx.beginPath(); ctx.arc(b1x,b1y,4,0,Math.PI*2); ctx.stroke();
-      ctx.fillText('CA '+fmtKm(c.min),(s1x+b1x)/2+6,(s1y+b1y)/2);
+      LBL.put('CA '+fmtKm(c.min),(s1x+b1x)/2+6,(s1y+b1y)/2,[[(s1x+b1x)/2-6,(s1y+b1y)/2,'r']]);
     }
     if(P.entry){ const [sx,sy]=w2s(P.entry[0],P.entry[1]);
       ctx.strokeStyle='#ff9457'; ctx.lineWidth=1.6;
       ctx.beginPath(); ctx.moveTo(sx-5,sy-5); ctx.lineTo(sx+5,sy+5); ctx.moveTo(sx+5,sy-5); ctx.lineTo(sx-5,sy+5); ctx.stroke();
-      ctx.fillStyle='#ff9457'; ctx.fillText('ENTRY',sx+8,sy+3);
+      ctx.fillStyle='#ff9457'; LBL.put('ENTRY',sx+8,sy+3,[[sx-8,sy+3,'r']]);
     }
   }
   // maneuver node: planned path (amber dash), its apsides, the marker + drag handles
@@ -4597,7 +4684,7 @@ function render(now){
         const [sx,sy]=w2s(ap.x,ap.y);
         ctx.fillStyle=PC.a('gold',0.95);
         ctx.beginPath(); ctx.arc(sx,sy,3,0,Math.PI*2); ctx.fill();
-        ctx.fillText('PLAN '+ap.type+' '+fmtKm(ap.alt),sx+6,sy-4);
+        LBL.put('PLAN '+ap.type+' '+fmtKm(ap.alt),sx+6,sy-4,[[sx-6,sy-4,'r'],[sx+6,sy+12]]);
       }
     }
     const [sx,sy]=w2s(n.x,n.y);
@@ -4614,7 +4701,7 @@ function render(now){
     ctx.beginPath(); ctx.moveTo(sx+rv[0]*12,sy+rv[1]*12); ctx.lineTo(sx+rv[0]*19,sy+rv[1]*19); ctx.stroke();
     const dvm=hyp(...NODE.vec())*1000;
     ctx.fillStyle=PC.a('gold',0.95); ctx.font='10px monospace';
-    ctx.fillText('NODE Δv '+Math.round(dvm).toLocaleString('en-US')+' m/s',sx+10,sy+16);
+    LBL.put('NODE Δv '+Math.round(dvm).toLocaleString('en-US')+' m/s',sx+10,sy+16,[[sx-10,sy+16,'r'],[sx+10,sy-10]]);
   }
   // the live rival (debt R7): where the run you are racing was at this same mission clock,
   // read off RPL's time-indexed track. A render pass — it writes nothing but G.rival's own
@@ -4627,9 +4714,30 @@ function render(now){
     ctx.strokeStyle=PC.a('dim',0.9); ctx.lineWidth=1.6;
     ctx.beginPath(); ctx.arc(sx,sy,5,0,Math.PI*2); ctx.stroke();
     ctx.fillStyle=PC.a('dim',0.95); ctx.font='10px monospace';
-    ctx.fillText(G.rival.tag+(G.rival.done?' ✓':''),sx+9,sy-6);
+    LBL.put(G.rival.tag+(G.rival.done?' ✓':''),sx+9,sy-6,[[sx-9,sy-6,'r']]);
   }
   // ship (hidden once destroyed)
+  if(G.demo){                         // sunrise over the limb: light from behind the planet
+    const [cx,cy]=w2s(0,0), pr=R_E*G.cam.zoom, th=0.3;
+    const fx=cx+pr*Math.sin(th), fy=cy-pr*Math.cos(th);
+    ctx.save(); ctx.globalCompositeOperation='lighter';
+    const fl=ctx.createRadialGradient(fx,fy,0,fx,fy,pr*0.55);
+    fl.addColorStop(0,'rgba(255,236,200,0.55)'); fl.addColorStop(0.08,'rgba(255,200,140,0.28)');
+    fl.addColorStop(0.35,'rgba(110,170,255,0.10)'); fl.addColorStop(1,'rgba(60,120,255,0)');
+    ctx.fillStyle=fl; ctx.fillRect(fx-pr*0.6,fy-pr*0.6,pr*1.2,pr*1.2);
+    // a thin bright rim where the light grazes the atmosphere
+    const rim=ctx.createLinearGradient(fx-pr*0.5,fy,fx+pr*0.5,fy);
+    rim.addColorStop(0,'rgba(120,190,255,0)'); rim.addColorStop(0.5,'rgba(200,230,255,0.75)');
+    rim.addColorStop(1,'rgba(120,190,255,0)');
+    ctx.strokeStyle=rim; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.arc(cx,cy,pr+1.5,-Math.PI/2+th-0.35,-Math.PI/2+th+0.35); ctx.stroke();
+    ctx.restore(); }
+  if(G.demo&&S){                     // the constellation: its orbit, then the rotated sisters
+    const [ox,oy]=w2s(0,0);
+    ctx.strokeStyle=PC.a('cyan',0.22); ctx.lineWidth=1.2; ctx.setLineDash([3,6]);
+    ctx.beginPath(); ctx.arc(ox,oy,DEMO.R*G.cam.zoom,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
+    for(let k=1;k<DEMO.COPIES;k++){ const t=k*2*Math.PI/DEMO.COPIES, c=Math.cos(t), sn=Math.sin(t);
+      drawShip(now,{x:S.x*c-S.y*sn,y:S.x*sn+S.y*c,vx:S.vx*c-S.vy*sn,vy:S.vx*sn+S.vy*c,att:S.att+t,dvLeft:0}); } }
   if(!(G.over&&G.over.boom)) drawShip(now);
   // particles
   ctx.fillStyle='#ff9457';
@@ -4639,11 +4747,11 @@ function render(now){
     ctx.fillRect(sx-1.5,sy-1.5,3,3);
   }
   ctx.globalAlpha=1;
-  // scale bar
-  drawScaleBar();
+  // scale bar — a map's furniture; the menus' backdrop is not a map
+  if(!G.demo) drawScaleBar();
 }
-function drawShip(now){
-  const S=G.S;
+function drawShip(now,S){
+  S=S||G.S;
   const [sx,sy]=w2s(S.x,S.y);
   const a=-S.att;
   const sp=shipSprite(G.L);
@@ -4705,8 +4813,10 @@ const EARTHART={built:false,skip:false,land:[],clouds:[],
       B(-0.05,-0.62,0.10,0.8,0.30,6,'#5b9367'),    // high-latitude island
       B(0.62,-0.05,0.07,1.0,0.30,7,'#3e8a58'),     // archipelago dot
       B(-0.60,0.10,0.06,1.2,0.30,8,'#46905c'),
-      B(0,-0.97,0.30,0.42,0.18,9,'rgba(235,244,252,0.92)'),   // polar ice
-      B(0,0.99,0.34,0.40,0.18,10,'rgba(228,238,250,0.88)'),
+      /* The land spins IN the screen plane, which is the view straight down the pole — so the
+         ice is a cap at the centre, not two smudges on the rim. On the rim it sat under every
+         launch site (M1, M18, the cannon all start at 12 o'clock) and read as a glitch. */
+      B(0.02,-0.03,0.12,1.0,0.28,9,'rgba(235,244,252,0.55)'),   // north polar ice
     ];
     this.clouds=[];
     for(let i=0;i<9;i++){ const a=i*2.42, rr=0.15+0.62*((i*0.618)%1);
@@ -4720,7 +4830,7 @@ function drawBody(b,x,y,R,now){
   const pr=Math.max(R*z,b.draw==='iss'?4:2.5);
   if(b.draw==='earth'||b.draw==='earthDot'){
     if(b.draw==='earth'&&R*z>8){
-      const atmoR=(R+100)*z;
+      const atmoR=(R+(G.demo?420:100))*z;
       const ag=ctx.createRadialGradient(sx,sy,pr*0.96,sx,sy,pr+Math.max(atmoR-pr,7));
       ag.addColorStop(0,'rgba(120,190,255,0.42)'); ag.addColorStop(0.5,'rgba(90,160,240,0.14)');
       ag.addColorStop(1,'rgba(90,160,240,0)');
@@ -4734,10 +4844,13 @@ function drawBody(b,x,y,R,now){
       if(!EARTHART.skip){
         ctx.save(); ctx.beginPath(); ctx.arc(sx,sy,pr,0,Math.PI*2); ctx.clip();
         ctx.translate(sx,sy);
-        ctx.save(); ctx.rotate(now*1e-5); ctx.scale(pr,pr);      // slow drift: the planet feels alive
+        // the menus see only the top of a huge disc, where the unit-radius art has no land — so
+        // the backdrop draws it larger and the continents drift along its horizon
+        const ls=G.demo?1.7:1;
+        ctx.save(); ctx.rotate(now*1e-5); ctx.scale(pr*ls,pr*ls);      // slow drift: the planet feels alive
         for(const q of EARTHART.land){ ctx.fillStyle=q.fill; ctx.fill(q.p); }
         ctx.restore();
-        if(R*z>40){ ctx.save(); ctx.rotate(now*1.6e-5); ctx.scale(pr,pr);
+        if(R*z>40){ ctx.save(); ctx.rotate(now*1.6e-5); ctx.scale(pr*ls,pr*ls);
           for(const q of EARTHART.clouds){ ctx.fillStyle=q.fill; ctx.fill(q.p); }
           ctx.restore(); }
         ctx.restore();
@@ -4777,7 +4890,7 @@ function drawBody(b,x,y,R,now){
   }
   if(b.name&&b.draw!=='earth'&&(b.draw!=='sun')){
     ctx.fillStyle='rgba(128,149,179,0.85)'; ctx.font='10px monospace';
-    ctx.fillText(b.name,sx+pr+5,sy+3);
+    LBL.put(b.name,sx+pr+5,sy+3,[[sx-pr-5,sy+3,'r'],[sx-ctx.measureText(b.name).width/2,sy-pr-6]]);
   }
 }
 function drawScaleBar(){
@@ -5170,12 +5283,15 @@ const STRIP_CORE=['ALT','AP','PE'];
 const stripRowsFor=L=>(L&&L.strip)||STRIP_CORE;
 const UI={
   toastTimes:{},
-  toast(msg,cls){
+  /* key: a toast that supersedes its own last one (three palette clicks used to stack three) */
+  toast(msg,cls,key){
     msg=forTouch(msg);
     const now=performance.now();
     if(this.toastTimes[msg]&&now-this.toastTimes[msg]<4000) return;
     this.toastTimes[msg]=now;
     const d=document.createElement('div'); d.className='toast '+(cls||''); d.textContent=msg;
+    this.keyed=this.keyed||{};
+    if(key){ const old=this.keyed[key]; if(old&&old.remove) old.remove(); this.keyed[key]=d; }
     $('toasts').appendChild(d);
     setTimeout(()=>d.remove(),4200);
   },
@@ -5235,6 +5351,17 @@ const UI={
      for its own bar) and zero headlessly (fitHud is inert there) — the measured height
      only ever LIFTS text that a wrapped phone bar would otherwise cover (debt R6). */
   barClear(){ return narrowView()?this.fit.barH:0; },
+  /* Desktop toasts sit top-centre, which is where M11's Moon and M20's ship are. If the stack
+     covers the ship or a body in view, it drops to the bottom for as long as that is true. */
+  toastClear(){ const t=$('toasts'); if(!t||!t.getBoundingClientRect||!t.classList) return;
+    let low=false;
+    if(G.mode==='run'&&G.L&&G.S&&t.children&&t.children.length){
+      t.classList.remove('low'); const r=t.getBoundingClientRect();
+      const pts=[[G.S.x,G.S.y]].concat((G.L.rails||[]).filter(b=>!b.hidden).map(b=>railPos(b,G.S.t)));
+      low=r.width>0&&r.width<W*0.8&&pts.some(([x,y])=>{ const [sx,sy]=w2s(x,y);
+        return sx>r.left-24&&sx<r.left+r.width+24&&sy>r.top-24&&sy<r.top+r.height+24; });
+    }
+    t.classList.toggle('low',low); },
   buildMission(){
     const L=G.L;
     if(L&&L.cannon){ CANNON.reset(); CANNON.arm(); }
@@ -5389,12 +5516,16 @@ const UI={
     const bodyName=dom?dom.name:L.central.name;
     $('telTitle').textContent=STR.f('orbitOf',{body:bodyName});
     const R=dom?dom.R:L.central.R;
+    /* A path that meets the ground has no periapsis worth a number — "PE −6,154 km" is the
+       arithmetic's, not the pilot's. The gravity lessons drop ECC (it is taught later), and a
+       level that prints its own PERIOD (the Comet's, in years) replaces the standard one. */
+    const extra=L.hud?L.hud(S,L).map(r=>[r[0],forTouch(r[1])]):[];
+    const ownPeriod=extra.some(r=>/PERIOD/.test(r[0]));
     const rows=[
       ['ALT',fmtKm(o.r-R)],['VEL',fmtV(o.v)],
-      ['AP',o.ra!==null?fmtKm(o.ra-R):'ESCAPE'],['PE',fmtKm(o.rp-R)],
+      ['AP',o.ra!==null?fmtKm(o.ra-R):'ESCAPE'],['PE',o.rp<R?'BELOW SURFACE':fmtKm(o.rp-R)],
       ['ECC',o.e.toFixed(3)],['PERIOD',o.T?fmtDur(o.T):'—'],
-    ];
-    const extra=L.hud?L.hud(S,L).map(r=>[r[0],forTouch(r[1])]):[];
+    ].filter(r=>!(r[0]==='ECC'&&L.n<0)&&!(r[0]==='PERIOD'&&ownPeriod));
     rows.push(...extra);
     $('telTable').innerHTML=rows.map(r=>{ const k=EXPLAIN_ROW[r[0]];
       return '<tr><td'+(k?' data-explain="'+k+'"':'')+'>'+r[0]+'</td><td>'+r[1]+'</td></tr>'; }).join('');
@@ -5946,7 +6077,7 @@ const ACCESS={
       if(b.setAttribute){ b.setAttribute('role','radio');
         b.setAttribute('aria-checked',PAL.name===key?'true':'false'); }
       b.onclick=()=>{ AUD.click(); PAL.set(key); this.build();
-        UI.toast(STR.f('paletteSet',{label:s.label}),'good'); UI.announce(STR.f('sayPalette',{label:s.label}));
+        UI.toast(STR.f('paletteSet',{label:s.label}),'good','palette'); UI.announce(STR.f('sayPalette',{label:s.label}));
         UI.focusScreen('accessScreen'); };
       pal.appendChild(b);
     }
@@ -6375,6 +6506,10 @@ const EXP={
     const r=el.getBoundingClientRect(), tw=t.offsetWidth||248, th=t.offsetHeight||96;
     let x=r.left, y=r.bottom+8;
     if(y+th>window.innerHeight-8) y=r.top-th-8;
+    // a row inside a side panel: open BESIDE the panel — below the row it covered the next rows
+    const pn=el.closest&&el.closest('#telemetry,#missionPanel,#wEnergy,#hSide,#nSide');
+    if(pn&&!narrowView()){ const pr=pn.getBoundingClientRect();
+      x=pr.left>window.innerWidth/2?pr.left-tw-10:pr.left+pr.width+10; y=r.top-6; }
     x=Math.min(Math.max(8,x),window.innerWidth-tw-8); y=Math.max(8,y);
     t.style.left=x+'px'; t.style.top=y+'px'; },
   hide(){ clearTimeout(this.hideT); if(!this.tip) return;
@@ -6431,6 +6566,7 @@ $('launchBtn').onclick=()=>{ AUD.init(); AUD.click(); UI.hideScreens();
   G.fromJourney=false;
   if(G.resumeAfterBrief){ G.resumeAfterBrief=false; G.mode='run'; return; }
   startLevel(G.pendingLevel); };
+$('jVehLink').href=VEHICLES_URL;   // the minds, then the machines they flew
 $('jnyGridBtn').onclick=()=>{ AUD.click(); goLevels(); };
 $('jnyTitleBtn').onclick=()=>{ AUD.click(); JOURNEY.close(); };
 $('epiBackBtn').onclick=()=>{ AUD.click(); JOURNEY.closeEpilogue(); };
@@ -6922,7 +7058,7 @@ const WELL={
     this.reset();
   },
   buildPredict(L){
-    const box=$('wPredict'); $('wNext').disabled=!!L.predict;   // predict FIRST: NEXT waits for an answer
+    const box=$('wPredict'); predWait($('wNext'),!!L.predict);   // predict FIRST: NEXT waits for an answer
     if(!L.predict){ box.classList.remove('on'); return; }
     box.classList.add('on');
     $('wPredictQ').innerHTML=L.predict.q;
@@ -6940,7 +7076,7 @@ const WELL={
     for(let i=0;i<btns.length;i++){ btns[i].disabled=true;
       if(P.choices[i].ok) btns[i].classList.add('right');
       else if(i===idx) btns[i].classList.add('wrong'); }
-    const ok=!!P.choices[idx].ok; $('wNext').disabled=false;
+    const ok=!!P.choices[idx].ok; predWait($('wNext'),false);
     const rv=$('wReveal'); rv.className='on '+(ok?'good':'bad');
     $('wVerdict').textContent=ok?'✓ Correct.':'✗ Not quite.';
     $('wRevealTxt').innerHTML=ok?P.good:P.bad;
@@ -7393,7 +7529,7 @@ const WELL={
     $('wReset').onclick=()=>{ AUD.click(); this.reset(); };
     $('wExit').onclick=()=>{ AUD.click(); this.close(); };
     $('wPrev').onclick=()=>{ if(this.rep) return; AUD.click(); this.setLesson(this.lesson-1); };
-    $('wNext').onclick=()=>{ if(this.rep||$('wNext').disabled) return; AUD.click(); this.setLesson(this.lesson+1); };
+    $('wNext').onclick=()=>{ if(this.rep) return; if(predNudge('w')) return; AUD.click(); this.setLesson(this.lesson+1); };
     press($('wSpin'),this.cam.spin);
     // look around
     let drag=null;
@@ -7624,7 +7760,7 @@ const HOLE={
     $('hNext').textContent=this.lesson===N-1?'FINISH ✓':'NEXT ▶';
     this.buildPredict(L); this.reset(); },
   buildPredict(L){
-    const box=$('hPredict'); $('hNext').disabled=!!L.predict;   // predict FIRST: NEXT waits for an answer
+    const box=$('hPredict'); predWait($('hNext'),!!L.predict);   // predict FIRST: NEXT waits for an answer
     if(!L.predict){ box.classList.remove('on'); return; }
     box.classList.add('on');
     $('hPredictQ').innerHTML=L.predict.q;
@@ -7632,7 +7768,7 @@ const HOLE={
     const wrap=$('hChoices'); wrap.innerHTML='';
     L.predict.choices.forEach(c=>{
       const b=document.createElement('button'); b.innerHTML=c.t;
-      b.onclick=()=>{ AUD.click(); $('hNext').disabled=false;
+      b.onclick=()=>{ AUD.click(); predWait($('hNext'),false);
         for(const k of wrap.children){ k.disabled=true; }
         b.classList.add(c.ok?'right':'wrong');
         rv.classList.add('on',c.ok?'good':'bad');
@@ -7819,7 +7955,7 @@ const HOLE={
     $('hReset').onclick=()=>{ AUD.click(); this.reset(); };
     $('hExit').onclick=()=>{ AUD.click(); this.close(); };
     $('hPrev').onclick=()=>{ AUD.click(); this.setLesson(this.lesson-1); };
-    $('hNext').onclick=()=>{ if($('hNext').disabled) return; AUD.click(); this.setLesson(this.lesson+1); };
+    $('hNext').onclick=()=>{ if(predNudge('h')) return; AUD.click(); this.setLesson(this.lesson+1); };
     this.cv.addEventListener('wheel',e=>{ e.preventDefault();
       this.userZoom=clamp(this.userZoom*Math.exp(e.deltaY*0.0014),0.15,6); },{passive:false});
     window.addEventListener('keydown',e=>{
@@ -8001,7 +8137,7 @@ const WAND={
     // the payoff control announces itself the moment it becomes the lesson
     if(L.flip&&this.lesson===2) UI.toast(STR.wandFlipLive,'warn'); },
   buildPredict(L){
-    const box=$('nPredict'); $('nNext').disabled=!!L.predict;   // predict FIRST: NEXT waits for an answer
+    const box=$('nPredict'); predWait($('nNext'),!!L.predict);   // predict FIRST: NEXT waits for an answer
     if(!L.predict){ box.classList.remove('on'); return; }
     box.classList.add('on');
     $('nPredictQ').innerHTML=L.predict.q;
@@ -8009,7 +8145,7 @@ const WAND={
     const wrap=$('nChoices'); wrap.innerHTML='';
     L.predict.choices.forEach(c=>{
       const b=document.createElement('button'); b.innerHTML=c.t;
-      b.onclick=()=>{ AUD.click(); this.predicted=true; $('nNext').disabled=false;
+      b.onclick=()=>{ AUD.click(); this.predicted=true; predWait($('nNext'),false);
         for(const k of wrap.children){ k.disabled=true; }
         b.classList.add(c.ok?'right':'wrong');
         rv.classList.add('on',c.ok?'good':'bad');
@@ -8100,7 +8236,10 @@ const WAND={
     this.span=this.clearSpan();
     g.setTransform(this.DPR,0,0,this.DPR,0,0);
     g.fillStyle='#03050c'; g.fillRect(0,0,W,H);
-    const skyH=clamp(H*0.30,150,232);
+    // on a phone the lesson card docks under the strip (--skyH), so the strip gives up some height
+    const skyH=narrowView()?clamp(H*0.19,118,170):clamp(H*0.30,150,232);
+    if(skyH!==this.skyH){ this.skyH=skyH; const de=document.documentElement;
+      if(de&&de.style&&de.style.setProperty) de.style.setProperty('--skyH',skyH+'px'); }
     this.drawSky(g,W,skyH);
     this.drawMap(g,W,H,skyH); },
 
@@ -8170,9 +8309,15 @@ const WAND={
   drawMap(g,W,H,skyH){
     const t=this.t, b=this.blend;
     const [sl,sr]=this.span||[0,W];
-    const cx=(sl+sr)/2, cy=skyH+(H-skyH)/2-8;
+    let top=skyH, bot=H;
+    if(narrowView()){ const rb=id=>{ const e=$(id); if(!e||!e.getBoundingClientRect) return null;
+        const r=e.getBoundingClientRect(); return r&&r.height&&r.height<H*0.8?r:null; };
+      const c=rb('nLesson'), sd=rb('nSide');
+      if(c) top=Math.max(top,c.top+c.height); if(sd) bot=Math.min(bot,sd.top);
+      if(bot-top<140){ top=skyH; bot=H; } }
+    const cx=(sl+sr)/2, cy=top+(bot-top)/2-8;
     const viewR=(1.78+1.12*b)*AU;
-    const sc=Math.min((sr-sl)*0.92,(H-skyH)*0.84)/(2*viewR);
+    const sc=Math.min((sr-sl)*0.92,(bot-top)*0.84)/(2*viewR);
     const [ex,ey]=this.ePos(t), [mx,my]=this.mPos(t);
     const X=(x,y)=>cx+(x-b*ex)*sc, Y=(x,y)=>cy-(y-b*ey)*sc;
     // trails, from the very same sample times the strip charts
@@ -8194,8 +8339,8 @@ const WAND={
     g.stroke(); g.setLineDash([]);
     g.font='9px monospace'; g.fillStyle=this.rate<0?PC.a('bad',0.9):PC.a('amber',0.85);
     const lr=Math.min(far*0.62,viewR*0.78), lx=ex+lr*Math.cos(a), ly=ey+lr*Math.sin(a);
-    g.fillText('LINE OF SIGHT  λ = '+(((this.lonNow/DEG)%360+360)%360).toFixed(1)+'°',
-      clamp(X(lx,ly)+6,sl+8,Math.max(sl+8,sr-176)), clamp(Y(lx,ly)-5,skyH+34,H-UI.barClear()-46));
+    const los=['LINE OF SIGHT  λ = '+(((this.lonNow/DEG)%360+360)%360).toFixed(1)+'°',
+      clamp(X(lx,ly)+6,sl+8,Math.max(sl+8,sr-176)), clamp(Y(lx,ly)-5,skyH+34,H-UI.barClear()-46), g.fillStyle];
     // bodies
     const sun=[X(0,0),Y(0,0)];
     const sg=g.createRadialGradient(sun[0],sun[1],1,sun[0],sun[1],22);
@@ -8203,20 +8348,29 @@ const WAND={
     sg.addColorStop(1,'rgba(255,170,60,0)');
     g.fillStyle=sg; g.beginPath(); g.arc(sun[0],sun[1],22,0,Math.PI*2); g.fill();
     g.fillStyle=PC.gold; g.beginPath(); g.arc(sun[0],sun[1],5.5,0,Math.PI*2); g.fill();
+    /* labels go through the placer: at a phone's scale "EARTH (YOU)" sat on the Sun and the
+       line-of-sight readout on Mars. The three discs are keep-out; the readout places last. */
+    LBL.begin(g,W,H);
+    for(const [bx,by,br] of [[sun[0],sun[1],7],[X(ex,ey),Y(ex,ey),6],[X(mx,my),Y(mx,my),6]]) LBL.block(bx-br,by-br,bx+br,by+br);
     const dot=(x,y,r,fill,label,lc)=>{ const sx=X(x,y), sy=Y(x,y);
       g.fillStyle=fill; g.beginPath(); g.arc(sx,sy,r,0,Math.PI*2); g.fill();
       g.strokeStyle='rgba(255,255,255,0.45)'; g.lineWidth=1; g.stroke();
-      g.fillStyle=lc; g.font='9px monospace'; g.fillText(label,sx+r+4,sy-r-2); };
-    g.fillStyle=PC.a('gold',0.9); g.fillText('SUN',sun[0]+9,sun[1]-9);
+      g.fillStyle=lc; g.font='9px monospace';
+      LBL.put(label,sx+r+4,sy-r-2,[[sx-r-4,sy-r-2,'r'],[sx+r+4,sy+r+11],[sx-r-4,sy+r+11,'r']]); };
+    g.font='9px monospace'; g.fillStyle=PC.a('gold',0.9);
+    LBL.put('SUN',sun[0]+9,sun[1]-9,[[sun[0]-9,sun[1]-9,'r'],[sun[0]+9,sun[1]+16],[sun[0]-9,sun[1]+16,'r']]);
     dot(ex,ey,5,PC.cyan,'EARTH  (YOU)',PC.a('cyan',0.95));
     dot(mx,my,4.5,PC.bad,'MARS',PC.a('bad',0.95));
+    g.font='9px monospace'; g.fillStyle=los[3]; LBL.put(los[0],los[1],los[2]);
     // captions
     g.font='10px monospace';
     g.fillStyle=b>0.5?PC.a('amber',0.95):PC.a('gold',0.95);
     g.fillText(b>0.5?'STANDPOINT: EARTH — every loop you see is your own motion'
                     :'STANDPOINT: THE SUN — two circles, different speeds, no loops at all',Math.max(18,sl+6),skyH+18);
-    // the two caption lines rise clear of a wrapped phone bar by its measured height (R6)
-    const bcl=UI.barClear();
+    // the two caption lines rise clear of the lab's bar by its measured height — on a desktop
+    // too, where the full-width bar used to sit on them (barClear is 0 off a phone)
+    if(narrowView()) return;              // fine print: it ran off a phone's right edge
+    const nb=$('nBar'), bcl=Math.max(UI.barClear(),(nb&&nb.offsetHeight)||0);
     g.font='9px monospace'; g.fillStyle='rgba(128,149,179,0.62)';
     g.fillText('EARTH 1.000 AU / '+(2*Math.PI/this.EARTH.omega/this.DAY).toFixed(1)+' d   ·   '+
       'MARS 1.524 AU / '+(2*Math.PI/this.MARS.omega/this.DAY).toFixed(1)+' d   ·   '+
@@ -8241,7 +8395,7 @@ const WAND={
     $('nReset').onclick=()=>{ AUD.click(); this.reset(); };
     $('nExit').onclick=()=>{ AUD.click(); this.close(); };
     $('nPrev').onclick=()=>{ AUD.click(); this.setLesson(this.lesson-1); };
-    $('nNext').onclick=()=>{ if($('nNext').disabled) return; AUD.click(); this.setLesson(this.lesson+1); };
+    $('nNext').onclick=()=>{ if(predNudge('n')) return; AUD.click(); this.setLesson(this.lesson+1); };
     window.addEventListener('keydown',e=>{
       if(G.mode!=='wander'||e.repeat) return;
       const k=e.key.toLowerCase();
@@ -8276,7 +8430,8 @@ CANNON.arm=function(){
 /* Keep the spent arc so the next shot is drawn against it — that comparison IS the lesson.
    Sampled, not referenced: arm() empties the live trail and a reference would go with it. */
 CANNON.stow=function(){
-  if(G.S&&G.S.trail.length>3){ this.arcs.push(G.S.trail.slice(0,7000));
+  if(G.S&&G.S.trail.length>3){ const arc=G.S.trail.slice(0,7000);
+    arc.km=G.S.flags.down?CANNON.lastKm:null; this.arcs.push(arc);
     if(this.arcs.length>12) this.arcs.shift(); }
 };
 CANNON.fire=function(){
@@ -8454,7 +8609,7 @@ ROUTE.apply();
 if(!ROUTE.deep&&!ROUTE.min&&!ROUTE.isNewPlayer())
   HINTS.show('journey',STR.hintJourney);
 
-let lastHud=0, lastFit=0;
+let lastHud=0, lastFit=0, lastToastFit=0;
 function frame(now){
   const realDt=Math.min((now-(G.lastFrame||now))/1000,0.1);
   G.lastFrame=now;
@@ -8464,6 +8619,7 @@ function frame(now){
      card, the readouts and the controls from landing on each other. Costs nothing on a
      desktop, where no rule reads those vars. */
   if(now-lastFit>500&&narrowView()){ UI.fitHud(); lastFit=now; }
+  if(now-lastToastFit>500&&!narrowView()){ lastToastFit=now; UI.toastClear(); }
   if(G.mode==='well'){ WELL.frame(realDt); requestAnimationFrame(frame); return; }
   if(G.mode==='hole'){ HOLE.frame(realDt); requestAnimationFrame(frame); return; }
   if(G.mode==='wander'){ WAND.frame(realDt); requestAnimationFrame(frame); return; }
