@@ -55,7 +55,10 @@ lead angles, and transfer times match textbook values.
     > account's artifact list, so republishing in place was impossible. Anything shared before
     > that date points at a dead link.
 
-    Game republished **29 Nov 2026 from `main` at `1494493`** (version 4; Field Guide and vehicles
+    Game republished **4 Dec 2026 from `main` at `316e5c3`** (version 5; Field Guide and vehicles
+    not republished) — the Invisible Planet five-stage rework and its ABEAM no-flash fix.
+    Verified by reading the hosted copy back: carries `surveyAsk` and the hosted DOCS_URL/VEHICLES_URL.
+    Previously game republished **29 Nov 2026 from `main` at `1494493`** (version 4; Field Guide and vehicles
     not republished) — the predict card's GOT IT button, plus everything on `main` since 22 Sep.
     Verified by reading the hosted copy back: carries `#cDone` and the hosted DOCS_URL/VEHICLES_URL.
     Previously game republished **22 Sep 2026 from merged `main` at `44f3944`** (Field Guide and vehicles
@@ -437,7 +440,7 @@ the tug does *not* point at the planet (verified — 40° off at the survey's st
 robust play is to read the reversal and reason out the geometry. A wrong aim finds empty sky
 and reports how many degrees off it was; the observation stays held for another try.
 
-**The five-stage rework (29 Nov 2026, branch `invisible-planet-rework`).** A fresh play-through
+**The five-stage rework (29 Nov 2026, merged and published 4 Dec).** A fresh play-through
 found the mission handed the player the answer: the predict card asked before any evidence
 existed, its reveal and the stage-3 coaching both said "straight out from the Sun", the clue was
 one word in the TUG row, and the whole thing ran in ~33 s (stage 3 in ~5 s). Now:
