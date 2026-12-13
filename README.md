@@ -277,6 +277,11 @@ the Act IV sequence deliberately places M14 after M07.
   `#rsNextBtn` to `JOURNEY.nextUp()` ("NEXT STOP · …") instead of grid `n+1` — which also
   fixes the old gap where a Journey run's result had no path back to the Journey. Grid
   launches keep the `n+1` convenience. `rsNextBtn.dataset.journey` flags which mode.
+- **Save code (13 Dec):** the mission grid's last row copies the whole save as text (`SAVE.code()`,
+  `OA1.` + base64 of the UTF-8 JSON) and loads one pasted from another browser or device
+  (`SAVE.loadCode`, which REPLACES this browser's progress, refills missing keys from defaults and
+  runs `load()`'s migrations). It then reloads so palette/motion/sound apply. `dev/test-savecode.js`.
+  The free alternative to accounts; the claude.ai copy cannot reach a server anyway.
 - **Event Horizon lab speed (13 Dec):** `HOLE.seen(u)` turns the integrated (Newtonian) velocity
   into the speed shown: v = u/√(1+u²/c²), treating u as proper velocity. A 200 s burn in "Rob the pit"
   used to leave at 155% of c; it now reads 84%. On a fall from rest this gives exactly c·√(r_s/r), which

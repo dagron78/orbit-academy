@@ -29,6 +29,21 @@ const SAVE={data:{unlocked:1,stars:{},best:{},runs:{},muted:false,explain:false,
       if(dn['l-2']) dn['l-4']=true;
       delete dn['l-3']; delete dn['l-2']; this.store();
     } } }catch(e){} },
-  store(){ try{ localStorage.setItem('orbit-academy-v1',JSON.stringify(this.data)); }catch(e){} }};
+  store(){ try{ localStorage.setItem('orbit-academy-v1',JSON.stringify(this.data)); }catch(e){} },
+  /* SAVE CODE: progress lives in ONE browser's localStorage (the artifact, the VPS and a second
+     device each start empty), so the whole save travels as text you copy and paste.
+     'OA1.' + base64 of the UTF-8 JSON. fromCode returns null for anything that is not a save;
+     a good code REPLACES this browser's progress (the migrations in load() still run on it). */
+  code(){ const b=new TextEncoder().encode(JSON.stringify(this.data)); let s='';
+    for(const x of b) s+=String.fromCharCode(x); return 'OA1.'+btoa(s); },
+  fromCode(c){ try{ c=String(c).replace(/\s+/g,''); if(!c.startsWith('OA1.')) return null;
+      const d=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(c.slice(4)),ch=>ch.charCodeAt(0))));
+      return d&&typeof d==='object'&&!Array.isArray(d)&&typeof d.unlocked==='number'&&d.stars&&typeof d.stars==='object'?d:null;
+    }catch(e){ return null; } },
+  loadCode(c){ const d=this.fromCode(c); if(!d) return false;
+    const keep=JSON.stringify(d); this.data=JSON.parse(JSON.stringify(SAVE_DEFAULTS));
+    try{ localStorage.setItem('orbit-academy-v1',keep); }catch(e){}
+    Object.assign(this.data,d); this.load(); this.store(); return true; }};
+const SAVE_DEFAULTS=JSON.parse(JSON.stringify(SAVE.data));
 SAVE.load();
 

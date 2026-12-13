@@ -58,6 +58,8 @@ const STR={
   linkCopiedToast:'Link copied — {what}',
   linkBriefing:'it opens this briefing', linkLesson:'it opens this lesson',
   linkRace:'whoever opens it races this flight',
+  saveCopied:'✓ COPIED', saveCopiedToast:'Save code copied — paste it into SAVE CODE on another browser or device',
+  saveLoaded:'Save code loaded — this browser now has that progress', saveBad:'That is not an Orbit Academy save code',
   nothingToShare:'Nothing to share — this run had no burns.',
   // --- the energy well's state line ---
   energyRising:'▲ engine adding energy — TOTAL rising',

@@ -53,6 +53,12 @@ $('exposeBtn').onclick=()=>{ AUD.init(); doExpose(); };
 $('rpPlayBtn').onclick=()=>{ AUD.click(); RPL.play(); };
 $('rsWellBtn').onclick=()=>{ AUD.click(); if(G.run&&G.L) WELL.openReplay(G.L,G.run,'result'); };
 $('rpLinkBtn').onclick=()=>{ AUD.click(); if(G.run&&G.L) SHARE.run(G.L,G.run); };
+$('saveCopyBtn').onclick=()=>{ AUD.click(); SHARE.copy(SAVE.code(),$('saveCopyBtn'),'',{btn:STR.saveCopied,toast:STR.saveCopiedToast}); };
+$('saveLoadBtn').onclick=()=>{ AUD.click(); const box=$('saveCodeIn');
+  if(!SAVE.loadCode(box.value)){ UI.toast(STR.saveBad,'warn'); return; }
+  box.value=''; UI.buildLevels(); UI.toast(STR.saveLoaded,'good');
+  // palette, motion, sound and the sketch are read at boot: a reload applies them (refused in some frames — harmless)
+  setTimeout(()=>{ try{ location.reload(); }catch(e){} },1500); };
 $('bfLinkBtn').onclick=()=>{ AUD.click(); if(G.pendingLevel) SHARE.mission(G.pendingLevel); };
 $('wLinkBtn').onclick=()=>{ AUD.click(); SHARE.lab('well',WELL.lesson,$('wLinkBtn')); };
 $('hLinkBtn').onclick=()=>{ AUD.click(); SHARE.lab('horizon',HOLE.lesson,$('hLinkBtn')); };

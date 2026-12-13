@@ -32,7 +32,7 @@
      ▾ chip and the canvas — and on a dark panel a 2px cyan line is easy to lose, so it gets
      a dark outer halo that reads against both the panels and the starfield. Cyan is a token,
      so this follows the palette; under `hc` it is the brightest thing on the screen. */
-  button:focus-visible,a:focus-visible,[tabindex]:focus-visible,summary:focus-visible{
+  button:focus-visible,a:focus-visible,[tabindex]:focus-visible,summary:focus-visible,input:focus-visible{
     outline:2px solid var(--cyan);outline-offset:2px;
     box-shadow:0 0 0 5px rgba(var(--bgRGB,4,7,14),.85),0 0 12px rgba(var(--cyanRGB),.55)}
   /* The canvas takes focus when a level starts so the flight keys have an owner, but it is
@@ -213,6 +213,8 @@
   .ghostbtn:hover{color:var(--ink);border-color:var(--dim)}
   .simnote{margin-top:14px;font-size:10px;color:var(--faint);letter-spacing:.05em}
 
+  #saveCodeIn{background:none;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:10px 12px;
+    font:inherit;font-size:16px;width:13em;max-width:100%;min-height:44px}
   /* ---------- the workshop — the mission designer (Payoff P5) ----------
      An editor is nothing but validation states, which is exactly the pattern SIGNALS exists
      to stop being told in colour alone: every rule below that is purely a colour carries a
@@ -925,6 +927,11 @@
         <button class="ghostbtn" id="journalBtn2" aria-label="Academy Journal">📖</button>
         <button class="ghostbtn" id="lvJourneyBtn">📖 JOURNEY</button>
         <button class="ghostbtn" id="backTitleBtn">TITLE</button></span></div>
+    <div class="foot" id="saveCodeRow"><span class="meta">Progress is kept in this browser only. Move it with a save code:</span>
+      <span style="display:flex;gap:10px;align-items:center">
+        <button class="ghostbtn" id="saveCopyBtn">📋 COPY SAVE CODE</button>
+        <input id="saveCodeIn" type="text" placeholder="paste a save code" aria-label="Paste a save code" autocomplete="off" spellcheck="false">
+        <button class="ghostbtn" id="saveLoadBtn">LOAD</button></span></div>
   </div>
 </div>
 
@@ -1373,7 +1380,22 @@ const SAVE={data:{unlocked:1,stars:{},best:{},runs:{},muted:false,explain:false,
       if(dn['l-2']) dn['l-4']=true;
       delete dn['l-3']; delete dn['l-2']; this.store();
     } } }catch(e){} },
-  store(){ try{ localStorage.setItem('orbit-academy-v1',JSON.stringify(this.data)); }catch(e){} }};
+  store(){ try{ localStorage.setItem('orbit-academy-v1',JSON.stringify(this.data)); }catch(e){} },
+  /* SAVE CODE: progress lives in ONE browser's localStorage (the artifact, the VPS and a second
+     device each start empty), so the whole save travels as text you copy and paste.
+     'OA1.' + base64 of the UTF-8 JSON. fromCode returns null for anything that is not a save;
+     a good code REPLACES this browser's progress (the migrations in load() still run on it). */
+  code(){ const b=new TextEncoder().encode(JSON.stringify(this.data)); let s='';
+    for(const x of b) s+=String.fromCharCode(x); return 'OA1.'+btoa(s); },
+  fromCode(c){ try{ c=String(c).replace(/\s+/g,''); if(!c.startsWith('OA1.')) return null;
+      const d=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(c.slice(4)),ch=>ch.charCodeAt(0))));
+      return d&&typeof d==='object'&&!Array.isArray(d)&&typeof d.unlocked==='number'&&d.stars&&typeof d.stars==='object'?d:null;
+    }catch(e){ return null; } },
+  loadCode(c){ const d=this.fromCode(c); if(!d) return false;
+    const keep=JSON.stringify(d); this.data=JSON.parse(JSON.stringify(SAVE_DEFAULTS));
+    try{ localStorage.setItem('orbit-academy-v1',keep); }catch(e){}
+    Object.assign(this.data,d); this.load(); this.store(); return true; }};
+const SAVE_DEFAULTS=JSON.parse(JSON.stringify(SAVE.data));
 SAVE.load();
 
 /* ============================== PALETTE ==============================
@@ -1614,6 +1636,8 @@ const STR={
   linkCopiedToast:'Link copied — {what}',
   linkBriefing:'it opens this briefing', linkLesson:'it opens this lesson',
   linkRace:'whoever opens it races this flight',
+  saveCopied:'✓ COPIED', saveCopiedToast:'Save code copied — paste it into SAVE CODE on another browser or device',
+  saveLoaded:'Save code loaded — this browser now has that progress', saveBad:'That is not an Orbit Academy save code',
   nothingToShare:'Nothing to share — this run had no burns.',
   // --- the energy well's state line ---
   energyRising:'▲ engine adding energy — TOTAL rising',
@@ -6830,14 +6854,14 @@ const SHARE={
      must not have. So: race it against a timer, fall back to execCommand, and failing even
      that, put the URL on screen in a toast you are allowed to select. */
   COPY_WAIT:1200,
-  copy(text,btn,label){
+  copy(text,btn,label,words){   // words: optional {btn,toast} for a copy that is not a link
     let settled=false;
     const done=won=>{
       if(settled) return; settled=true;
       if(won&&btn){ btn.classList.add('done');
-        const was=btn.textContent; btn.textContent=STR.linkCopied;
+        const was=btn.textContent; btn.textContent=words?words.btn:STR.linkCopied;
         setTimeout(()=>{ btn.textContent=was; btn.classList.remove('done'); },2400); }
-      if(won) UI.toast(STR.f('linkCopiedToast',{what:label}),'good');
+      if(won) UI.toast(words?words.toast:STR.f('linkCopiedToast',{what:label}),'good');
       else UI.toast(text,'warn pick');
     };
     const fallback=()=>done(this.legacy(text));
@@ -7175,6 +7199,12 @@ $('exposeBtn').onclick=()=>{ AUD.init(); doExpose(); };
 $('rpPlayBtn').onclick=()=>{ AUD.click(); RPL.play(); };
 $('rsWellBtn').onclick=()=>{ AUD.click(); if(G.run&&G.L) WELL.openReplay(G.L,G.run,'result'); };
 $('rpLinkBtn').onclick=()=>{ AUD.click(); if(G.run&&G.L) SHARE.run(G.L,G.run); };
+$('saveCopyBtn').onclick=()=>{ AUD.click(); SHARE.copy(SAVE.code(),$('saveCopyBtn'),'',{btn:STR.saveCopied,toast:STR.saveCopiedToast}); };
+$('saveLoadBtn').onclick=()=>{ AUD.click(); const box=$('saveCodeIn');
+  if(!SAVE.loadCode(box.value)){ UI.toast(STR.saveBad,'warn'); return; }
+  box.value=''; UI.buildLevels(); UI.toast(STR.saveLoaded,'good');
+  // palette, motion, sound and the sketch are read at boot: a reload applies them (refused in some frames — harmless)
+  setTimeout(()=>{ try{ location.reload(); }catch(e){} },1500); };
 $('bfLinkBtn').onclick=()=>{ AUD.click(); if(G.pendingLevel) SHARE.mission(G.pendingLevel); };
 $('wLinkBtn').onclick=()=>{ AUD.click(); SHARE.lab('well',WELL.lesson,$('wLinkBtn')); };
 $('hLinkBtn').onclick=()=>{ AUD.click(); SHARE.lab('horizon',HOLE.lesson,$('hLinkBtn')); };

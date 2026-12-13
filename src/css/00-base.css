@@ -27,7 +27,7 @@
      ▾ chip and the canvas — and on a dark panel a 2px cyan line is easy to lose, so it gets
      a dark outer halo that reads against both the panels and the starfield. Cyan is a token,
      so this follows the palette; under `hc` it is the brightest thing on the screen. */
-  button:focus-visible,a:focus-visible,[tabindex]:focus-visible,summary:focus-visible{
+  button:focus-visible,a:focus-visible,[tabindex]:focus-visible,summary:focus-visible,input:focus-visible{
     outline:2px solid var(--cyan);outline-offset:2px;
     box-shadow:0 0 0 5px rgba(var(--bgRGB,4,7,14),.85),0 0 12px rgba(var(--cyanRGB),.55)}
   /* The canvas takes focus when a level starts so the flight keys have an owner, but it is

@@ -16,14 +16,14 @@ const SHARE={
      must not have. So: race it against a timer, fall back to execCommand, and failing even
      that, put the URL on screen in a toast you are allowed to select. */
   COPY_WAIT:1200,
-  copy(text,btn,label){
+  copy(text,btn,label,words){   // words: optional {btn,toast} for a copy that is not a link
     let settled=false;
     const done=won=>{
       if(settled) return; settled=true;
       if(won&&btn){ btn.classList.add('done');
-        const was=btn.textContent; btn.textContent=STR.linkCopied;
+        const was=btn.textContent; btn.textContent=words?words.btn:STR.linkCopied;
         setTimeout(()=>{ btn.textContent=was; btn.classList.remove('done'); },2400); }
-      if(won) UI.toast(STR.f('linkCopiedToast',{what:label}),'good');
+      if(won) UI.toast(words?words.toast:STR.f('linkCopiedToast',{what:label}),'good');
       else UI.toast(text,'warn pick');
     };
     const fallback=()=>done(this.legacy(text));
