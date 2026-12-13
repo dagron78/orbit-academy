@@ -434,7 +434,7 @@ const UI={
     let earned=0,possible=0;
     LEVELS.forEach(L=>{
       const id='l'+L.n;
-      const locked=!L.free&&L.n>SAVE.data.unlocked;
+      const locked=false;   // every mission is open; the grid order is the suggested order
       const st=SAVE.data.stars[id]||0;
       if(!L.free){ earned+=st; possible+=3; }
       const b=document.createElement('button');
@@ -508,7 +508,7 @@ const UI={
         const nx=nextLevel(L);
         // past the campaign's teens the n+1 convenience only offers a GRADED mission the
         // grid has actually unlocked (P6 put missions after the free story levels)
-        $('rsNextBtn').style.display=(nx&&(L.n<12||(!nx.free&&nx.n<=SAVE.data.unlocked)))?'inline-block':'none';
+        $('rsNextBtn').style.display=(nx&&(L.n<12||!nx.free))?'inline-block':'none';
         $('rsNextBtn').textContent=nx&&nx.n===0?'FLIGHT SCHOOL':(nx&&nx.n<0?'NEXT LESSON':'NEXT MISSION');
         $('rsNextBtn').dataset.journey='';
       }

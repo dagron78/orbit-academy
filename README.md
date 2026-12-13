@@ -277,6 +277,10 @@ the Act IV sequence deliberately places M14 after M07.
   `#rsNextBtn` to `JOURNEY.nextUp()` ("NEXT STOP · …") instead of grid `n+1` — which also
   fixes the old gap where a Journey run's result had no path back to the Journey. Grid
   launches keep the `n+1` convenience. `rsNextBtn.dataset.journey` flags which mode.
+- **Every mission open (13 Dec):** no card on the grid or beat in the Journey is locked any more
+  (progress is per-browser `localStorage`, so a new browser or device used to mean replaying the
+  campaign). `SAVE.data.unlocked` is still advanced and still drives the Journey's "next up" and
+  `ROUTE.isNewPlayer`; it just no longer gates anything. Only `coming` beats are disabled.
 - **Unlock-chain guard:** the Journey can launch a mission ahead of the grid's unlock
   chain, so `endLevel` now only advances `SAVE.data.unlocked` when `L.n<=unlocked`
   (grid-path wins always satisfy this; an early Journey win of M14 records stars but

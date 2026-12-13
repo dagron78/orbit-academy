@@ -353,8 +353,8 @@ chk('a free-level win leaves the mission unlock chain alone', SAVE.data.unlocked
 UI.showResult();
 chk('the result card names where the planet was found',
   /NEPTUNE FOUND AT/.test(P.els.resultStats.innerHTML) && /ECLIPTIC/.test(P.els.resultStats.innerHTML));
-chk('the NEXT button hides itself — n+1 is now a LOCKED graded mission (P6), and the grid does not hand out locked doors',
-  P.els.rsNextBtn.style.display === 'none');
+chk('the NEXT button offers the next graded mission — every mission is open now, none is a locked door',
+  P.els.rsNextBtn.style.display === 'inline-block' && P.els.rsNextBtn.textContent === 'NEXT MISSION');
 
 // ---- restart re-hides the planet (a fresh boot proves setup() resets it) ----
 const Q = boot({ unlocked: 1 });

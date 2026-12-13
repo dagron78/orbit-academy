@@ -1591,7 +1591,7 @@ const STR={
      the level's own atm.top at render time — there is no literal here to drift from. */
   simNotes:'SIM NOTES — 2-D orbital plane · Earth held inertially fixed · circular moon/planet orbits · no drag. Gravity, velocities and Δv are real.',
   simNotesDrag:'SIM NOTES — 2-D orbital plane · Earth held inertially fixed · circular moon/planet orbits · atmospheric drag IS modelled on this mission, below {top} km. Gravity, velocities, drag and Δv are real.',
-  progress:'{earned} / {possible} stars · lessons open to all · missions unlock in order',
+  progress:'{earned} / {possible} stars · every lesson and mission open · flown in order is the story',
   // --- flight events ---
   warpLimited:'Time warp limited to {warp}× while burning',
   warpEasing:'Warp easing for the maneuver node',
@@ -6011,12 +6011,12 @@ const JOURNEY={
     UI.showHud(false); this.build(); UI.showScreen('journeyScreen'); if(!G.demo) startDemo(); },
   close(){ G.mode='title'; UI.showScreen('titleScreen'); },
   build(){
-    const next=this.nextUp(), front=this.from();
+    const next=this.nextUp();
     let done=0,total=0;
     $('jnyTimeline').innerHTML=this.ACTS.map(a=>{
       const rows=a.beats.map(b=>{
         const coming=b.kind==='coming', d=this.isDone(b), isNext=b===next;
-        const skip=!coming&&!d&&!isNext&&this.flat().indexOf(b)<front;   // left behind: still open
+        const skip=!coming&&!d&&!isNext;   // not done yet, behind or ahead: open
         if(!coming){ total++; if(d) done++; }
         const L=b.kind==='level'?this.level(b.n):null;
         const name=L?L.name:b.label, sub=L?missionTag(L):b.sub, patch=L?L.patch:b.patch;
@@ -6489,7 +6489,7 @@ const UI={
     let earned=0,possible=0;
     LEVELS.forEach(L=>{
       const id='l'+L.n;
-      const locked=!L.free&&L.n>SAVE.data.unlocked;
+      const locked=false;   // every mission is open; the grid order is the suggested order
       const st=SAVE.data.stars[id]||0;
       if(!L.free){ earned+=st; possible+=3; }
       const b=document.createElement('button');
@@ -6563,7 +6563,7 @@ const UI={
         const nx=nextLevel(L);
         // past the campaign's teens the n+1 convenience only offers a GRADED mission the
         // grid has actually unlocked (P6 put missions after the free story levels)
-        $('rsNextBtn').style.display=(nx&&(L.n<12||(!nx.free&&nx.n<=SAVE.data.unlocked)))?'inline-block':'none';
+        $('rsNextBtn').style.display=(nx&&(L.n<12||!nx.free))?'inline-block':'none';
         $('rsNextBtn').textContent=nx&&nx.n===0?'FLIGHT SCHOOL':(nx&&nx.n<0?'NEXT LESSON':'NEXT MISSION');
         $('rsNextBtn').dataset.journey='';
       }

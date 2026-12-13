@@ -149,8 +149,9 @@ chk('timeline renders all six act titles', ['THE WANDERERS','THE LAWGIVERS','THE
   .every(t => tl.includes(t)));
 chk('timeline renders chapter prose, mission rows, and the Epilogue beat', tl.includes('Copernicus') && tl.includes('First Leap') &&
   tl.includes('The Energy Well') && tl.includes('The Open Questions'));
-chk('next beat is highlighted, not-yet beats are locked and disabled',
-  tl.includes('jnyBeat next') && tl.includes('jnyBeat lockd') && tl.includes('disabled'));
+chk('next beat is highlighted; every not-yet beat is open (only "coming" beats are disabled)',
+  tl.includes('jnyBeat next') && tl.includes('jnyBeat skip') && !tl.includes('lockd') &&
+  (tl.match(/<button[^>]*disabled/g) || []).every(t => t.includes('coming')));
 chk('NEXT STOP button names the next beat', P.els.jnyNextBtn.textContent.includes('The Wanderer') && !P.els.jnyNextBtn.disabled);
 chk('progress note counts stops', /^0 \/ \d+ stops/.test(P.els.jnyNote.textContent), P.els.jnyNote.textContent);
 
@@ -214,6 +215,8 @@ chk('in-order M14 win advances the chain to the NEXT GRADED mission — 18, acro
 // --- free play must not regress ---
 P.els.jnyGridBtn.onclick();
 chk('FREE FLIGHT routes to the level grid', G.mode === 'levels' && P.els.levelGrid.children.length === LEVELS.length);
+chk('every mission card is open, even past the unlock chain (unlocked=' + SAVE.data.unlocked + ')',
+  LEVELS.some(L => !L.free && L.n > SAVE.data.unlocked) && P.els.levelGrid.children.every(b => !b.disabled));
 
 // --- journal reads chronologically ---
 JRNL.DATA.forEach(d => JRNL.unlock(d.k));

@@ -151,12 +151,12 @@ const JOURNEY={
     UI.showHud(false); this.build(); UI.showScreen('journeyScreen'); if(!G.demo) startDemo(); },
   close(){ G.mode='title'; UI.showScreen('titleScreen'); },
   build(){
-    const next=this.nextUp(), front=this.from();
+    const next=this.nextUp();
     let done=0,total=0;
     $('jnyTimeline').innerHTML=this.ACTS.map(a=>{
       const rows=a.beats.map(b=>{
         const coming=b.kind==='coming', d=this.isDone(b), isNext=b===next;
-        const skip=!coming&&!d&&!isNext&&this.flat().indexOf(b)<front;   // left behind: still open
+        const skip=!coming&&!d&&!isNext;   // not done yet, behind or ahead: open
         if(!coming){ total++; if(d) done++; }
         const L=b.kind==='level'?this.level(b.n):null;
         const name=L?L.name:b.label, sub=L?missionTag(L):b.sub, patch=L?L.patch:b.patch;

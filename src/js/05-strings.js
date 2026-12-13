@@ -35,7 +35,7 @@ const STR={
      the level's own atm.top at render time — there is no literal here to drift from. */
   simNotes:'SIM NOTES — 2-D orbital plane · Earth held inertially fixed · circular moon/planet orbits · no drag. Gravity, velocities and Δv are real.',
   simNotesDrag:'SIM NOTES — 2-D orbital plane · Earth held inertially fixed · circular moon/planet orbits · atmospheric drag IS modelled on this mission, below {top} km. Gravity, velocities, drag and Δv are real.',
-  progress:'{earned} / {possible} stars · lessons open to all · missions unlock in order',
+  progress:'{earned} / {possible} stars · every lesson and mission open · flown in order is the story',
   // --- flight events ---
   warpLimited:'Time warp limited to {warp}× while burning',
   warpEasing:'Warp easing for the maneuver node',
