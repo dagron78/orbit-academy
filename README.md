@@ -55,7 +55,11 @@ lead angles, and transfer times match textbook values.
     > account's artifact list, so republishing in place was impossible. Anything shared before
     > that date points at a dead link.
 
-    Game republished **13 Dec 2026 from `main` at `d2093b7`** (version 6; Field Guide and vehicles
+    Game republished **13 Dec 2026 (later) from `main` at `c999536`** (version 7; Field Guide and
+    vehicles not republished) — Free Flight's automatic Moon view (`frameAuto`) and the one-lap
+    prediction in Moon view. Verified by reading the hosted copy back: carries `frameAuto:true`.
+
+    Previously game republished **13 Dec 2026 from `main` at `d2093b7`** (version 6; Field Guide and vehicles
     not republished) — M09's Moon-centred orbit drawing (`frame:'moon'`) and the visible burn plume;
     the page head now carries a `claude:search` meta tag. Verified by reading the hosted copy back:
     carries `frame:'moon'` and `predHorizon:120000`.
