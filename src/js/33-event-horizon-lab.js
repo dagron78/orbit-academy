@@ -40,6 +40,13 @@ const HOLE={
      Nothing acts on this row — escape is decided by eOf (PW energy) via the ORBIT ENERGY /
      ESCAPING row — so the dynamics are untouched and the ISCO still sits at 3 r_s. */
   vEsc(r){ return Math.sqrt(2*this.MU/r); },
+  /* SPEED is a DISPLAY too. The integrated velocity u is Newtonian, so a long burn (or a dive
+     below 2 r_s) drove it past c — "Rob the pit" let you leave at 1.5 c. Read u as PROPER
+     velocity (km per second of the probe's own clock), which genuinely has no ceiling, and show
+     the speed a local observer clocks: v = u/√(1+u²/c²). For the PW energy that gives exactly
+     v = c·√(r_s/r) on a fall from rest far away — the true Schwarzschild value — and it makes
+     "speed above ESCAPE SPEED" the same statement as "ORBIT ENERGY: ESCAPING". Dynamics untouched. */
+  seen(u){ return u/Math.sqrt(1+(u/this.C)*(u/this.C)); },
   eOf(S){ const r=hyp(S.x,S.y); return 0.5*(S.vx*S.vx+S.vy*S.vy)-this.MU/(r-this.RS); },
   circState(r){ return {x:r,y:0,vx:0,vy:this.vCirc(r)}; },
   orbState(rp,ra,at){                  // PW ellipse-analogue from its two turning radii
@@ -247,7 +254,7 @@ const HOLE={
       'engine at — every path, at any thrust, leads inward. Nothing you saw or signalled from inside will ever '+
       'reach the outside. Resetting the probe…'; },
   escape(){ this.escaped=true; this.msgAt=performance.now(); this.thrust=0; this.setThrustBtns();
-    const v=hyp(this.S.vx,this.S.vy);
+    const v=this.seen(hyp(this.S.vx,this.S.vy));
     $('hMsg').className='on esc';
     $('hMsg').innerHTML='<b>You broke free.</b> Total energy positive — the hole can never call you back. '+
       'You leave carrying '+Math.round(v).toLocaleString('en-US')+' km/s ('+(v/this.C*100).toFixed(1)+'% of light speed), '+
@@ -264,7 +271,7 @@ const HOLE={
     }
     return pts; },
   hud(){
-    const S=this.S, r=hyp(S.x,S.y), v=hyp(S.vx,S.vy), E=this.eOf(S);
+    const S=this.S, r=hyp(S.x,S.y), v=this.seen(hyp(S.vx,S.vy)), E=this.eOf(S);
     $('hRbig').innerHTML=(r/this.RS).toFixed(2)+' <small>× r_s</small>';
     const tHere=this.tideAt(this.MU,this.RS,r/this.RS)/9.81e-3;
     const tStar=this.tideAt(10*1.32712440018e11,10*2*1.32712440018e11/(this.C*this.C),r/this.RS)/9.81e-3;

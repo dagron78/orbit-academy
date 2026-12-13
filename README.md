@@ -277,6 +277,10 @@ the Act IV sequence deliberately places M14 after M07.
   `#rsNextBtn` to `JOURNEY.nextUp()` ("NEXT STOP · …") instead of grid `n+1` — which also
   fixes the old gap where a Journey run's result had no path back to the Journey. Grid
   launches keep the `n+1` convenience. `rsNextBtn.dataset.journey` flags which mode.
+- **Event Horizon lab speed (13 Dec):** `HOLE.seen(u)` turns the integrated (Newtonian) velocity
+  into the speed shown: v = u/√(1+u²/c²), treating u as proper velocity. A 200 s burn in "Rob the pit"
+  used to leave at 155% of c; it now reads 84%. On a fall from rest this gives exactly c·√(r_s/r), which
+  is also what the ESCAPE SPEED row shows, so speed > escape speed ⇔ energy > 0. Display only.
 - **Every mission open (13 Dec):** no card on the grid or beat in the Journey is locked any more
   (progress is per-browser `localStorage`, so a new browser or device used to mean replaying the
   campaign). `SAVE.data.unlocked` is still advanced and still drives the Journey's "next up" and

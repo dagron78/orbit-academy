@@ -269,5 +269,34 @@ chk('lessons with predictions have exactly one correct choice',
     Math.abs(HOLE.vCirc(4 * RS) - Math.sqrt(HOLE.MU * 4 * RS) / (4 * RS - RS)) < 1e-9);
 }
 
+/* ---- nothing on screen outruns light ("Rob the pit" left at 1.5 c after a long burn) ---- */
+{
+  const RS = HOLE.RS, C = HOLE.C, MU = HOLE.MU;
+  chk('displayed speed stays below c however fast the integrated velocity gets',
+    [0.5, 1, 1.5, 2.6, 10, 1e3].every(k => HOLE.seen(k * C) < C), (HOLE.seen(2.6 * C) / C).toFixed(3) + ' c for u = 2.6 c');
+  chk('…and is the plain speed when slow (1,000 km/s reads 1,000 km/s to 0.001%)',
+    Math.abs(HOLE.seen(1000) - 1000) < 0.01);
+  chk('a fall from rest far away shows the Schwarzschild local speed c·√(r_s/r), which equals the ESCAPE SPEED row',
+    [1.05, 1.5, 2, 3, 10, 40].every(k => { const r = k * RS, u = Math.sqrt(2 * MU / (r - RS));
+      return Math.abs(HOLE.seen(u) - C * Math.sqrt(RS / r)) < 1e-6 * C && Math.abs(HOLE.seen(u) - HOLE.vEsc(r)) < 1e-6 * C; }));
+  // the reported case: the lesson's dive, 200 s prograde at the low point, then out
+  HOLE.setLesson(HOLE.LESSONS.length - 1); HOLE.speedIdx = 2;
+  const S = HOLE.S; let pr = Infinity, burned = 0, peri = false, steps = 0;
+  while (!HOLE.escaped && !HOLE.fell && steps++ < 2e6) {
+    const r = Math.hypot(S.x, S.y); if (!peri && r > pr) peri = true; pr = r;
+    let dt = HOLE.hdt(r), tv = null;
+    if (peri && burned < 200) { dt = Math.min(dt, 0.25); const v = Math.hypot(S.vx, S.vy);
+      tv = [HOLE.ACC * S.vx / v, HOLE.ACC * S.vy / v]; burned += dt; }
+    const n = HOLE.rk4h([S.x, S.y, S.vx, S.vy], dt, tv); S.x = n[0]; S.y = n[1]; S.vx = n[2]; S.vy = n[3];
+    if (Math.hypot(S.x, S.y) > 120 * RS && HOLE.eOf(S) > 0) HOLE.escape();
+  }
+  const pctOut = +(/\(([\d.]+)% of light speed\)/.exec(els.hMsg._html) || [])[1];
+  HOLE.hud();
+  const pctHud = +(/([\d.]+)%<\/td>/.exec(els.hTable._html) || [])[1];
+  chk('Rob the pit, 200 s burn: the integrated speed is past c but the escape message reads below it',
+    Math.hypot(S.vx, S.vy) > C && pctOut > 50 && pctOut < 100, pctOut + '% of light speed');
+  chk('…and so does the HUD\'s % OF c row', pctHud > 50 && pctHud < 100, pctHud + '%');
+}
+
 console.log(ok ? '\nHOLE: ALL PASS' : '\nHOLE: SOME FAILED');
 process.exitCode = ok ? 0 : 1;
