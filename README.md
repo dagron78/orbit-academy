@@ -55,7 +55,12 @@ lead angles, and transfer times match textbook values.
     > account's artifact list, so republishing in place was impossible. Anything shared before
     > that date points at a dead link.
 
-    Game republished **4 Dec 2026 from `main` at `316e5c3`** (version 5; Field Guide and vehicles
+    Game republished **13 Dec 2026 from `main` at `d2093b7`** (version 6; Field Guide and vehicles
+    not republished) — M09's Moon-centred orbit drawing (`frame:'moon'`) and the visible burn plume;
+    the page head now carries a `claude:search` meta tag. Verified by reading the hosted copy back:
+    carries `frame:'moon'` and `predHorizon:120000`.
+
+    Previously game republished **4 Dec 2026 from `main` at `316e5c3`** (version 5; Field Guide and vehicles
     not republished) — the Invisible Planet five-stage rework and its ABEAM no-flash fix.
     Verified by reading the hosted copy back: carries `surveyAsk` and the hosted DOCS_URL/VEHICLES_URL.
     Previously game republished **29 Nov 2026 from `main` at `1494493`** (version 4; Field Guide and vehicles
