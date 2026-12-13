@@ -237,11 +237,11 @@ cv.addEventListener('wheel',e=>{ e.preventDefault();
 let dragging=null, nodeDrag=null, pathHitAt=0;
 cv.addEventListener('pointerdown',e=>{
   if(G.mode==='run'&&!G.demo&&G.pred&&G.pred.ts&&G.pred.ts.length){
-    if(G.node){ const [nx,ny]=w2s(G.node.x,G.node.y);
+    if(G.node){ const [nx,ny]=w2sAt(G.node.x,G.node.y,G.node.t);
       if(hyp(e.clientX-nx,e.clientY-ny)<16){ pathHitAt=performance.now();
         nodeDrag={x:e.clientX,y:e.clientY}; return; } }
     const P=G.pred; let best=1e9,bi=-1;
-    for(let i=0;i<P.ts.length;i++){ const [sx,sy]=w2s(P.pts[i*2],P.pts[i*2+1]);
+    for(let i=0;i<P.ts.length;i++){ const [sx,sy]=w2sAt(P.pts[i*2],P.pts[i*2+1],P.ts[i]);
       const d=hyp(e.clientX-sx,e.clientY-sy); if(d<best){ best=d; bi=i; } }
     if(best<14&&bi>=1){ AUD.init(); AUD.click(); NODE.place(bi); pathHitAt=performance.now();
       nodeDrag={x:e.clientX,y:e.clientY}; return; }

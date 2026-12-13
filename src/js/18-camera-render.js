@@ -73,6 +73,16 @@ const VIEW={x:0,y:0,w:0,h:0, t:null, at:-1e9, eAt:0,
   cx(){ return (this.w?this.x+this.w/2:W/2); }, cy(){ return (this.h?this.y+this.h/2:H/2); }
 };
 function w2s(x,y){ return [ VIEW.cx()+G.cam.panX+(x-G.cam.cx)*G.cam.zoom, VIEW.cy()+G.cam.panY-(y-G.cam.cy)*G.cam.zoom ]; }
+/* A level with `frame:'moon'` draws the ship's paths as seen from that body. In Earth's frame
+   the Moon moves ~1 km/s, so a closed lunar orbit drew as an open smear 50,000 km long (M09).
+   w2sAt(x,y,t) projects a point the ship reaches at time t to where it sits relative to the
+   body NOW. Physics never sees this — it is a drawing (and click-testing) transform only. */
+function frameBody(){ const L=G.L; return L&&L.frame&&!G.demo?L.rails.find(b=>b.key===L.frame):null; }
+function w2sAt(x,y,t){ const b=frameBody(); if(!b) return w2s(x,y);
+  const [bx,by]=railPos(b,t), [cx,cy]=railPos(b,G.S.t); return w2s(x-bx+cx,y-by+cy); }
+/* Velocity the prograde/retrograde markers and locks point along: relative to the frame body. */
+function frameVel(S){ const b=frameBody(); if(!b) return [S.vx,S.vy];
+  const [bvx,bvy]=railVel(b,S.t); return [S.vx-bvx,S.vy-bvy]; }
 
 /* Canvas labels used to land wherever their anchor put them: Pe on the retro marker, CA on
    Ap at the Moon, "(YOU)" on MARS, a ring's name under the telemetry panel. One placer per
@@ -309,7 +319,8 @@ function render(now){
   if(S.trail.length>3){
     ctx.strokeStyle=PC.a('amber',0.3); ctx.lineWidth=1;
     ctx.beginPath();
-    for(let i=0;i<S.trail.length;i+=2){ const [sx,sy]=w2s(S.trail[i],S.trail[i+1]);
+    const fb=frameBody(), [ox,oy]=fb?railPos(fb,S.t):[0,0];
+    for(let i=0;i<S.trail.length;i+=2){ const [sx,sy]=w2s(S.trail[i]+ox,S.trail[i+1]+oy);
       i===0?ctx.moveTo(sx,sy):ctx.lineTo(sx,sy); }
     ctx.stroke();
   }
@@ -320,13 +331,13 @@ function render(now){
     const pul=G.predPulse&&now<G.predPulse?0.5+0.5*Math.sin(now/170):0;
     ctx.beginPath();
     let started=false;
-    for(let i=0;i<P.pts.length;i+=2){ const [sx,sy]=w2s(P.pts[i],P.pts[i+1]);
+    for(let i=0;i<P.pts.length;i+=2){ const [sx,sy]=w2sAt(P.pts[i],P.pts[i+1],P.ts[i>>1]);
       if(!started){ctx.moveTo(sx,sy);started=true;} else ctx.lineTo(sx,sy); }
     ctx.strokeStyle=PC.a('cyan',0.10+0.08*pul); ctx.lineWidth=6+2*pul; ctx.stroke();   // glow under the line
     ctx.strokeStyle=PC.a('cyan',0.62+0.33*pul); ctx.lineWidth=1.5+pul; ctx.stroke();
     ctx.font='10px monospace';
     for(const ap of P.aps){
-      const [sx,sy]=w2s(ap.x,ap.y);
+      const [sx,sy]=w2sAt(ap.x,ap.y,ap.t);
       ctx.fillStyle=ap.type==='Ap'?PC.a('good',0.95):PC.a('amber',0.95);
       ctx.beginPath(); ctx.arc(sx,sy,3,0,Math.PI*2); ctx.fill();
       LBL.put(ap.type+' '+fmtKm(ap.alt),sx+6,sy-4,[[sx-6,sy-4,'r'],[sx+6,sy+12],[sx-6,sy+12,'r']]);
@@ -355,18 +366,18 @@ function render(now){
       const NP=G.nodePred;
       ctx.strokeStyle=PC.a('gold',0.6); ctx.lineWidth=1.4; ctx.setLineDash([6,5]);
       ctx.beginPath();
-      for(let i=0;i<NP.pts.length;i+=2){ const [sx,sy]=w2s(NP.pts[i],NP.pts[i+1]);
+      for(let i=0;i<NP.pts.length;i+=2){ const [sx,sy]=w2sAt(NP.pts[i],NP.pts[i+1],NP.ts[i>>1]);
         i===0?ctx.moveTo(sx,sy):ctx.lineTo(sx,sy); }
       ctx.stroke(); ctx.setLineDash([]);
       ctx.font='10px monospace';
       for(const ap of NP.aps){
-        const [sx,sy]=w2s(ap.x,ap.y);
+        const [sx,sy]=w2sAt(ap.x,ap.y,ap.t);
         ctx.fillStyle=PC.a('gold',0.95);
         ctx.beginPath(); ctx.arc(sx,sy,3,0,Math.PI*2); ctx.fill();
         LBL.put('PLAN '+ap.type+' '+fmtKm(ap.alt),sx+6,sy-4,[[sx-6,sy-4,'r'],[sx+6,sy+12]]);
       }
     }
-    const [sx,sy]=w2s(n.x,n.y);
+    const [sx,sy]=w2sAt(n.x,n.y,n.t);
     ctx.strokeStyle=PC.gold; ctx.lineWidth=1.6;
     ctx.beginPath(); ctx.arc(sx,sy,7,0,Math.PI*2); ctx.stroke();
     ctx.fillStyle=PC.gold; ctx.beginPath(); ctx.arc(sx,sy,2.2,0,Math.PI*2); ctx.fill();
@@ -436,10 +447,20 @@ function drawShip(now,S){
   const sp=shipSprite(G.L);
   ctx.save(); ctx.translate(sx,sy); ctx.rotate(a);
   if(INPUT.thrust&&S.dvLeft>0&&G.mode==='run'&&!G.demo){
-    const ex=sp?sp.engineX:-7;
-    const fl=6+Math.random()*7;
-    ctx.fillStyle='rgba(255,170,80,0.9)';
-    ctx.beginPath(); ctx.moveTo(ex,-3); ctx.lineTo(ex-fl,0); ctx.lineTo(ex,3); ctx.closePath(); ctx.fill();
+    /* The plume used to be a 6-13 px sliver hidden under the cyan path; a burn has to read
+       at a glance — which way the engine pushes is the whole lesson of a retro burn. */
+    const ex=sp?sp.engineX:-7, len=sp?sp.len:16;
+    const fl=len*(0.75+Math.random()*0.35), w=Math.max(4,len*0.16);
+    ctx.save(); ctx.globalCompositeOperation='lighter';
+    const gl=ctx.createRadialGradient(ex,0,0,ex,0,fl*0.9);
+    gl.addColorStop(0,'rgba(255,190,110,0.55)'); gl.addColorStop(1,'rgba(255,120,40,0)');
+    ctx.fillStyle=gl; ctx.beginPath(); ctx.arc(ex,0,fl*0.9,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle='rgba(255,150,60,0.95)';
+    ctx.beginPath(); ctx.moveTo(ex,-w); ctx.quadraticCurveTo(ex-fl*0.45,-w*0.9,ex-fl,0);
+    ctx.quadraticCurveTo(ex-fl*0.45,w*0.9,ex,w); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='rgba(255,245,215,0.95)';
+    ctx.beginPath(); ctx.moveTo(ex,-w*0.45); ctx.lineTo(ex-fl*0.5,0); ctx.lineTo(ex,w*0.45); ctx.closePath(); ctx.fill();
   }
   if(sp){
     for(const q of sp._paths){
@@ -454,7 +475,7 @@ function drawShip(now,S){
   ctx.restore();
   // prograde / retrograde ticks
   if(!G.demo){
-    const va=Math.atan2(S.vy,S.vx);
+    const fv=S===G.S?frameVel(S):[S.vx,S.vy], va=Math.atan2(fv[1],fv[0]);
     const pv=-va;
     ctx.save(); ctx.translate(sx,sy);
     ctx.rotate(pv);

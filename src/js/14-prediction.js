@@ -2,11 +2,11 @@
 // Push an apsis marker only if it differs meaningfully from the last one of its type:
 // kills the doubled Ap/Pe dots when the line laps a stable orbit more than once, while
 // still showing genuinely evolving apsides on moon-perturbed trajectories.
-function apsPush(aps,type,x,y,alt){
+function apsPush(aps,type,x,y,alt,t){
   for(let i=aps.length-1;i>=0;i--){ if(aps[i].type===type){
     if(Math.abs(aps[i].alt-alt)<Math.max(2,Math.abs(aps[i].alt)*0.02)) return false;
     break; } }
-  aps.push({x,y,type,alt}); return true;
+  aps.push({x,y,type,alt,t}); return true;
 }
 function predict(){
   const L=G.L,S=G.S;
@@ -42,8 +42,8 @@ function predict(){
     if(dom){ const [bx,by]=railPos(dom,t); rr=hyp(s[0]-bx,s[1]-by); } else rr=rC;
     if(prevR!==null){
       const dr=rr-prevR;
-      if(prevDr<0&&dr>=0&&apsFound<4){ if(apsPush(P.aps,'Pe',s[0],s[1],rr-(dom?dom.R:L.central.R))) apsFound++; }
-      if(prevDr>0&&dr<=0&&apsFound<4){ if(apsPush(P.aps,'Ap',s[0],s[1],rr-(dom?dom.R:L.central.R))) apsFound++; }
+      if(prevDr<0&&dr>=0&&apsFound<4){ if(apsPush(P.aps,'Pe',s[0],s[1],rr-(dom?dom.R:L.central.R),t)) apsFound++; }
+      if(prevDr>0&&dr<=0&&apsFound<4){ if(apsPush(P.aps,'Ap',s[0],s[1],rr-(dom?dom.R:L.central.R),t)) apsFound++; }
       prevDr=dr;
     }
     prevR=rr;

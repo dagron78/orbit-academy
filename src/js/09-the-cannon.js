@@ -368,7 +368,7 @@ const LEVELS=[
   ship:'apollo-csm',
   central:EARTH_CENTRAL, rails:[moonRail(135)], maxR:1.5e6,
   dv:600, stars:[420,500], accel:0.02, warpMax:5000, zoom0:0.045, focus0:'ship',
-  predHorizon:50000, predEvery:150, soiShow:['moon'],
+  predHorizon:120000, predEvery:150, soiShow:['moon'], frame:'moon',
   setup(){ const b=moonRail(135), [mx,my]=railPos(b,0), [mvx,mvy]=railVel(b,0);
     const ux=mx/R_MOON_ORB, uy=my/R_MOON_ORB, rp=R_M+110;
     const vp=Math.sqrt(0.83*0.83+2*MU_M/rp);

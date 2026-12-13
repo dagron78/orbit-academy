@@ -86,7 +86,7 @@ function step(realDt){
       if(S.lock==='node'){
         if(G.node){ const rm=NODE.rem(); if(hyp(rm[0],rm[1])>1e-6) S.att=Math.atan2(rm[1],rm[0]); }
       } else {
-        const va=Math.atan2(S.vy,S.vx);
+        const fv=frameVel(S), va=Math.atan2(fv[1],fv[0]);
         S.att=S.lock==='pro'?va:va+Math.PI;
       }
     }
@@ -108,9 +108,11 @@ function step(realDt){
     remain-=dt; steps++;
     // trail
     S.trailAcc+=dt;
-    const rNow=hyp(S.x,S.y);
-    if(S.trailAcc>0.004*Math.sqrt(rNow*rNow*rNow/L.mu)){
-      S.trailAcc=0; S.trail.push(S.x,S.y);
+    // frame mode: trail kept relative to the frame body, spaced by ITS orbital clock
+    const fb=frameBody(), [ox,oy]=fb?railPos(fb,S.t):[0,0];
+    const rNow=hyp(S.x-ox,S.y-oy);
+    if(S.trailAcc>0.004*Math.sqrt(rNow*rNow*rNow/(fb?fb.mu:L.mu))){
+      S.trailAcc=0; S.trail.push(S.x-ox,S.y-oy);
       if(S.trail.length>7000) S.trail.splice(0,3500);
     }
     if(KEP.on&&!G.demo) KEP.tick(S,L,dt);

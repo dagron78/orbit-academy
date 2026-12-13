@@ -1119,6 +1119,8 @@ predHorizon (s), predEvery (ms), predC?, caBodies? [keys], caShow? (km), soiShow
 rings? [{r,w,label}] (target bands / reference orbits), zone? {center,half} + entryAlt (L7 reentry)
 burnupAlt? (default 70 km; -1 disables), sunMin? (L12, L16)
 zoomMin? (camera zoom floor, default 1.5e-6 — only the story levels L16/L17 lower it)
+frame? (rail key, e.g. 'moon': draw trail/prediction/node relative to that body, and point
+        PRO/RETRO locks + markers along velocity relative to it — L9. Gravity and integration are unchanged)
 kepler? (force the equal-areas sketch on; endLevel restores the player's own setting)
 survey? (L17: hidden-perturber survey level — RESIDUAL/TUG/SIGHT HUD, telescope sight, EXPOSE)
 sandbox? (a mission built by the Workshop: graded, but scored in SAVE.data.sandbox and

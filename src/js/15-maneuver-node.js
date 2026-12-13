@@ -69,25 +69,25 @@ const NODE={
     const n=G.node,L=G.L; if(!n||!L) return null;
     const dv=this.vec();
     let s=[n.x,n.y,n.vx+dv[0],n.vy+dv[1]], t=n.t;
-    const pts=[],aps=[]; let prevR=null,prevDr=0,apsF=0,steps=0;
+    const pts=[],ts=[],aps=[]; let prevR=null,prevDr=0,apsF=0,steps=0;
     const C=(L.predC||0.03), tEnd=n.t+L.predHorizon;
     const dom=dominant(L,G.S);
     while(t<tEnd&&steps<1500){
       const dt=clamp(adaptDt(L,s[0],s[1],t,C,s[2],s[3]),0.05,90000);
       s=rk4(L,s,t,dt,null); t+=dt; steps++;
-      pts.push(s[0],s[1]);
+      pts.push(s[0],s[1]); ts.push(t);
       const rC=hyp(s[0],s[1]);
       if(rC<L.central.R+(L.predFloor!==undefined?L.predFloor:40)&&L.central!==SUN_CENTRAL) break;
       if(rC>L.maxR*1.15) break;
       let rr; if(dom){ const [bx,by]=railPos(dom,t); rr=hyp(s[0]-bx,s[1]-by); } else rr=rC;
       if(prevR!==null){ const dr=rr-prevR;
-        if(prevDr<0&&dr>=0&&apsF<2){ if(apsPush(aps,'Pe',s[0],s[1],rr-(dom?dom.R:L.central.R))) apsF++; }
-        if(prevDr>0&&dr<=0&&apsF<2){ if(apsPush(aps,'Ap',s[0],s[1],rr-(dom?dom.R:L.central.R))) apsF++; }
+        if(prevDr<0&&dr>=0&&apsF<2){ if(apsPush(aps,'Pe',s[0],s[1],rr-(dom?dom.R:L.central.R),t)) apsF++; }
+        if(prevDr>0&&dr<=0&&apsF<2){ if(apsPush(aps,'Ap',s[0],s[1],rr-(dom?dom.R:L.central.R),t)) apsF++; }
         prevDr=dr;
       }
       prevR=rr;
     }
-    return {pts,aps};
+    return {pts,ts,aps};
   },
 };
 
