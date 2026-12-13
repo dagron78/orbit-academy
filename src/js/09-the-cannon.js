@@ -572,6 +572,7 @@ const LEVELS=[
   central:EARTH_CENTRAL, rails:[moonRail(40)], maxR:3e6,
   dv:12000, stars:[1e9,1e9], accel:0.02, warpMax:250000, zoom0:0.0012, focus0:'earthc',
   predHorizon:700000, predEvery:200, caBodies:['moon'], caShow:200000, soiShow:['moon'],
+  frame:'moon', frameAuto:true,
   setup(){ return {x:0,y:R_E+300,vx:-circ(R_E+300),vy:0,att:Math.PI}; },
   objectives:[],
   fail(){ return null; },

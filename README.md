@@ -1126,6 +1126,8 @@ burnupAlt? (default 70 km; -1 disables), sunMin? (L12, L16)
 zoomMin? (camera zoom floor, default 1.5e-6 — only the story levels L16/L17 lower it)
 frame? (rail key, e.g. 'moon': draw trail/prediction/node relative to that body, and point
         PRO/RETRO locks + markers along velocity relative to it — L9. Gravity and integration are unchanged)
+frameAuto? (with frame: only while the ship orbits that body — inside its SOI and bound; locks follow
+        the SOI the ship is in — L15 sandbox. Not on L8/L10/L11/L13: arrival, flybys and L1 are not lunar orbits)
 kepler? (force the equal-areas sketch on; endLevel restores the player's own setting)
 survey? (L17: hidden-perturber survey level — RESIDUAL/TUG/SIGHT HUD, telescope sight, EXPOSE)
 sandbox? (a mission built by the Workshop: graded, but scored in SAVE.data.sandbox and

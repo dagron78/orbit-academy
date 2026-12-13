@@ -88,6 +88,16 @@ function dominant(L,S){
   }
   return best; // null => central
 }
+/* Which body the ship's paths are drawn relative to (null = the central). `frame:'moon'`
+   alone = always (M09 lives inside the Moon's SOI by construction). With `frameAuto` it is
+   the Moon only while the ship is ORBITING it — inside its SOI and bound — because a flyby
+   drawn Moon-relative throws the Earth leg hundreds of thousands of km off (sandbox, L15). */
+function frameOf(L,S){
+  if(!L||!L.frame) return null;
+  const b=L.rails.find(r=>r.key===L.frame); if(!b||!L.frameAuto) return b||null;
+  const r=relTo(L,S,b); if(hyp(r.rx,r.ry)>b.soi) return null;
+  return elements(b.mu,r.rx,r.ry,r.vx,r.vy).eps<0?b:null;
+}
 function relTo(L,S,b){ // rel state to rails body b (or central if null)
   if(!b) return {mu:L.mu,rx:S.x,ry:S.y,vx:S.vx,vy:S.vy};
   const [bx,by]=railPos(b,S.t), [bvx,bvy]=railVel(b,S.t);

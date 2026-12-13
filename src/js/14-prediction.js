@@ -18,7 +18,11 @@ function predict(){
   const caTrack={};
   for(const key of (L.caBodies||[])) caTrack[key]={min:1e18};
   let prevR=null,prevDr=0,apsFound=0;
-  const tEnd=S.t+L.predHorizon;
+  let tEnd=S.t+L.predHorizon;
+  /* Moon view: one lap is the picture. Lapping it ~17 times (sandbox) thickens the line with
+     perturbation drift and stacks Pe labels. Unbound (T null) keeps the full horizon. */
+  const fb=frameBody();
+  if(fb){ const r=relTo(L,S,fb), o=elements(fb.mu,r.rx,r.ry,r.vx,r.vy); if(o.T) tEnd=Math.min(tEnd,S.t+1.15*o.T); }
   const C=(L.predC||0.03);
   let steps=0;
   let prevAlt=null;

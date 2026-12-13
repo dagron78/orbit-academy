@@ -110,6 +110,7 @@ function step(realDt){
     S.trailAcc+=dt;
     // frame mode: trail kept relative to the frame body, spaced by ITS orbital clock
     const fb=frameBody(), [ox,oy]=fb?railPos(fb,S.t):[0,0];
+    if(S.trailFb!==fb){ S.trailFb=fb; S.trail.length=0; }   // frame switched: old points are in the other frame
     const rNow=hyp(S.x-ox,S.y-oy);
     if(S.trailAcc>0.004*Math.sqrt(rNow*rNow*rNow/(fb?fb.mu:L.mu))){
       S.trailAcc=0; S.trail.push(S.x-ox,S.y-oy);

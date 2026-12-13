@@ -77,11 +77,13 @@ function w2s(x,y){ return [ VIEW.cx()+G.cam.panX+(x-G.cam.cx)*G.cam.zoom, VIEW.c
    the Moon moves ~1 km/s, so a closed lunar orbit drew as an open smear 50,000 km long (M09).
    w2sAt(x,y,t) projects a point the ship reaches at time t to where it sits relative to the
    body NOW. Physics never sees this — it is a drawing (and click-testing) transform only. */
-function frameBody(){ const L=G.L; return L&&L.frame&&!G.demo?L.rails.find(b=>b.key===L.frame):null; }
+function frameBody(){ const S=G.S; if(!S||G.demo) return null;     // once per sim tick, not per point
+  if(S._fbT!==S.t){ S._fbT=S.t; S._fb=frameOf(G.L,S); } return S._fb; }
 function w2sAt(x,y,t){ const b=frameBody(); if(!b) return w2s(x,y);
   const [bx,by]=railPos(b,t), [cx,cy]=railPos(b,G.S.t); return w2s(x-bx+cx,y-by+cy); }
 /* Velocity the prograde/retrograde markers and locks point along: relative to the frame body. */
-function frameVel(S){ const b=frameBody(); if(!b) return [S.vx,S.vy];
+/* frameAuto levels steer by the SOI you are in (a capture burn is Moon-retrograde before you are bound). */
+function frameVel(S){ const L=G.L, b=L&&L.frameAuto?dominant(L,S):frameBody(); if(!b) return [S.vx,S.vy];
   const [bvx,bvy]=railVel(b,S.t); return [S.vx-bvx,S.vy-bvy]; }
 
 /* Canvas labels used to land wherever their anchor put them: Pe on the retro marker, CA on

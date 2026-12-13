@@ -1934,6 +1934,16 @@ function dominant(L,S){
   }
   return best; // null => central
 }
+/* Which body the ship's paths are drawn relative to (null = the central). `frame:'moon'`
+   alone = always (M09 lives inside the Moon's SOI by construction). With `frameAuto` it is
+   the Moon only while the ship is ORBITING it — inside its SOI and bound — because a flyby
+   drawn Moon-relative throws the Earth leg hundreds of thousands of km off (sandbox, L15). */
+function frameOf(L,S){
+  if(!L||!L.frame) return null;
+  const b=L.rails.find(r=>r.key===L.frame); if(!b||!L.frameAuto) return b||null;
+  const r=relTo(L,S,b); if(hyp(r.rx,r.ry)>b.soi) return null;
+  return elements(b.mu,r.rx,r.ry,r.vx,r.vy).eps<0?b:null;
+}
 function relTo(L,S,b){ // rel state to rails body b (or central if null)
   if(!b) return {mu:L.mu,rx:S.x,ry:S.y,vx:S.vx,vy:S.vy};
   const [bx,by]=railPos(b,S.t), [bvx,bvy]=railVel(b,S.t);
@@ -2576,6 +2586,7 @@ const LEVELS=[
   central:EARTH_CENTRAL, rails:[moonRail(40)], maxR:3e6,
   dv:12000, stars:[1e9,1e9], accel:0.02, warpMax:250000, zoom0:0.0012, focus0:'earthc',
   predHorizon:700000, predEvery:200, caBodies:['moon'], caShow:200000, soiShow:['moon'],
+  frame:'moon', frameAuto:true,
   setup(){ return {x:0,y:R_E+300,vx:-circ(R_E+300),vy:0,att:Math.PI}; },
   objectives:[],
   fail(){ return null; },
@@ -3818,6 +3829,7 @@ function step(realDt){
     S.trailAcc+=dt;
     // frame mode: trail kept relative to the frame body, spaced by ITS orbital clock
     const fb=frameBody(), [ox,oy]=fb?railPos(fb,S.t):[0,0];
+    if(S.trailFb!==fb){ S.trailFb=fb; S.trail.length=0; }   // frame switched: old points are in the other frame
     const rNow=hyp(S.x-ox,S.y-oy);
     if(S.trailAcc>0.004*Math.sqrt(rNow*rNow*rNow/(fb?fb.mu:L.mu))){
       S.trailAcc=0; S.trail.push(S.x-ox,S.y-oy);
@@ -3953,7 +3965,11 @@ function predict(){
   const caTrack={};
   for(const key of (L.caBodies||[])) caTrack[key]={min:1e18};
   let prevR=null,prevDr=0,apsFound=0;
-  const tEnd=S.t+L.predHorizon;
+  let tEnd=S.t+L.predHorizon;
+  /* Moon view: one lap is the picture. Lapping it ~17 times (sandbox) thickens the line with
+     perturbation drift and stacks Pe labels. Unbound (T null) keeps the full horizon. */
+  const fb=frameBody();
+  if(fb){ const r=relTo(L,S,fb), o=elements(fb.mu,r.rx,r.ry,r.vx,r.vy); if(o.T) tEnd=Math.min(tEnd,S.t+1.15*o.T); }
   const C=(L.predC||0.03);
   let steps=0;
   let prevAlt=null;
@@ -4684,11 +4700,13 @@ function w2s(x,y){ return [ VIEW.cx()+G.cam.panX+(x-G.cam.cx)*G.cam.zoom, VIEW.c
    the Moon moves ~1 km/s, so a closed lunar orbit drew as an open smear 50,000 km long (M09).
    w2sAt(x,y,t) projects a point the ship reaches at time t to where it sits relative to the
    body NOW. Physics never sees this — it is a drawing (and click-testing) transform only. */
-function frameBody(){ const L=G.L; return L&&L.frame&&!G.demo?L.rails.find(b=>b.key===L.frame):null; }
+function frameBody(){ const S=G.S; if(!S||G.demo) return null;     // once per sim tick, not per point
+  if(S._fbT!==S.t){ S._fbT=S.t; S._fb=frameOf(G.L,S); } return S._fb; }
 function w2sAt(x,y,t){ const b=frameBody(); if(!b) return w2s(x,y);
   const [bx,by]=railPos(b,t), [cx,cy]=railPos(b,G.S.t); return w2s(x-bx+cx,y-by+cy); }
 /* Velocity the prograde/retrograde markers and locks point along: relative to the frame body. */
-function frameVel(S){ const b=frameBody(); if(!b) return [S.vx,S.vy];
+/* frameAuto levels steer by the SOI you are in (a capture burn is Moon-retrograde before you are bound). */
+function frameVel(S){ const L=G.L, b=L&&L.frameAuto?dominant(L,S):frameBody(); if(!b) return [S.vx,S.vy];
   const [bvx,bvy]=railVel(b,S.t); return [S.vx-bvx,S.vy-bvy]; }
 
 /* Canvas labels used to land wherever their anchor put them: Pe on the retro marker, CA on
