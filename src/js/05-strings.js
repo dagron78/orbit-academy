@@ -60,6 +60,12 @@ const STR={
   linkRace:'whoever opens it races this flight',
   saveCopied:'✓ COPIED', saveCopiedToast:'Save code copied — paste it into SAVE CODE on another browser or device',
   saveLoaded:'Save code loaded — this browser now has that progress', saveBad:'That is not an Orbit Academy save code',
+  saveCodeAcct:'Or move progress by hand with a save code:',
+  acctNote:'Sign in to keep your progress on every device:',
+  acctSignedIn:'Signed in as {name} — progress saves to your account',
+  acctWelcome:'Signed in as {name} — progress merged and saved', acctCreated:'Account {name} created — your progress is in it',
+  acctOut:'Signed out — this browser’s progress was cleared (it is safe in your account)',
+  acctOffline:'Could not reach the account server — progress is still saved in this browser',
   nothingToShare:'Nothing to share — this run had no burns.',
   // --- the energy well's state line ---
   energyRising:'▲ engine adding energy — TOTAL rising',

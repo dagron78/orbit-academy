@@ -1,0 +1,21 @@
+# Orbit Academy accounts API. Run from this folder on the VPS:  docker compose up -d
+# It reads orbit-api.mjs straight from the auto-updated checkout, so after a push that changes
+# THIS folder:  docker compose restart orbit-api   (the game files need nothing).
+services:
+  orbit-api:
+    image: node:24-alpine
+    working_dir: /app
+    command: ["node", "orbit-api.mjs"]
+    volumes:
+      - ./:/app:ro
+      - orbit-accounts:/data
+    environment:
+      DB: /data/orbit-accounts.db
+      HOST: 0.0.0.0
+      PORT: "8790"
+      TRUST_PROXY: "1"
+    ports:
+      - "127.0.0.1:8790:8790"    # reachable from the box only; Caddy is the front door
+    restart: unless-stopped
+volumes:
+  orbit-accounts:

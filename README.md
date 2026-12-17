@@ -277,6 +277,13 @@ the Act IV sequence deliberately places M14 after M07.
   `#rsNextBtn` to `JOURNEY.nextUp()` ("NEXT STOP · …") instead of grid `n+1` — which also
   fixes the old gap where a Journey run's result had no path back to the Journey. Grid
   launches keep the `n+1` convenience. `rsNextBtn.dataset.journey` flags which mode.
+- **Accounts (17 Dec, VPS only):** `server/orbit-api.mjs` (Node 22.13+, no npm deps: node:sqlite +
+  scrypt) — username + password, no email, one save per account, sessions in an HttpOnly cookie.
+  The server MERGES every save it gets (stars/unlocks up, best Δv down with its run, prefs from the
+  device that spoke), so a guest signing in or two devices racing never lose progress. The game's
+  `ACCT` (src/js/37-account.js) shows the sign-in row only when `GET /api/me` answers like this
+  server, so the artifact and `file://` copies are unchanged. Signing out clears the browser's
+  progress (classroom computers). Deploy + backup: `server/DEPLOY.md`. Tests: `dev/test-accounts.js`.
 - **Save code (13 Dec):** the mission grid's last row copies the whole save as text (`SAVE.code()`,
   `OA1.` + base64 of the UTF-8 JSON) and loads one pasted from another browser or device
   (`SAVE.loadCode`, which REPLACES this browser's progress, refills missing keys from defaults and

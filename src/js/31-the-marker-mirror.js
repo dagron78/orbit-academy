@@ -170,6 +170,7 @@ function inControl(){
 const L_isCannon=()=>!!(G.L&&G.L.cannon);
 window.addEventListener('keydown',e=>{
   if(e.repeat) return;
+  if(e.target&&e.target.tagName==='INPUT') return;   // typing a name or a save code is not flying
   const k=e.key.toLowerCase();
   const flying=(G.mode==='run'&&!inControl());
   // only claim the key if the ship is actually going to use it
