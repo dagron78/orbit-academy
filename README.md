@@ -284,6 +284,9 @@ the Act IV sequence deliberately places M14 after M07.
   `ACCT` (src/js/37-account.js) shows the sign-in row only when `GET /api/me` answers like this
   server, so the artifact and `file://` copies are unchanged. Signing out clears the browser's
   progress (classroom computers). Deploy + backup: `server/DEPLOY.md`. Tests: `dev/test-accounts.js`.
+  **LIVE on the VPS since 18 Dec 2026** (container `orbit-accounts-orbit-api-1`, Caddy `handle /api/*`;
+  pre-change Caddyfile kept as `/opt/caddy/Caddyfile.bak-2026-12-18`). Verified with two browsers over
+  HTTPS, test account deleted after. No backup job yet.
 - **Save code (13 Dec):** the mission grid's last row copies the whole save as text (`SAVE.code()`,
   `OA1.` + base64 of the UTF-8 JSON) and loads one pasted from another browser or device
   (`SAVE.loadCode`, which REPLACES this browser's progress, refills missing keys from defaults and
