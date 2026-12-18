@@ -910,6 +910,7 @@
     <button class="ghostbtn xbtn" id="journalBtn">📖 JOURNAL</button>
     <button class="ghostbtn xbtn" id="designBtn">🛠 WORKSHOP</button>
     <button class="ghostbtn xbtn" id="accessBtn">◐ DISPLAY</button>
+    <button class="ghostbtn xbtn" id="acctBtn" style="display:none">👤 SIGN IN</button>
   </div>
   <div class="cred">every trajectory integrates real gravity · RK4 · μ⊕ = 398,600 km³/s²</div>
 </div>
@@ -9561,7 +9562,7 @@ const ACCT={
     if(typeof location==='undefined'||!/^https?:$/.test(location.protocol)) return;
     let r; try{ r=await this.call('GET','me'); }catch(e){ return; }
     if(!r.j||(r.status!==200&&r.status!==401)) return;      // not the accounts server: stay hidden
-    $('acctRow').style.display=''; $('saveCodeNote').textContent=STR.saveCodeAcct;
+    $('acctRow').style.display=''; $('acctBtn').style.display=''; $('saveCodeNote').textContent=STR.saveCodeAcct;
     if(r.status===200){ this.user=r.j.username; await this.push(); }
     this.show();
   },
@@ -9592,12 +9593,15 @@ const ACCT={
   },
   show(){ const on=!!this.user;
     $('acctForm').style.display=on?'none':'flex'; $('acctOutBtn').style.display=on?'':'none';
-    $('acctNote').textContent=on?STR.f('acctSignedIn',{name:this.user}):STR.acctNote; },
+    $('acctNote').textContent=on?STR.f('acctSignedIn',{name:this.user}):STR.acctNote;
+    $('acctBtn').textContent=on?'👤 '+this.user.toUpperCase():'👤 SIGN IN'; },
 };
 const STORE=SAVE.store;                      // every save in the game now also schedules a push
 SAVE.store=function(){ STORE.call(this); ACCT.dirty(); };
 $('acctForm').addEventListener('submit',e=>{ e.preventDefault(); AUD.click(); ACCT.sign(false); });
 $('acctNewBtn').onclick=()=>{ AUD.click(); ACCT.sign(true); };
+$('acctBtn').onclick=()=>{ AUD.init(); AUD.click(); goLevels();      // the form sits under the grid
+  $('acctRow').scrollIntoView({block:'center'}); if(!ACCT.user) $('acctName').focus({preventScroll:true}); };
 $('acctOutBtn').onclick=()=>{ AUD.click(); ACCT.signOut(); };
 window.addEventListener('pagehide',()=>{ if(ACCT.timer) ACCT.push(); });
 ACCT.boot();
