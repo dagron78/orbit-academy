@@ -49,7 +49,7 @@ const ACCT={
   show(){ const on=!!this.user;
     $('acctForm').style.display=on?'none':'flex'; $('acctOutBtn').style.display=on?'':'none';
     $('acctNote').textContent=on?STR.f('acctSignedIn',{name:this.user}):STR.acctNote;
-    $('acctBtn').textContent=on?'👤 '+this.user.toUpperCase():'👤 SIGN IN'; },
+    $('acctBtn').textContent=on?'👤 '+this.user.toUpperCase()+' · SIGNED IN':'👤 SIGN IN · SAVE YOUR PROGRESS'; },
 };
 const STORE=SAVE.store;                      // every save in the game now also schedules a push
 SAVE.store=function(){ STORE.call(this); ACCT.dirty(); };

@@ -21,6 +21,8 @@
   .ghostbtn{background:none;border:1px solid var(--line);color:var(--dim);border-radius:8px;padding:11px 18px;
     font-size:12px;letter-spacing:.08em}
   .ghostbtn:hover{color:var(--ink);border-color:var(--dim)}
+  #acctBtn{margin-top:14px;color:var(--cyan);border-color:var(--cyan);letter-spacing:.12em;box-shadow:0 0 14px #5fd0ff33}
+  #acctBtn:hover{background:#5fd0ff1a;color:var(--ink)}
   .simnote{margin-top:14px;font-size:10px;color:var(--faint);letter-spacing:.05em}
 
   #saveCodeIn,#acctRow input{background:none;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:10px 12px;
