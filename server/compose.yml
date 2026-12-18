@@ -1,6 +1,7 @@
 # Orbit Academy accounts API. Run from this folder on the VPS:  docker compose up -d
 # It reads orbit-api.mjs straight from the auto-updated checkout, so after a push that changes
 # THIS folder:  docker compose restart orbit-api   (the game files need nothing).
+name: orbit-accounts
 services:
   orbit-api:
     image: node:24-alpine
